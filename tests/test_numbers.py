@@ -181,6 +181,80 @@ class OrderIdTests(unittest.TestCase):
                          scoring_text("فِي أَزْمَةِ COVID تِسْعَةَ عَشَر تَوَقَّفَتِ الْأَعْمَالُ."))
 
 
+class CountedGenderTests(unittest.TestCase):
+    """3..10 with a feminine counted noun take the masculine numeral form, and the
+    11..99 unit flips with it; a masculine or unknown noun keeps today's reading."""
+
+    def test_three_to_ten_with_a_feminine_noun(self):
+        self.assertEqual(normalize_text("اسْتَغْرَقَ 3 سَاعَاتٍ."), "اسْتَغْرَقَ ثَلَاث سَاعَاتٍ .")
+        self.assertEqual(normalize_text("فِي 7 دَقَائِقَ نُجَازُ طَلَبَكَ."), "فِي سَبْع دَقَائِقَ نُجَازُ طَلَبَكَ.")
+        self.assertEqual(normalize_text("5 مَرَّاتٍ فِي الْأُسْبُوعِ."), "خَمْس مَرَّاتٍ فِي الْأُسْبُوعِ.")
+
+    def test_teens_and_units_with_a_feminine_noun(self):
+        self.assertEqual(normalize_text("اِنْتَظَرْتُ 15 دَقِيقَةً."), "اِنْتَظَرْتُ خَمْسَ عَشْرَةَ دَقِيقَةً .")
+        self.assertEqual(normalize_text("تَأَخَّرَتِ الرِّحْلَةُ 21 دَقِيقَةً."),
+                         "تَأَخَّرَتِ الرِّحْلَةُ وَاحِدَة وَعِشْرِينَ دَقِيقَةً .")
+        self.assertEqual(normalize_text("رَاجَعْنَا 33 مُعَامَلَةً."),
+                         "رَاجَعْنَا ثَلَاث وَثَلَاثِينَ مُعَامَلَةً .")
+
+    def test_one_with_a_counted_noun_follows_it(self):
+        self.assertEqual(normalize_text("أَرْسِلْ 1 رِسَالَةً إِلَى الْعُمَلَاءِ."),
+                         "أَرْسِلْ رِسَالَةً وَاحِدَة إِلَى الْعُمَلَاءِ.")
+        self.assertEqual(normalize_text("قَرَأْتُ 1 كِتَابًا هَذَا الشَّهْرَ."),
+                         "قَرَأْتُ كِتَابًا وَاحِد هَذَا الشَّهْرَ.")
+
+    def test_masculine_and_unknown_nouns_are_unchanged(self):
+        self.assertEqual(normalize_text("فِي الْمَدْرَسَةِ 350 طَالِبًا وَ 28 مُعَلِّمًا."),
+                         "فِي الْمَدْرَسَةِ ثَلَاثُمِئَة وَخَمْسُون طَالِبًا وَ ثَمَانِيَة وَعِشْرُون مُعَلِّمًا.")
+
+    def test_dates_still_win_over_counting(self):
+        self.assertEqual(normalize_text("يُنْطَلَقُ الْمُؤْتَمَرُ يَوْمَ 9 سِبْتَمْبِر 2026."),
+                         "يُنْطَلَقُ الْمُؤْتَمَرُ يَوْمَ التَّاسِعِ مِنْ سِبْتَمْبِرَ عَامِ أَلْفَيْنِ وَسِتَّةٍ وَعِشْرِينَ .")
+
+
+class HijriTests(unittest.TestCase):
+    def test_day_month_year_in_hijri(self):
+        said = normalize_text("يَبْدَأُ صِيَامُ رَمَضَانَ يَوْمَ 1 رَمَضَانَ 1447هـ.")
+        for part in ("الْأَوَّلِ مِنْ رَمَضَانَ", "أَلْفٍ وَأَرْبَعِمِئَةٍ وَسَبْعَةٍ وَأَرْبَعِينَ هِجْرِيًّا"):
+            self.assertIn(part, said)
+
+    def test_hijri_month_and_day_without_the_marker(self):
+        self.assertEqual(normalize_text("الْمَوْعِدُ 14 شَوَّال 1447."),
+                         "الْمَوْعِدُ الرَّابِعِ عَشَرَ مِنْ شَوَّالَ عَامِ أَلْفٍ وَأَرْبَعِمِئَةٍ وَسَبْعَةٍ وَأَرْبَعِينَ .")
+
+    def test_hijri_month_year(self):
+        self.assertEqual(normalize_text("فِي رَمَضَانَ 1446 كَانَ الْإِقْبَالُ كَبِيرًا."),
+                         "فِي رَمَضَانَ عَامِ أَلْفٍ وَأَرْبَعِمِئَةٍ وَسِتَّةٍ وَأَرْبَعِينَ كَانَ الْإِقْبَالُ كَبِيرًا.")
+
+    def test_thirty_is_kept_in_hijri(self):
+        self.assertIn("الثَّلَاثِينَ مِنْ ذِي الْحِجَّةِ", normalize_text("الْحَجُّ يَوْمَ 30 ذِي الْحِجَّةِ."))
+
+    def test_an_impossible_hijri_day_is_read_plainly(self):
+        self.assertEqual(normalize_text("طُبِعَ 31 رَمَضَانَ بِالْخَطَأِ."),
+                         "طُبِعَ وَاحِد وَثَلَاثُون رَمَضَانَ بِالْخَطَأِ.")
+
+
+class IbanTests(unittest.TestCase):
+    IBAN_WORDS = ("إِس أَيْ, أَرْبَعَة أَرْبَعَة, اِثْنَان صِفْر صِفْر صِفْر, صِفْر صِفْر صِفْر وَاحِد, "
+                  "اِثْنَان ثَلَاثَة أَرْبَعَة خَمْسَة, سِتَّة سَبْعَة ثَمَانِيَة تِسْعَة, تِسْعَة صِفْر وَاحِد اِثْنَان")
+
+    def test_written_in_groups_of_four(self):
+        said = normalize_text("حَوِّلْ إِلَى الْحِسَابِ SA44 2000 0001 2345 6789 9012.")
+        self.assertTrue(said.startswith("حَوِّلْ إِلَى الْحِسَابِ " + self.IBAN_WORDS), said)
+
+    def test_bare_run_groups_from_the_left(self):
+        said = normalize_text("الْحِسَابُ SA4420000001234567899012 جَاهِزٌ.")
+        self.assertTrue(said.startswith("الْحِسَابُ " + self.IBAN_WORDS + " جَاهِزٌ."), said)
+
+    def test_order_ids_and_letters_dashes_are_not_ibans(self):
+        self.assertEqual(normalize_text("الْعَقْدُ SA-3108 سَيَنْتَهِي."),
+                         "الْعَقْدُ إِس أَيْ, ثَلَاثَة وَاحِد صِفْر ثَمَانِيَة سَيَنْتَهِي.")
+        self.assertEqual(normalize_text("مَرِّرِ الْبِطَاقَةَ QR-7529."),
+                         "مَرِّرِ الْبِطَاقَةَ كِيُو أَرْ, سَبْعَة خَمْسَة اِثْنَان تِسْعَة .")
+        self.assertEqual(normalize_text("طَلَبُ الشِّرَاءِ PO-8841."),
+                         "طَلَبُ الشِّرَاءِ بِي أَوْ, ثَمَانِيَة ثَمَانِيَة أَرْبَعَة وَاحِد .")
+
+
 class GeneratedWordsTests(unittest.TestCase):
     """Every word the rules emit must itself be readable by the front end."""
 

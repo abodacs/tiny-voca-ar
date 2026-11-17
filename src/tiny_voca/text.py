@@ -365,21 +365,67 @@ def _valid_date(day, month, year):
     return 1 <= month <= 12 and 1 <= day <= _days_in_month(month, year) and 1000 <= year <= 3000
 
 
-def _date_words(day, month, year=None):
-    words = _day_ordinal(day) + " مِنْ " + _MONTHS[month - 1]
+def _date_words(day, month, year=None, hijri=False, marker=False):
+    months = _HIJRI_MONTHS if hijri else _MONTHS
+    words = _day_ordinal(day) + " مِنْ " + months[month - 1]
     if year:
-        words += " عَامِ " + _year_words(year)
+        words += " عَامِ " + _year_words(year) + (" هِجْرِيًّا" if marker else "")
     return words
 
 
-_YEAR_RE = re.compile(rf"({_clitic_word('عام')}|{_clitic_word('سنة')})\s+(\d{{3,4}})(?!\d)")
+# Hijri month names are not a regional choice (they are the same across Arabic); the
+# Gregorian names are. The genitive form is used, as the month follows مِنْ. ذو declines,
+# so the pattern accepts both ذو and the genitive ذي the names are stored in.
+_HIJRI_MONTHS = ("مُحَرَّمَ", "صَفَرَ", "رَبِيعِ الْأَوَّلِ", "رَبِيعِ الثَّانِي", "جُمَادَى الْأُولَى", "جُمَادَى الْآخِرَةِ",
+                 "رَجَبَ", "شَعْبَانَ", "رَمَضَانَ", "شَوَّالَ", "ذِي الْقَعْدَةِ", "ذِي الْحِجَّةِ")
+_HIJRI_BASE = ("مُحَرَّم", "صَفَر", "رَبِيع الْأَوَّل", "رَبِيع الثَّانِي", "جُمَادَى الْأُولَى", "جُمَادَى الْآخِرَة",
+               "رَجَب", "شَعْبَان", "رَمَضَان", "شَوَّال", "ذو الْقَعْدَة", "ذو الْحِجَّة")
+def _hijri_pattern(base):
+    '''The pattern of one Hijri month; the two ذو months also accept the genitive ذي.
+    '''
+    letters = _letters_with_marks(strip_tashkeel(base))
+    if base.startswith("ذو"):
+        letters = "(?:" + letters + "|" + _letters_with_marks(strip_tashkeel(base).replace("ذو", "ذي")) + ")"
+    return letters
+
+
+_HIJRI_ALT = "|".join(_hijri_pattern(base) for base in _HIJRI_BASE)
+_HIJRI_BY_SKELETON = {strip_tashkeel(base): index + 1 for index, base in enumerate(_HIJRI_BASE)}
+_ALL_MONTH_ALT = _MONTH_ALT + "|" + _HIJRI_ALT
+
+
+def _month_index(text):
+    """``(index, hijri)`` of a matched month name, or ``(None, False)`` if it is not one."""
+    skeleton = strip_tashkeel(text)
+    if skeleton in _MONTH_BY_SKELETON:
+        return _MONTH_BY_SKELETON[skeleton], False
+    return _HIJRI_BY_SKELETON.get(skeleton.replace("ذي", "ذو"), None), True
+
+
+def _valid_day(day, month, year, hijri):
+    """A Hijri month is 29 or 30 days; the exact month length per year needs the
+    astronomical calendar, so 30 is accepted and only 31 is read as plain digits."""
+    if hijri:
+        return 1 <= month <= 12 and 1 <= day <= 30 and 1000 <= year <= 3000
+    return _valid_date(day, month, year)
+
+
+def _date_words(day, month, year=None, hijri=False, marker=False):
+    months = _HIJRI_MONTHS if hijri else _MONTHS
+    words = _day_ordinal(day) + " مِنْ " + months[month - 1]
+    if year:
+        words += " عَامِ " + _year_words(year) + (" هِجْرِيًّا" if marker else "")
+    return words
+
+
+_YEAR_RE = re.compile(rf"({_clitic_word('عام')}|{_clitic_word('سنة')})\s+(\d{{3,4}})(ه?)(?!\d)")
 _YEAR_RANGE = re.compile(rf"({_clitic_word('عام')}|{_clitic_word('سنة')})\s+(\d{{3,4}})\s*[-—]\s*(\d{{3,4}})(?!\d)")
 _DAY_RANGE = re.compile(rf"""
     (?:{_letters_with_marks('من')}\s+)? (?<![\d.]) (\d{{1,2}}) \s*(?:[-—]|{_letters_with_marks('إلى')})\s* (\d{{1,2}}) \s+
-    ({_MONTH_ALT}) (?:\s+(\d{{4}}))?
+    ({_ALL_MONTH_ALT}) (?:\s+(\d{{4}})(ه?))?
 """, re.X)
-_DAY_MONTH = re.compile(rf"(?<![\d.])(\d{{1,2}})\s+({_MONTH_ALT})(?:\s+(\d{{4}}))?(?!\d)")
-_MONTH_YEAR = re.compile(rf"(?<![{_ARABIC}{_MARK_CLASS}])({_MONTH_ALT})\s+(\d{{4}})(?!\d)")
+_DAY_MONTH = re.compile(rf"(?<![\d.])(\d{{1,2}})\s+({_ALL_MONTH_ALT})(?:\s+(\d{{4}})(ه?))?(?!\d)")
+_MONTH_YEAR = re.compile(rf"(?<![{_ARABIC}{_MARK_CLASS}])({_ALL_MONTH_ALT})\s+(\d{{4}})(ه?)(?!\d)")
 _MONTH_YEAR_DIGITS = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{4})(?![\d/])")
 _DMY = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})(?![\d/])")
 # A day-month without a year is only a date when the first number cannot be a month (17/11, never 3/4).
@@ -406,19 +452,20 @@ def _spell_dm(match):
 
 def _spell_day_month(match):
     day = int(match[1])
-    month = _MONTH_BY_SKELETON[strip_tashkeel(match[2])]
+    month, hijri = _month_index(match[2])
     year = int(match[3] or 0)
-    if not _valid_date(day, month, year or 2024):          # without a year, February keeps its leap day
+    if month is None or not _valid_day(day, month, year or 2024, hijri):
         return match[0]
-    return " " + _date_words(day, month, year or None) + " "
+    return " " + _date_words(day, month, year or None, hijri=hijri, marker=bool(match[4])) + " "
 
 
 def _spell_month_year(match):
-    month = _MONTH_BY_SKELETON[strip_tashkeel(match[1])]
+    month, hijri = _month_index(match[1])
     year = int(match[2])
-    if not 1000 <= year <= 3000:
+    if month is None or not 1000 <= year <= 3000:
         return match[0]
-    return f" {_MONTHS[month - 1]} عَامِ {_year_words(year)} "
+    months = _HIJRI_MONTHS if hijri else _MONTHS
+    return f" {months[month - 1]} عَامِ {_year_words(year)}" + (" هِجْرِيًّا " if match[3] else " ")
 
 
 def _spell_month_year_digits(match):
@@ -432,7 +479,7 @@ def _spell_year(match):
     year = int(match[2])
     if not 100 <= year <= 3000:
         return match[0]
-    return f" {match[1]} {_year_words(year)} "                    # the sentence's عام keeps its own marks
+    return f" {match[1]} {_year_words(year)}" + (" هِجْرِيًّا " if match[3] else " ")   # the sentence's عام keeps its marks
 
 
 def _spell_year_range(match):
@@ -444,13 +491,15 @@ def _spell_year_range(match):
 
 def _spell_day_range(match):
     first, second = int(match[1]), int(match[2])
-    month = _MONTH_BY_SKELETON[strip_tashkeel(match[3])]
+    month, hijri = _month_index(match[3])
     year = int(match[4] or 0)
-    if not 1 <= month <= 12 or not first < second <= _days_in_month(month, year or 2024):
+    limit = _days_in_month(month, year or 2024) if not hijri else 30
+    if month is None or not first < second <= limit:
         return match[0]
-    words = f" مِنَ {_day_ordinal(first)} إِلَى {_day_ordinal(second)} مِنْ {_MONTHS[month - 1]}"
+    months = _HIJRI_MONTHS if hijri else _MONTHS
+    words = f" مِنَ {_day_ordinal(first)} إِلَى {_day_ordinal(second)} مِنْ {months[month - 1]}"
     if year:
-        words += f" عَامِ {_year_words(year)}"
+        words += f" عَامِ {_year_words(year)}" + (" هِجْرِيًّا" if match[5] else "")
     return words + " "
 
 
@@ -532,6 +581,68 @@ def _spell_order_digits(match):
     return f" {match[1]}{match[2]}" + " ".join(_ONES[int(digit)] for digit in match[3]) + " "
 
 
+# ------------------------------------------------------ hijri dates, ibans, counted nouns
+# IBANs: two country letters, two check digits, then the account. The letters are
+# named, the digits read in groups of four as written (or from the left when the
+# IBAN is one run). Only 15 to 34 alphanumeric characters count as an IBAN.
+_IBAN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{1,4}){4,8}(?![A-Za-z0-9])")
+
+
+def _spell_iban(match):
+    digits = re.sub(r"\s", "", match[0])[2:]
+    if not 15 <= len(digits) + 2 <= 34:
+        return match[0]
+    groups = [digits[:2]] + [digits[index:index + 4] for index in range(2, len(digits), 4)]
+    words = [" ".join(_LETTER_NAMES[letter] for letter in match[0][:2])]
+    words += [" ".join(_ONES[int(digit)] for digit in group) for group in groups if group]
+    return " " + ", ".join(words) + " "
+
+
+# The gender of counted nouns, for number agreement: with a feminine noun the
+# number takes the masculine form in 3..10 and the feminine-noun forms in 11..99.
+# Skeleton keys, tashkeel stripped, ة folded to ه. A noun that is not here is read
+# with today's counting form (masculine), which is also the safe default.
+_SCORING = str.maketrans({"آ": "ا", "أ": "ا", "إ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي"})
+
+
+_FEMININE_COUNTED = frozenset(skeleton.translate(_SCORING) for skeleton in (
+    "ساعة", "ساعات", "دقيقة", "دقائق", "سنة", "سنوات", "صفحة", "صفحات", "مرة", "مرات",
+    "غرفة", "غرف", "معاملة", "معاملات", "نسخة", "كلمة", "كلمات", "رسالة", "رسائل",
+    "ملاحظة", "مهمة", "مهام", "حصة", "قطعة", "قطع", "بطاقة", "شركة", "شركات", "تذكرة",
+    "طلبية", "صورة", "صور", "جلسة", "جلسات"))
+_COUNTED_NOUN = re.compile(rf"(?<![\d.])(\d{{1,2}})\s+([{_ARABIC}][{_ARABIC}{_MARK_CLASS}]+)")
+
+
+def _fem_under_hundred(n):
+    """The number as it counts a feminine noun: 3..10 in the masculine forms, 11..19
+    with the counted-noun fatha, 21..99 with the unit flipped and the ten oblique."""
+    if n <= 10:
+        return _FEMININE_UNITS[n]
+    if n <= 19:
+        return _FEMININE_TEENS[n - 11] + FATHA
+    tens, ones = divmod(n, 10)
+    if ones == 0:
+        return _GENITIVE_TENS[tens]
+    if ones == 1:
+        return "وَاحِدَة" + _AND + _GENITIVE_TENS[tens]
+    if ones == 2:
+        return "اِثْنَتَان" + _AND + _GENITIVE_TENS[tens]
+    return _FEMININE_UNITS[ones] + _AND + _GENITIVE_TENS[tens]
+
+
+def _spell_counted(match):
+    """A number written before its counted noun reads with the noun's gender; 1
+    follows its noun (رِسَالَةً وَاحِدَة); 2 is left to the text, which dualizes the noun."""
+    number, noun = int(match[1]), match[2]
+    skeleton = strip_tashkeel(noun).translate(_SCORING)
+    feminine = skeleton in _FEMININE_COUNTED
+    if number == 1:
+        return " " + noun + " " + ("وَاحِدَة" if feminine else "وَاحِد") + " "
+    if number == 2 or not feminine or number > 99:
+        return match[0]
+    return " " + _fem_under_hundred(number) + " " + noun + " "
+
+
 # Words in Latin letters that Arabic speakers say inside Arabic sentences, as they say them. The model has only
 # Arabic sounds: p becomes b, v becomes f, a hard g becomes gh. A word that is not here is skipped and reported
 # (``Phonemized.unknown``). Add a client's product and brand names with ``LEXICON.update({...})``, keys in lower case.
@@ -559,18 +670,17 @@ def normalize_text(text):
     text = _MONTH_YEAR_DIGITS.sub(_spell_month_year_digits, text)
     text = _DMY.sub(_spell_dmy, text)
     text = _DM.sub(_spell_dm, text)
+    text = _IBAN.sub(_spell_iban, text)                   # before phones: the digit groups are not a phone
     text = _PHONE.sub(_spell_phone, text)
     text = _SHORT_CODE.sub(" تِسْعَة وَاحِد وَاحِد ", text)
     text = _ORDER_ID.sub(_spell_order_id, text)
     text = _ORDER_CONTEXT.sub(_spell_order_digits, text)   # after phones and ids: رقم الهاتف 050... stays grouped
+    text = _COUNTED_NOUN.sub(_spell_counted, text)         # a digit before a counted noun agrees with it
     text = _NUMBER.sub(_spell_number, text)
     text = text.replace("%", " بِالْمِئَة ")
     text = re.sub(r"\.{3,}", "…", text)
     text = re.sub(r"-{2,}|\s-\s", "—", text)
     return re.sub(r"\s+", " ", text).strip()
-
-
-_SCORING = str.maketrans({"آ": "ا", "أ": "ا", "إ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي"})
 
 
 def scoring_text(text):
