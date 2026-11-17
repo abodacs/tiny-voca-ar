@@ -1,21 +1,29 @@
-"""Train the model on a Modal GPU (E5). Training never runs on the laptop.
+"""Train the model on a Modal GPU (E5), from scratch, on the release corpus.
 
-    PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.py \
-        --train work/pilot/annotations/train.jsonl --validation work/pilot/annotations/validation.jsonl
-    PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.py --resume   # continue
+    M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
+    modal run scripts/modal_train.py --name speedtest --max-seconds 300 --cap 0.3 --budget-id E5-speed
+    modal run scripts/modal_train.py --name v1 --steps 60000 --max-seconds 26000 --cap 9.5
+    modal run scripts/modal_train.py --name v1 --resume --max-seconds 7200 --cap 2.5 --budget-id E5b
+    modal run scripts/modal_train.py --name v1 --fetch work/release/runs/v1        # copy the results down
 
-Budget first: the entrypoint reserves E5 in experiments/ledger.jsonl (default
-cap 10.00 USD) and refuses to launch if the 20 USD budget would be passed.
-Close the run with the real cost afterwards:
+Data: the features and alignments that ``scripts/modal_corpus.py`` wrote to
+Volume ``tiny-voca-corpus`` (``/corpus/annotations/{train,validation}.jsonl``,
+whose acoustic root is ``/corpus``); nothing is uploaded from the laptop.
+Checkpoints go to Volume ``tiny-voca-runs`` under ``<name>/``: ``last.pt``
+every 1,000 steps, ``inference.pt`` beside it, a numbered copy every 10,000.
+``--resume`` continues from ``<name>/last.pt``. ``--max-seconds`` stops
+cleanly at a step boundary inside the reservation.
+
+Budget first: the entrypoint reserves ``--budget-id`` (default E5) with
+``--cap`` in experiments/ledger.jsonl and refuses to launch past 25 USD.
+Close it afterwards with the measured time:
 
     python3 scripts/budget.py done E5 --gpu A10G --seconds <measured> --note "..."
 
-The model trains from scratch: no pre-trained weights are loaded. The
-annotations produced on the laptop (features and alignment are free there) are
-passed into the function and written to disk inside the container. Checkpoints
-go to Modal Volume ``tiny-voca-runs`` every 1,000 steps, so a stopped run
-continues from the last checkpoint with ``--resume``. ``--max-seconds`` stops
-the run cleanly at a step boundary inside the reservation.
+Tracking: the free Hugging Face plan cannot host a live trackio Space (402),
+so the run writes ``metrics.jsonl``; ``--fetch`` copies it down and
+``scripts/trackio_feed.py`` replays it into the static Space
+abdullah/tiny-voca-ar-tracker.
 """
 
 import modal
@@ -23,68 +31,63 @@ import modal
 app = modal.App("tiny-voca-ar-train")
 
 image = (modal.Image.debian_slim(python_version="3.11").run_commands(
-    "pip install torch torchaudio numpy scipy soundfile trackio",
-).add_local_dir("src", "/root/src").add_local_dir("scripts", "/root/scripts"))
+    "pip install 'torch~=2.9.0' 'torchaudio~=2.9.0' numpy scipy soundfile",
+).add_local_dir("src", "/root/src"))
 
 runs = modal.Volume.from_name("tiny-voca-runs", create_if_missing=True)
-RUN_ID = "pilot"
+corpus = modal.Volume.from_name("tiny-voca-corpus", create_if_missing=True)
 
 
-@app.function(image=image, gpu="A10G", timeout=6 * 3600, volumes={"/root/runs": runs})
-def train(train_rows, validation_rows, name=RUN_ID, steps=60000, batch_frames=9000, max_seconds=20000,
-          resume=False, hf_token="", trackio_space=""):
+@app.function(image=image, gpu="A10G", timeout=8 * 3600, volumes={"/root/runs": runs, "/root/corpus": corpus})
+def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False):
     import os
     import subprocess
     import sys
-    annotations = "/root/annotations"
-    for split, rows in (("train", train_rows), ("validation", validation_rows)):
-        os.makedirs(annotations, exist_ok=True)
-        with open(f"{annotations}/{split}.jsonl", "w", encoding="utf-8") as stream:
-            stream.write("".join(row + "\n" for row in rows))
+    import time
+    begun = time.time()
     output = f"/root/runs/{name}"
-    environment = {**os.environ, "PYTHONPATH": "/root/src"}
-    if hf_token:
-        environment["HF_TOKEN"] = hf_token            # the trackio Space needs it
-    command = [sys.executable, "-m", "tiny_voca.train", "--train", f"{annotations}/train.jsonl",
-               "--validation", f"{annotations}/validation.jsonl", "--output", output,
+    command = [sys.executable, "-m", "tiny_voca.train", "--train", "/root/corpus/annotations/train.jsonl",
+               "--validation", "/root/corpus/annotations/validation.jsonl", "--output", output,
                "--steps", str(steps), "--batch-frames", str(batch_frames), "--max-seconds", str(max_seconds)]
-    if trackio_space:
-        command += ["--trackio-space", trackio_space]
     if resume:
-        command.append("--resume")
-    completed = subprocess.run(command, env=environment)
+        command += ["--resume", f"{output}/last.pt"]
+    code = subprocess.run(command, env={**os.environ, "PYTHONPATH": "/root/src"}).returncode
     runs.commit()
-    return completed.returncode
+    return {"code": code, "seconds": round(time.time() - begun)}
+
+
+@app.function(image=image, timeout=900, volumes={"/root/runs": runs})
+def files(name):
+    """The small files of a run: metrics, configuration, the inference checkpoint."""
+    from pathlib import Path
+    folder = Path(f"/root/runs/{name}")
+    keep = ("metrics.jsonl", "config.json", "recipe.json", "inference.pt")
+    return {path.name: path.read_bytes() for path in folder.iterdir() if path.name in keep}
 
 
 @app.local_entrypoint()
-def main(train: str = None, validation: str = None, name: str = RUN_ID, steps: int = 60000,
-         batch_frames: int = 9000, max_seconds: int = 20000, cap: float = 10.00, resume: bool = False,
-         trackio_space: str = "abdullah/tiny-voca-ar-tracker"):
+def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_seconds: int = 20000, cap: float = 10.00,
+         resume: bool = False, budget_id: str = "E5", fetch: str = ""):
     import json
     import subprocess
     import sys
     from pathlib import Path
-    reservation = subprocess.run([sys.executable, "scripts/budget.py", "check", "E5", "--cap", str(cap)],
-                                capture_output=True, text=True)
+    if fetch:
+        target = Path(fetch)
+        target.mkdir(parents=True, exist_ok=True)
+        for file_name, content in files.remote(name).items():
+            (target / file_name).write_bytes(content)
+            print("fetched", target / file_name, len(content), "bytes")
+        return
+    reservation = subprocess.run([sys.executable, "scripts/budget.py", "check", budget_id, "--cap", str(cap)],
+                                 capture_output=True, text=True)
     if reservation.returncode != 0:
-        print(reservation.stderr or reservation.stdout)
-        sys.exit("REFUSED: no budget for E5. Close an open run or lower the cap.")
-    print(reservation.stdout.strip())
-    token_file = Path.home() / ".cache" / "huggingface" / "token"
-    hf_token = token_file.read_text(encoding="utf-8").strip() if token_file.exists() else ""
-    if not resume:
-        train_rows = Path(train).read_text(encoding="utf-8").split("\n")
-        validation_rows = Path(validation).read_text(encoding="utf-8").split("\n")
-        code = train.remote([row for row in train_rows if row.strip()], [row for row in validation_rows if row.strip()],
-                            name=name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds,
-                            hf_token=hf_token, trackio_space=trackio_space)
-    else:
-        code = train.remote([], [], name=name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds,
-                            resume=True, hf_token=hf_token, trackio_space=trackio_space)
-    print("exit code:", code)
-    print("close the ledger with: python3 scripts/budget.py done E5 --gpu A10G --seconds <measured>")
-
-
-if __name__ == "__main__":
-    print("run me with: modal run scripts/modal_train.py --train ... --validation ...")
+        sys.exit(reservation.stderr or reservation.stdout)
+    print(reservation.stdout.strip(), flush=True)
+    limit = int(cap / (1.10 * 1.10) * 3600) - 600           # A10G list price with overhead, minus 10 minutes of start-up
+    if max_seconds > limit:
+        print(f"max-seconds {max_seconds} lowered to {limit} to stay inside the cap", flush=True)
+        max_seconds = limit
+    result = train.remote(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume)
+    print(json.dumps(result), flush=True)
+    print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G --seconds {result['seconds']}")

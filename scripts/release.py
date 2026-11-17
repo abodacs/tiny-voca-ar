@@ -1,0 +1,187 @@
+"""Gate, stage and upload the model release (E7). Private only; public is Abdullah's call.
+
+    PYTHONPATH=src python3 scripts/release.py stage --run work/release/runs/v1 --evals work/evals/student-v1 \
+        --teacher-evals work/evals/silma-asc48 --h3 work/h3-v1 --h2 work/h2-asc48 --corpus work/release/corpus_stats.json
+    PYTHONPATH=src python3 scripts/release.py upload --repo abdullah/tiny-voca-ar --tag v0.1.0
+
+``stage`` reads the evidence, checks the gates and writes build/hf-model/.
+It exits 1 (and writes nothing) when a gate fails:
+
+* digits: every digit of the eval set's phone and order-id cases heard back right (100%);
+* H3: the minimal pairs read by the student pass at 98% or more;
+* word error rate of the student within 2 points of the teacher on the same eval set.
+
+The judge numbers (both judges, Whisper, digits) go into the model card as
+measured, beside the teacher's on the same sentences. ``upload`` creates the
+model repository PRIVATE (it never changes the visibility of an existing one),
+uploads build/hf-model and tags the commit.
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build" / "hf-model"
+DATASET = "abdullah/tiny-voca-ar"
+SMOKE = (
+    ("short", "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ."),
+    ("medium", "يَبْدُو الطَّقْسُ فِي عَمَّانَ صَافِيًا الْيَوْمَ، فَهُوَ وَقْتٌ مُنَاسِبٌ لِنُزْهَةٍ طَوِيلَةٍ فِي الْحَدِيقَةِ."),
+    ("phone", "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567 فِي أَيِّ وَقْتٍ."),
+)
+DIGIT_KINDS = ("phone", "order_id")
+
+
+def load_jsonl(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
+
+
+def eval_numbers(folder):
+    """Per kind and overall: WER, judge-1 doubtful vowels, digits, judge-2 vowel agreement."""
+    summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    results = load_jsonl(folder / "results.jsonl")
+    vowels = sum(kind["vowels"] for kind in summary["kinds"].values())
+    doubtful = sum(kind["doubtful_vowels"] for kind in summary["kinds"].values())
+    digits = [row["digits"] for row in results if row.get("digits") and row["digits"].get("expected")]
+    out = {"cases": len(results), "mean_wer": round(sum(row["wer"] for row in results) / len(results), 4),
+           "judge1_vowels": vowels, "judge1_doubtful": doubtful,
+           "judge1_agreement": round(1 - doubtful / vowels, 4) if vowels else None,
+           "digits_expected": sum(d["expected"] for d in digits), "digits_correct": sum(d["correct"] for d in digits),
+           "kinds": summary["kinds"]}
+    out["digit_accuracy"] = round(out["digits_correct"] / out["digits_expected"], 4) if out["digits_expected"] else None
+    judge2 = folder / "judge2.jsonl"
+    if judge2.exists():
+        rows = load_jsonl(judge2)
+        compared = sum(row["compared_vowels"] for row in rows)
+        out["judge2_vowels"], out["judge2_agreed"] = compared, sum(row["agreed_vowels"] for row in rows)
+        out["judge2_agreement"] = round(out["judge2_agreed"] / compared, 4) if compared else None
+    return out
+
+
+def harakat_numbers(folder):
+    summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    passed, failed = summary["pass"], summary["fail"]
+    return {**summary, "passed": passed, "failed": failed, "share": round(passed / (passed + failed), 4) if passed + failed else None}
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def gates(student, teacher, h3):
+    checks = [("digits 100% on phone and order-id cases", student["digit_accuracy"] == 1.0,
+               f"{student['digits_correct']}/{student['digits_expected']}"),
+              ("H3 minimal pairs >= 98%", (h3["share"] or 0) >= 0.98, f"{h3['passed']}/{h3['passed'] + h3['failed']}"),
+              ("WER within 2 points of the teacher", student["mean_wer"] <= teacher["mean_wer"] + 0.02,
+               f"student {student['mean_wer']} vs teacher {teacher['mean_wer']}")]
+    for name, ok, detail in checks:
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+    return all(ok for _, ok, _ in checks), checks
+
+
+def card(context):
+    template = (ROOT / "docs" / "model-card" / "release-v1.md").read_text(encoding="utf-8")
+    for key, value in context.items():
+        template = template.replace("{{" + key + "}}", str(value))
+    if "{{" in template:
+        raise ValueError("model card has unfilled fields: " + template[template.index("{{"):template.index("{{") + 40])
+    return template
+
+
+def stage(args):
+    student, teacher = eval_numbers(args.evals), eval_numbers(args.teacher_evals)
+    h3, h2 = harakat_numbers(args.h3), harakat_numbers(args.h2)
+    corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
+    ok, checks = gates(student, teacher, h3)
+    if not ok and not args.allow_failed_gates:
+        print("REFUSED: a gate failed; nothing staged, nothing uploaded.")
+        return 1
+    if BUILD.exists():
+        shutil.rmtree(BUILD)
+    (BUILD / "onnx").mkdir(parents=True)
+    (BUILD / "samples").mkdir()
+    (BUILD / "code").mkdir()
+    import torch
+    state = torch.load(args.run / "inference.pt", map_location="cpu", weights_only=True)
+    shutil.copy(args.run / "inference.pt", BUILD / "tiny-voca-ar.pt")
+    shutil.copy(args.run / "config.json", BUILD / "config.json")
+    subprocess.run([sys.executable, "scripts/check_onnx.py", "--checkpoint", str(args.run / "inference.pt"),
+                    "--onnx", str(ROOT / "build" / "test.onnx"), "--release", str(BUILD / "onnx" / "model.onnx")], check=True, cwd=ROOT)
+    subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "-w", str(BUILD / "code"), str(ROOT)],
+                   check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+    wheel = next((BUILD / "code").glob("*.whl")).name
+    from tiny_voca.infer import load_model
+    model = load_model(BUILD / "tiny-voca-ar.pt")
+    parameters = sum(p.numel() for p in model.parameters())
+    import soundfile as sf
+    from tiny_voca.infer import speak_text
+    rows = []
+    for name, text in SMOKE:
+        wave, _ = speak_text(model, text, voice="M2")
+        sf.write(BUILD / "samples" / f"M2-{name}.wav", wave.numpy(), 24000, subtype="PCM_16")
+        rows.append(f"| {text} | <audio controls src=\"https://huggingface.co/{args.repo}/resolve/main/samples/M2-{name}.wav\"></audio> |")
+    shutil.copy(ROOT / "LICENSE", BUILD / "LICENSE")
+    shutil.copy(ROOT / "docs" / "model-card" / "NOTICE.md", BUILD / "NOTICE.md")
+    gate_rows = "\n".join(f"| {name} | {'pass' if passed else '**fail**'} | {detail} |" for name, passed, detail in checks)
+    context = {
+        "REPO": args.repo, "DATASET": DATASET, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
+        "WHEEL": wheel, "SHA_PT": sha256(BUILD / "tiny-voca-ar.pt"), "SHA_ONNX": sha256(BUILD / "onnx" / "model.onnx"),
+        "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows,
+        "CORPUS_HOURS": corpus["accepted_hours"], "CORPUS_CLIPS": f"{corpus['accepted']:,}", "CORPUS_REJECTED": f"{corpus['rejected']:,}",
+        "CORPUS_CLASSICAL": corpus["classical_share"], "CORPUS_STRUCTURED": corpus["structured_share"],
+        "S_WER": student["mean_wer"], "T_WER": teacher["mean_wer"],
+        "S_J1": f"{student['judge1_agreement']:.2%} ({student['judge1_vowels'] - student['judge1_doubtful']}/{student['judge1_vowels']})",
+        "T_J1": f"{teacher['judge1_agreement']:.2%} ({teacher['judge1_vowels'] - teacher['judge1_doubtful']}/{teacher['judge1_vowels']})",
+        "S_J2": f"{student.get('judge2_agreement', 0):.2%} ({student.get('judge2_agreed')}/{student.get('judge2_vowels')})",
+        "T_J2": f"{teacher.get('judge2_agreement', 0):.2%} ({teacher.get('judge2_agreed')}/{teacher.get('judge2_vowels')})",
+        "S_DIGITS": f"{student['digits_correct']}/{student['digits_expected']}", "T_DIGITS": f"{teacher['digits_correct']}/{teacher['digits_expected']}",
+        "S_H": f"{h3['share']:.2%} ({h3['passed']}/{h3['passed'] + h3['failed']}, {h3.get('undecidable', 0)} undecidable)",
+        "T_H": f"{h2['share']:.2%} ({h2['passed']}/{h2['passed'] + h2['failed']}, {h2.get('undecidable', 0)} undecidable)",
+        "CASES": student["cases"],
+    }
+    (BUILD / "README.md").write_text(card(context), encoding="utf-8")
+    evidence = {"student": student, "teacher": teacher, "h3": h3, "h2": h2, "corpus": corpus,
+                "gates": [{"gate": n, "passed": p, "detail": d} for n, p, d in checks]}
+    (BUILD / "evaluation.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"staged {BUILD}: {parameters:,} parameters, step {state['step']}, wheel {wheel}")
+    return 0
+
+
+def upload(args):
+    from huggingface_hub import HfApi
+    api = HfApi()
+    if not (BUILD / "README.md").exists():
+        sys.exit("nothing staged: run the stage command first")
+    if api.repo_exists(args.repo):
+        if not api.repo_info(args.repo).private:
+            sys.exit(f"REFUSED: {args.repo} exists and is public; this script only publishes privately")
+    else:
+        api.create_repo(args.repo, private=True)
+    commit = api.upload_folder(repo_id=args.repo, folder_path=str(BUILD), commit_message=f"Release {args.tag}")
+    api.create_tag(args.repo, tag=args.tag, revision=commit.oid, tag_message=f"tiny-voca-ar {args.tag}")
+    print(json.dumps({"repo": args.repo, "private": api.repo_info(args.repo).private, "commit": commit.oid, "tag": args.tag}))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    s = commands.add_parser("stage")
+    for name in ("run", "evals", "teacher_evals", "h3", "h2", "corpus"):
+        s.add_argument("--" + name.replace("_", "-"), type=Path, required=True)
+    s.add_argument("--repo", default="abdullah/tiny-voca-ar")
+    s.add_argument("--tag", default="v0.1.0")
+    s.add_argument("--allow-failed-gates", action="store_true", help="Stage anyway, for a look; never for an upload")
+    u = commands.add_parser("upload")
+    u.add_argument("--repo", default="abdullah/tiny-voca-ar")
+    u.add_argument("--tag", default="v0.1.0")
+    args = parser.parse_args()
+    return stage(args) if args.command == "stage" else upload(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,3 +1,7 @@
 {"event": "done", "id": "E0", "gpu": "local", "seconds": 1800.0, "cost": 0.0, "note": "rehearsal ran on the laptop RTX 3060, no Modal spend", "time": 1794796568}
 {"event": "reserve", "id": "E7-pilot", "cap": 1.0, "time": 1794921510}
 {"event": "done", "id": "E7-pilot", "gpu": "T4", "seconds": 3000.0, "cost": 0.5408, "note": "270-clip pilot on T4: 904s in-run generation + ~8min model load, plus 4 smoke attempts (3 failed on missing modules/cublas); exact number on the Modal dashboard", "time": 1794947101}
+{"event": "reserve", "id": "E13-smoke", "cap": 0.6, "time": 1794958975}
+{"event": "reserve", "id": "E13-smoke", "cap": 0.6, "time": 1794959256}
+{"event": "done", "id": "E13-smoke", "gpu": "T4", "seconds": 420.0, "cost": 0.0757, "note": "40 sentences, ASC voice, 48 steps: 29 accepted (72.5%), 0.058 h, 4.45 s T4 per attempt, 7.2 s mean accepted clip; first try failed on missing ffmpeg (49 s)", "time": 1794959704}
+{"event": "reserve", "id": "E3", "cap": 11.0, "time": 1794959847}

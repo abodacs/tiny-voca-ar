@@ -38,6 +38,7 @@ from tiny_voca.text import needs_tashkeel, normalize_text, phonemize, scoring_te
 
 MODEL = "silma-ai/silma-tts"
 RATE = 24000
+DIGIT_KINDS = ("phone", "order_id", "otp", "iban")     # clips whose digits Whisper must hear back exactly
 
 
 def load_scripts(path, split):
@@ -189,14 +190,14 @@ def main():
             if not reasons and recognizer:
                 try:
                     margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
-                    floor = args.digit_vowel_margin if row["category"] in ("phone", "order_id") else args.min_vowel_margin
+                    floor = args.digit_vowel_margin if row["category"] in DIGIT_KINDS else args.min_vowel_margin
                     doubtful = [list(item) for item in margins if item[2] < floor]
                 except ValueError as failure:               # the audio is too short for the phonemes: words are missing
                     doubtful = [[-1, str(failure), 0.0]]
                 if doubtful:
                     reasons.append("haraka_mismatch")
             digits = None
-            if not reasons and row["category"] in ("phone", "order_id"):
+            if not reasons and row["category"] in DIGIT_KINDS:
                 # Digits are the contract of these two kinds: a wrong digit is worse than a wrong word.
                 sys.path.insert(0, str(Path(__file__).resolve().parent))
                 from run_evals import digit_accuracy
