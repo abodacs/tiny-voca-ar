@@ -29,7 +29,7 @@ This has to be said before any money is spent.
 - If the avatar must sound like a premium studio voice, the right production voice is the large teacher model
   itself on a GPU, and this model is the offline and in-browser fallback. That is Abdullah's call (decision D1).
 
-## Budget: 20 USD of Modal credit
+## Budget: 25 USD of Modal credit
 
 Rates used (Modal list prices, November 2026, billed per second): T4 0.59, L4 0.80, A10G 1.10, L40S 1.95 USD per
 hour. CPU and memory add a few cents per hour. All durations below are **estimates** until E0 measures them.
@@ -43,7 +43,7 @@ hour. CPU and memory add a few cents per hour. All durations below are **estimat
 | E5 training | Modal, then laptop if needed | A10G | 9.00 | 10.00 |
 | E6 evaluation, export, browser test | laptop | none | 0 | 0 |
 | Reserve for one retry | | | | 3.00 |
-| **Total** | | | **14.00** | **20.00** |
+| **Total** | | | **14.54** | **25.00** |
 
 Rules that keep this from failing on the first try:
 
@@ -51,7 +51,7 @@ Rules that keep this from failing on the first try:
   features, alignment, 300 training steps, synthesis, ONNX export, browser). It costs under a dollar and finds the
   bugs that would otherwise burn the budget.
 - Every Modal function has a hard `timeout` equal to its cap. `scripts/budget.py check` refuses to launch a step if
-  spend so far plus the step's cap would pass 20 USD.
+  spend so far plus the step's cap would pass 25 USD.
 - Training saves every 1,000 steps to a Modal Volume and resumes. It also takes `--max-seconds`, so it stops at a
   step boundary before the cap. If the credit runs low, the same checkpoint continues on the laptop for free.
 - E5 starts with a 5-minute speed test. Steps per second decide how many steps 10 USD buys. Upstream needed 104,000
@@ -74,8 +74,9 @@ Status: planned, running, passed, failed, dropped.
 | E9 | Teacher licensing: whose outputs may we train on? | The licence of the weights AND of the outputs, read from the licence files, for every candidate | 0 | passed | **Fish Audio Drama 3**: forbidden. Fish Audio Community License v1.0, section IV(b), read from `fishaudio/drama-3` on HF: "You will not use the Fish Audio Materials or Derivative Works, or any output or results of the Fish Audio Materials or Derivative Works, to create, train, distill, or improve any foundational generative AI model or any speech, audio, or voice generation model." Arabic is also unconfirmed for it. **Arabic-F5-TTS-v2** (IbrahimSalah): forbidden, tagged `fair-noncommercial-research-license` and its card says "Commercial use is strictly prohibited." **Chatterbox Multilingual** (ResembleAI): MIT, so legal, but every output carries Resemble's PerTh neural watermark — training on it would carry someone else's provenance signal into our public corpus — rejected as not clean. **Habibi-TTS MSA** (SWivid): the card grants Apache-2.0 for the MSA checkpoint, but the paper says it is fine-tuned from SWivid/F5-TTS base weights, which are cc-by-nc-4.0 — an author cannot grant more than the base allows, so it is treated as not clean. **SILMA** (silma-ai): weights Apache-2.0, code MIT, no restriction on outputs — the only licence-clean teacher. Caveat recorded: its pretraining data is "public and proprietary" (lineage undisclosed); the grant covers the weights. |
 | E10 | An independent second judge of the harakat | A recogniser of a different architecture, run on the same clips, and where it agrees with the first | 0 | passed | Judge 2: `NightPrince/stt-arabic-whisper-finetuned-diactires` (Whisper-small seq2seq, Apache-2.0, transcribes with full tashkeel; trained on Quranic recitation, so its letters can differ — words that do not align are reported, not hidden). On the 43 SILMA clips: 698 of 705 compared vowels agree with the text (99.0%). The 7 disagreements are all single-mark spelling style (unmarked hamzat-wasl kasra, case endings, hamza seat), none a confirmed wrong sound. Judge 1 (wav2vec2 CTC) flagged 13 clips; the two judges agree on exactly two: long-1 and long-2 — where judge 2's transcript shows real SILMA errors of the emphatic class (أُلَخِّصْ said أُلَخْسِس, الإصدار said الإسدار, وَسَطِ said وَصَطِ, الْعَامَّةِ said الْعَمَّةِ) — consonant confusions, which the vowel-margin check cannot name but co-locates with. The other 11 judge-1 flags are its known false-alarm class (function words, digit words); needs a listener (H4) to close. |
 | E11 | The human ceiling: what a real speaker scores on the same checks | Arabic Speech Corpus (CC BY 4.0, diacritized transcripts, voice consented in writing) and Common Voice ar (CC0, no tashkeel so only WER) | 0 | passed | ASC, 51 real-sentence clips (the corpus' train split holds only 65 usable real sentences; the other ~1250 are computationally generated diphone nonsense, which the first two runs hit and which is reported here rather than hidden): **harakat 98.49%** (17 doubtful of 1129 vowels, same CTC judge, same -1 threshold), **Whisper WER 0.029**. The teacher's numbers on the same judges: 98.76% harakat, WER 0.058 — the rehearsal voice is within 0.3 points of this human on the vowel check and at twice his word error rate. On the nonsense sentences the same talent reads with 99.93% of vowels as written (1/1462), so the check's ceiling is high. Common Voice ar could not be read with this account (the repo returns no data files — the dataset terms must be accepted in the browser; left to Abdullah), and its transcripts carry no tashkeel so the harakat ceiling could never come from it. |
-| E7-pilot | The corpus pilot on Modal: ~300 clips with SILMA | Cap 1 USD reserved in the ledger before launch; report dollars per accepted hour and rejection reasons | 1.00 | passed | Text: `data/text/pilot.tsv`, 135 sentences (65 real Arabic Speech Corpus + 70 rehearsal + 30 written for the project), 22% with phone numbers, dates and order ids, none from the eval set. **270 clips (both voices), 219 accepted, 51 rejected (18.9%), 0.298 accepted hours; cost 0.54 USD (booked; the dashboard has the exact cent), ~1.81 USD per accepted hour all-in including the failed smoke attempts, ~0.75 at steady state.** Rejection causes, examined clip by clip: 22 flagged by the vowel judge — of these, 12 were the judge firing on digit-word sequences at margins to -5.9 on audio whose digits were all correct (a case its calibration never covered; phone clips with WER 0.0 were rejected), now fixed with a digit-specific margin floor of -6.5 plus a hard digit-accuracy gate; 9 rejected on Whisper WER where 11 more were spelling artifacts (Whisper writes letter names as Latin "QR"/"S.A." and foreign names like يَانْغْتسِي its own way — the same sentence scores 0.33 against a human recording); 1 sentence (رَقْمُ الْحَجْزِ عِنْدَ الْفُنْدُقِ هُوَ 583041) had three words between رقم and the digits, past the rule's two-word window, so SILMA read the number as a quantity — the sentence is rewritten and the convention recorded. Real teacher failures that stay rejected: about 25 clips (garbles like الدِّقَّةِ → "الدبكبكتي", foreign proper nouns, one wrong digit in 12). With the fixed gates the same run would have accepted roughly 35 of the 51. Sizing: at the measured steady rate the 20 hours wanted cost ~15 USD of generation alone, and E5 training is planned at 10 — the whole budget does not cover both; either the corpus drops to ~12 hours (~9 USD) or training moves partly to the laptop. |
+| E7-pilot | The corpus pilot on Modal: ~300 clips with SILMA | Cap 1 USD reserved in the ledger before launch; report dollars per accepted hour and rejection reasons | 1.00 | passed | Text: `data/text/pilot.tsv`, 135 sentences (65 real Arabic Speech Corpus + 70 rehearsal + 30 written for the project), 22% with phone numbers, dates and order ids, none from the eval set. **270 clips (both voices), 219 accepted, 51 rejected (18.9%), 0.298 accepted hours; cost 0.54 USD (booked; the dashboard has the exact cent), ~1.81 USD per accepted hour all-in including the failed smoke attempts, ~0.75 at steady state.** Rejection causes, examined clip by clip: 22 flagged by the vowel judge — of these, 12 were the judge firing on digit-word sequences at margins to -5.9 on audio whose digits were all correct (a case its calibration never covered; phone clips with WER 0.0 were rejected), now fixed with a digit-specific margin floor of -6.5 plus a hard digit-accuracy gate; 9 rejected on Whisper WER where 11 more were spelling artifacts (Whisper writes letter names as Latin "QR"/"S.A." and foreign names like يَانْغْتسِي its own way — the same sentence scores 0.33 against a human recording); 1 sentence (رَقْمُ الْحَجْزِ عِنْدَ الْفُنْدُقِ هُوَ 583041) had three words between رقم and the digits, past the rule's two-word window, so SILMA read the number as a quantity — the sentence is rewritten and the convention recorded. Real teacher failures that stay rejected: about 25 clips (garbles like الدِّقَّةِ → "الدبكبكتي", foreign proper nouns, one wrong digit in 12). With the fixed gates the same run would have accepted roughly 35 of the 51. Sizing: at the measured steady rate the 20 hours wanted cost ~15 USD of generation alone, and E5 training is planned at 10 — at the old 20 USD budget the two did not fit. With the budget raised to 25 USD (2026-11-18) they now fit exactly (15 + 10 = 25) but with **no reserve for a retry**; a 15-hour corpus (~11 USD) plus training leaves ~4 USD of slack. Abdullah still sets the spending limit in the Modal dashboard to match. |
 | E2 | Two reference voices, female and male | Abdullah approves both by ear | in E1 | planned | |
+| E12 | Front-end gaps named by the unified curation plan, in priority order | Each rule with tests that fail today, then corpus sentences that use it | 0 | planned | (a) Number gender agreement with the counted noun — ثلاث ساعات vs ثلاثة أيام; needs a counted-noun gender lexicon, the biggest of the three. (b) Hijri month names (١٤ رمضان ١٤٤٧هـ) — a second month table behind the existing date machinery; which names to use is Abdullah's regional call. (c) IBANs and other long alnum runs — letters named, digits in fixed groups of four. All three are MSA and harakat-checkable; dialects, emotions and telephony from the same plan are rejected as out of scope (see Generality). |
 | E3 | Corpus | 12 hours accepted; under 10% of clips rejected; every clip passes screening and H2 | 5.00 | planned | |
 | E4 | Alignment | Under 1% of clips rejected by the alignment checks | 0 | planned | |
 | E5 | Training | Validation losses fall; listening test on 16 unseen sentences | 10.00 | planned | |
@@ -97,10 +98,22 @@ are only covered by H4. That limit is real; do not read H2 or H3 as a proof for 
 
 ## Generality
 
-The corpus and the test set are built from fixed shares, so no domain is an accident: news and formal prose 30%,
-conversation 25%, questions 15%, numbers, dates, money and times 10%, names of people and places 10%,
-exclamations and short replies 5%, long sentences over 25 words 5%. Text sources must be CC0 or CC BY, or written
+The corpus and the test set are built from fixed shares, so no domain is an accident: news and formal prose 25%,
+conversation (assistant replies, backchannels, clause continuation) 20%, numbers and their structured kinds (dates,
+clock times, money, phone numbers, order ids, OTPs, reference numbers) 15%, education (letter drills with their
+vowels, grammar drills, classical verse — public-domain authors only) 10%, names of people and places 10%,
+questions 10%, short replies 5%, long sentences over 25 words 5%. Text sources must be CC0 or CC BY, or written
 for the project.
+
+Adopted from the unified curation plan of 2026-11-18, at this project's scale and with correct harakat still the
+first rule: backchannels, OTP and reference-number sentences, apology and support scripts, phonics drills,
+classical verse and grammar drills, acronyms from the lexicon, and clause continuation. The first batch is in
+`data/text/adopted_cases.tsv` (22 sentences, all passing the loader's checks). Rejected as out of scope for a
+4.5M MSA avatar with a harakat guarantee: 70% regional dialects (no tashkeel ground truth to check against —
+a different product), the 10-emotion matrix (the architecture has no emotion conditioning, and SILMA cannot
+label or generate it), the 8 kHz telephony track, and "dirty input" audio (raw text stays behind the D3 rule:
+diacritized and reviewed, or it never reaches the voice). The plan's claims of a 12-week, 80–150-hour golden-seed
+pipeline are a different project than this one.
 
 ## Publishing to Hugging Face
 

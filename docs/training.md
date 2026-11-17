@@ -94,7 +94,7 @@ PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.
 ```
 
 The command reserves 10 USD in the budget ledger before it launches. It
-refuses to launch if the total spend would pass 20 USD.
+refuses to launch if the total spend would pass 25 USD.
 
 Training writes a checkpoint every 1,000 steps to Modal Volume
 `tiny-voca-runs`. A checkpoint is a full copy of the model numbers.

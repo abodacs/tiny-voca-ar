@@ -283,9 +283,9 @@ def _letters_with_marks(word):
 
 def _clitic_word(word, tail=""):
     """A regex that matches ``word`` (with any tashkeel), optionally behind
-    proclitics and the article (والعام, بالرقم) and optionally followed by a
-    pronoun ``tail`` (رقمي), never inside a longer word."""
-    letters = _letters_with_marks(word) + (f"(?:{_letters_with_marks(tail)})?" if tail else "")
+    proclitics and the article (والعام, بالرقم) and optionally followed by one
+    pronoun letter of ``tail`` (رقمي, رقمه), never inside a longer word."""
+    letters = _letters_with_marks(word) + (f"(?:[{tail}][{_MARK_CLASS}]*)?" if tail else "")
     proclitics = "".join(sorted(_PROCLITICS))
     return (rf"(?<![{_ARABIC}])(?:[{proclitics}][{_MARK_CLASS}]*)?(?:ا[{_MARK_CLASS}]*ل[{_MARK_CLASS}]*)?{letters}"
             rf"(?![{_ARABIC}])")
@@ -510,8 +510,8 @@ _ORDER_ID = re.compile(r"""
     (?![A-Za-z0-9])
 """, re.X)                                                # three or more digits: COVID-19 is not an order id
 # A bare number is only an id in a context that says so: رقم (with proclitics,
-# the article and a pronoun), then at most two words, then four or more digits.
-_ORDER_CONTEXT = re.compile(rf"({_clitic_word('رقم', 'ي')})([\s:,]+(?:[{_ARABIC}{_MARK_CLASS}]+[\s:,]+){{0,2}})(\d{{4,}})(?!\d)")
+# the article and a pronoun: رقمي, رقمه, رقمك), then at most two words, then four or more digits.
+_ORDER_CONTEXT = re.compile(rf"({_clitic_word('رقم', 'يهك')})([\s:,]+(?:[{_ARABIC}{_MARK_CLASS}]+[\s:,]+){{0,2}})(\d{{4,}})(?!\d)")
 
 
 def _spell_order_id(match):
@@ -540,6 +540,7 @@ LEXICON = {
     "instagram": "إِنْسْتَغْرَام", "email": "إِيمِيل", "internet": "إِنْتَرْنِت", "online": "أُونْلَايْن", "wifi": "وَايْ فَايْ",
     "ok": "أُوكِي", "laptop": "لَابْتُوب", "mobile": "مُوبَايِل", "iphone": "آيْفُون", "android": "أَنْدْرُويْد",
     "microsoft": "مَايْكْرُوسُوفْت", "zoom": "زُوم", "link": "لِينْك", "bluetooth": "بُلُوتُوث", "pdf": "بِي دِي إِف",
+    "api": "آيْ بِي آيْ", "otp": "أُو تِي بِي", "vip": "فِي آيْ بِي", "atm": "إِي تِي إِمْ", "id": "آيْ دِيْ",
 }
 _LATIN_WORD = re.compile(r"[A-Za-z]+")
 

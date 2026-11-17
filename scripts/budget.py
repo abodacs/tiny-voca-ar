@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 import time
 
-BUDGET = 20.0
+BUDGET = 25.0
 RATES = {"local": 0.0, "cpu": 0.15, "T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95, "A100": 2.10, "H100": 3.95}
 OVERHEAD = 1.10          # CPU cores and memory billed next to the GPU
 LEDGER = Path(__file__).resolve().parents[1] / "experiments" / "ledger.jsonl"

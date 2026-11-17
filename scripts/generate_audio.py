@@ -45,7 +45,8 @@ def load_scripts(path, split):
     if path.suffix == ".jsonl":
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
     else:
-        for index, line in enumerate(line for line in path.read_text(encoding="utf-8").split("\n") if line.strip()):
+        for index, line in enumerate(line for line in path.read_text(encoding="utf-8").split("\n")
+                                     if line.strip() and not line.startswith("#")):
             category, text = line.split("\t")
             rows.append({"id": f"{path.stem}-{index:04d}", "text": text, "split": split, "category": category,
                          "origin": "written for this project", "source_id": f"{path.name}:{index + 1}",

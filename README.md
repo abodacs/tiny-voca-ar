@@ -28,7 +28,7 @@ before it reaches the model; that step is not built yet.
 ## Priorities
 
 Correct harakat first, then voice quality, then generality, then size. A wrong haraka is a defect.
-[docs/experiments.md](docs/experiments.md) holds the plan, the 20 USD budget, the experiment register and the
+[docs/experiments.md](docs/experiments.md) holds the plan, the 25 USD budget, the experiment register and the
 harakat gates. [docs/testing.md](docs/testing.md) shows how to test for free on a CPU and in a browser.
 
 ## Roadmap
@@ -48,7 +48,7 @@ harakat gates. [docs/testing.md](docs/testing.md) shows how to test for free on 
 |---|---|
 | Role of this model | Best small model possible; not promised to clients as a studio voice (D1 in the plan) |
 | Variety | Modern Standard Arabic only |
-| Compute | Modal within 20 USD for the teacher and training; the laptop (RTX 3060, 6 GB) for everything else |
+| Compute | Modal within 25 USD for the teacher and training; the laptop (RTX 3060, 6 GB) for everything else |
 | Licence | Apache-2.0 code and weights, so only Apache/MIT/CC0/CC BY inputs |
 | Voices | Two synthetic voices, one female and one male, no real speaker |
 | Text without tashkeel | Never reaches a client unreviewed |

@@ -161,6 +161,15 @@ class OrderIdTests(unittest.TestCase):
         self.assertEqual(normalize_text("فِي الْمَخْزَنِ 4821 قِطْعَةً."),
                          "فِي الْمَخْزَنِ أَرْبَعَةُ آلَاف وَثَمَانِمِئَة وَوَاحِد وَعِشْرُون قِطْعَةً.")
 
+    def test_a_number_after_a_pronoun_bearing_رقم(self):
+        # An OTP sentence: its number is... The digits are one by one, never a quantity.
+        self.assertEqual(normalize_text("أَرْسَلْنَا رَمْزًا إِلَى جَوَّالِكَ، رَقْمُهُ 572190."),
+                         "أَرْسَلْنَا رَمْزًا إِلَى جَوَّالِكَ, رَقْمُهُ خَمْسَة سَبْعَة اِثْنَان وَاحِد تِسْعَة صِفْر .")
+        self.assertEqual(normalize_text("رَقْمُكَ هُوَ 4821."),
+                         "رَقْمُكَ هُوَ أَرْبَعَة ثَمَانِيَة اِثْنَان وَاحِد .")
+        self.assertEqual(normalize_text("رَقْمِي السِّرِّيُّ هُوَ 90211."),
+                         "رَقْمِي السِّرِّيُّ هُوَ تِسْعَة صِفْر اِثْنَان وَاحِد وَاحِد .")
+
     def test_no_character_is_skipped(self):
         self.assertEqual(phonemize("رَقْمُ الْفَاتُورَةِ AB-4821 مَوْجُودٌ فِي الْمَرْفَقِ.").unknown, ())
 
