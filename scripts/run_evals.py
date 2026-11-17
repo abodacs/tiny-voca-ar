@@ -8,8 +8,10 @@
 For each case of ``tiny_voca.evalset``: the audio (<output>/<id>.flac, for
 listening), Whisper's word error rate against the text, the vowels a phoneme
 recogniser does not hear as written (``harakat.vowel_margins``), the words the
-front end could not read, and the speed. <output>/results.jsonl has one line
-per case, <output>/summary.json one row per kind.
+front end could not read, and the speed. For phone numbers and order ids also
+the share of digits Whisper heard right, because a wrong digit is worse than a
+wrong word. <output>/results.jsonl has one line per case, <output>/summary.json
+one row per kind.
 
 What the numbers mean. ``wer`` near zero says the words are intelligible, not
 that the marks are right: Whisper writes no tashkeel. ``doubtful_vowels`` is the
@@ -20,8 +22,10 @@ one scores a word error.
 """
 
 import argparse
+import difflib
 import json
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -34,6 +38,39 @@ from tiny_voca.harakat import vowel_margins
 from tiny_voca.text import phonemize, scoring_text
 
 RATE = 24000
+
+# How Arabic writers spell the ten digit words when they write what they heard.
+_DIGIT_WORDS = {"صفر": "0", "واحد": "1", "واحده": "1", "اثنان": "2", "اثنين": "2", "ثلاثه": "3", "ثلاثة": "3", "ثلاث": "3",
+               "اربعه": "4", "أربعة": "4", "اربعة": "4", "خمسه": "5", "خمسة": "5", "خمس": "5", "سته": "6", "ستة": "6",
+               "ست": "6", "سبعه": "7", "سبعة": "7", "سبع": "7", "ثمانيه": "8", "ثمانية": "8", "ثمان": "8",
+               "تسعه": "9", "تسعة": "9", "تسع": "9"}
+_STRIP_MARKS = str.maketrans("", "", "".join(chr(code) for code in range(0x064B, 0x0653)) + "ـٰ")
+_HAMZA_FORMS = str.maketrans("أإآ", "ااا")
+
+
+def _plain(token):
+    return token.translate(_STRIP_MARKS).translate(_HAMZA_FORMS)
+
+
+def digit_accuracy(text, transcript):
+    """The share of digits a recogniser heard right. A wrong digit is worse than
+    a wrong word: it is reported separately for phone numbers and order ids.
+    A recogniser often writes the numeral itself ("050-1234567") where the
+    speech spelled the digits; both spellings are read, in order."""
+    expected = "".join(re.findall(r"[0-9]", text))
+    heard = ""
+    for token in transcript.split():
+        digits = "".join(re.findall(r"[0-9]", token))
+        if digits:
+            heard += digits
+            continue
+        plain = _plain(token.strip(".,;:!?()«»-—…"))
+        heard += _DIGIT_WORDS.get(plain, _DIGIT_WORDS.get(plain[1:], "") if plain.startswith("و") and len(plain) > 1 else "")
+    matches = sum(block.size for block in difflib.SequenceMatcher(None, expected, heard, autojunk=False)\
+                  .get_matching_blocks())
+    return {"expected": len(expected), "heard": len(heard), "correct": matches,
+            "accuracy": round(matches / len(expected), 4) if expected else None,
+            "sequence": expected, "transcribed": heard}
 
 
 def main():
@@ -62,9 +99,19 @@ def main():
     asr = WhisperModel(args.asr_model, device=args.device, compute_type="int8_float16" if args.device == "cuda" else "int8")
     recognizer = PhoneRecognizer(args.device)
     args.output.mkdir(parents=True, exist_ok=True)
+    # A run that was killed leaves its rows behind: they are kept, the rest is made now.
+    existing = {}
+    if (args.output / "results.jsonl").exists():
+        for line in (args.output / "results.jsonl").read_text(encoding="utf-8").split("\n"):
+            if line.strip():
+                try:
+                    existing[json.loads(line)["id"]] = True
+                except (json.JSONDecodeError, KeyError):
+                    pass                                    # a line cut off when the run was killed
+    todo = [case for case in cases() if case["kind"] in args.kinds and case["id"] not in existing]
     rows = []
-    with (args.output / "results.jsonl").open("w", encoding="utf-8") as stream:
-        for index, case in enumerate(c for c in cases() if c["kind"] in args.kinds):
+    with (args.output / "results.jsonl").open("a", encoding="utf-8") as stream:
+        for index, case in enumerate(todo):
             started = time.time()
             wave = say(case["text"], args.seed + index)
             seconds = time.time() - started
@@ -82,10 +129,16 @@ def main():
             row = {"id": case["id"], "kind": case["kind"], "text": case["text"], "transcript": transcript, "wer": round(error, 4),
                    "vowels": vowels, "doubtful_vowels": doubtful, "unread": list(phonemize(case["text"]).unknown),
                    "audio_seconds": round(len(wave) / RATE, 2), "synthesis_seconds": round(seconds, 2)}
+            if case["kind"] in ("phone", "order_id"):
+                row["digits"] = digit_accuracy(case["text"], transcript)
             rows.append(row)
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+            stream.flush()
             print(f"{row['id']}: wer {row['wer']} doubtful {len(doubtful)}/{vowels} unread {row['unread']} "
                   f"{row['audio_seconds']}s in {row['synthesis_seconds']}s", flush=True)
+    # The summary covers every row on disk, including the ones an earlier run left.
+    with (args.output / "results.jsonl").open(encoding="utf-8") as stream:
+        rows = [json.loads(line) for line in stream if line.strip()]
     summary = {"source": "teacher" if args.teacher else str(args.checkpoint), "voice": args.voice, "kinds": {}}
     for kind in args.kinds:
         group = [row for row in rows if row["kind"] == kind]
@@ -95,6 +148,8 @@ def main():
                 "cases": len(group), "mean_wer": round(float(np.mean([row["wer"] for row in group])), 4),
                 "doubtful_vowels": sum(len(row["doubtful_vowels"]) for row in group), "vowels": sum(row["vowels"] for row in group),
                 "unread_words": sum(len(row["unread"]) for row in group),
+                "digit_accuracy": (round(float(np.mean([row["digits"]["accuracy"] for row in group])), 4)
+                                  if "digits" in group[0] and group[0]["digits"]["accuracy"] is not None else None),
                 "times_real_time": round(audio / max(sum(row["synthesis_seconds"] for row in group), 1e-6), 1)}
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1), flush=True)
