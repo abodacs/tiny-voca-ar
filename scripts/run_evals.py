@@ -87,6 +87,8 @@ def main():
     parser.add_argument("--min-vowel-margin", type=float, default=-1.0)
     parser.add_argument("--kinds", nargs="+", default=list(KINDS), choices=KINDS)
     parser.add_argument("--seed", type=int, default=11)
+    parser.add_argument("--trackio-space", default="abdullah/tiny-voca-ar-tracker",
+                        help="Also log this eval as a run to this trackio Space; pass an empty string to log locally only")
     args = parser.parse_args()
     if args.teacher and not args.references:
         parser.error("--teacher needs --references")
@@ -153,6 +155,23 @@ def main():
                 "times_real_time": round(audio / max(sum(row["synthesis_seconds"] for row in group), 1e-6), 1)}
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1), flush=True)
+    try:
+        import trackio
+        trackio.init(project="tiny-voca-ar-evals", space_id=args.trackio_space or None,
+                     config={"source": summary["source"], "voice": summary["voice"], "kinds": args.kinds,
+                             "asr_model": args.asr_model, "min_vowel_margin": args.min_vowel_margin})
+        flat = {}
+        for kind, row in summary["kinds"].items():
+            for key, value in row.items():
+                if isinstance(value, (int, float)):
+                    flat[f"{kind}_{key}"] = value
+        trackio.log(flat)
+        trackio.finish()
+        print(f"logged to trackio: {args.trackio_space or 'local'}", flush=True)
+    except ImportError:
+        print("trackio is not installed here; the summary is in summary.json", flush=True)
+    except Exception as failure:
+        print(f"trackio logging skipped: {failure}", flush=True)
 
 
 if __name__ == "__main__":

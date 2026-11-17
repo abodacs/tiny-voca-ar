@@ -264,6 +264,30 @@ def validate(system, dataset, indices, device, weights=WEIGHTS, batch_size=8):
     return {key: value / weight for key, value in totals.items()}
 
 
+def track_logger(space, config):
+    """``(log, finish)``: metrics also go to a trackio dashboard when the package exists on
+    this machine. Tracking must never stop training, so every call is guarded."""
+    try:
+        import trackio
+        trackio.init(project="tiny-voca-ar", config=config, space_id=space or None)
+
+        def log(record):
+            try:
+                trackio.log({key: value for key, value in record.items() if isinstance(value, (int, float))})
+            except Exception:
+                pass
+
+        def finish():
+            try:
+                trackio.finish()
+            except Exception:
+                pass
+
+        return log, finish
+    except Exception:                                   # no trackio here (or no Space): metrics.jsonl still has everything
+        return (lambda record: None), (lambda: None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", type=Path, required=True, help="Annotation manifest (train.jsonl)")
@@ -295,6 +319,8 @@ def main():
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--keep-every", type=int, default=10000, help="Keep a numbered checkpoint at this interval and at the GAN boundary")
     parser.add_argument("--log-every", type=int, default=10)
+    parser.add_argument("--trackio-space", default="", help="Also log this run to a trackio dashboard on this Hugging Face "
+                     "Space (created privately once); the package is only needed where the run happens")
     parser.add_argument("--seed", type=int, default=20261113)
     parser.add_argument("--max-seconds", type=float, default=3600, help="Wall-time cap per invocation; save and exit at a step boundary")
     parser.add_argument("--deadline-file", type=Path, help="Budget JSON with an absolute 'deadline'; training saves and exits before it")
@@ -420,6 +446,10 @@ def main():
                       "branched": bool(args.init_from), "resumed": bool(args.resume)}), flush=True)
     start = time.monotonic()
     system.train()
+    log_to_trackio, finish_tracking = track_logger(args.trackio_space,
+                                                  {"steps": args.steps, "learning_rate": args.learning_rate,
+                                                   "batch_frames": args.batch_frames, "warmup": args.warmup,
+                                                   "gan_start": args.gan_start, "train_ut": len(pool), "start_step": step})
 
     def snapshot():
         return {"format_version": CHECKPOINT_FORMAT, "config": c.to_dict(), "frontend": frontend_fingerprint(), "annotation": train.annotation,
@@ -459,9 +489,11 @@ def main():
             with (args.output / "metrics.jsonl").open("a") as stream:
                 stream.write(json.dumps(record) + "\n")
             print(json.dumps(record), flush=True)
+            log_to_trackio(record)
             window, window_steps, window_start = defaultdict(float), 0, time.monotonic()
         if should_stop:
             break
+    finish_tracking()
 
 
 if __name__ == "__main__":
