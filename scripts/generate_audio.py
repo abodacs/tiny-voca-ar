@@ -115,6 +115,11 @@ def main():
     parser.add_argument("--min-vowel-margin", type=float, default=-1.0,
                         help="Reject a clip when a written vowel scores this far below another vowel (measured: -1 caught 3 of 3 "
                              "misread harakat and flagged 3 of 89 good clips)")
+    parser.add_argument("--digit-vowel-margin", type=float, default=-6.5,
+                        help="The same floor for clips of phone numbers and order ids: their digit words make the vowel judge "
+                             "fire to -5.9 on audio whose digits are all correct (pilot, 2026-11-17), so the floor is lower there")
+    parser.add_argument("--digit-accuracy-floor", type=float, default=1.0,
+                        help="Reject a phone or order-id clip when Whisper hears back fewer correct digits than written")
     parser.add_argument("--no-harakat-check", action="store_true")
     parser.add_argument("--steps", type=int, default=32, help="Sampling steps of the teacher (its default is 16; more is cleaner)")
     parser.add_argument("--device", default="cuda")
@@ -147,7 +152,7 @@ def main():
     if not args.no_harakat_check:
         from tiny_voca.align import PhoneRecognizer
         from tiny_voca.harakat import vowel_margins
-        recognizer = PhoneRecognizer(args.device)
+        recognizer = PhoneRecognizer(args.device, local_files_only=False)   # False: a cold cache (Modal) downloads it
     started = time.time()
     jobs = [(row, voice) for row in rows for voice in voices]
     for attempt in (1, 2):
@@ -183,11 +188,20 @@ def main():
             if not reasons and recognizer:
                 try:
                     margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
-                    doubtful = [list(item) for item in margins if item[2] < args.min_vowel_margin]
+                    floor = args.digit_vowel_margin if row["category"] in ("phone", "order_id") else args.min_vowel_margin
+                    doubtful = [list(item) for item in margins if item[2] < floor]
                 except ValueError as failure:               # the audio is too short for the phonemes: words are missing
                     doubtful = [[-1, str(failure), 0.0]]
                 if doubtful:
                     reasons.append("haraka_mismatch")
+            digits = None
+            if not reasons and row["category"] in ("phone", "order_id"):
+                # Digits are the contract of these two kinds: a wrong digit is worse than a wrong word.
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                from run_evals import digit_accuracy
+                digits = digit_accuracy(row["text"], transcript)
+                if digits["accuracy"] is not None and digits["accuracy"] < args.digit_accuracy_floor:
+                    reasons.append("digit_mismatch")
             peak = float(np.max(np.abs(wave))) if len(wave) else 0.0
             if peak > 0 and np.isfinite(wave).all():
                 sf.write(audio / (identifier + ".flac"), wave * (0.95 / peak), rate, subtype="PCM_16")
@@ -197,7 +211,7 @@ def main():
                       "source_url": row["source_url"], "teacher_model": MODEL, "reference_audio": voices[voice]["file"],
                       "audio": f"audio/{identifier}.flac", "duration_seconds": round(len(wave) / rate, 3), "generation_seed": seed,
                       "generation_seconds": round(time.time() - begun, 2), "asr_transcript": transcript,
-                      "normalized_wer": round(error, 4), "doubtful_vowels": doubtful,
+                      "normalized_wer": round(error, 4), "doubtful_vowels": doubtful, "digits": digits,
                       "review_reasons": reasons}
             with journal.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(record, ensure_ascii=False) + "\n")
