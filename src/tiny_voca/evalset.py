@@ -1,16 +1,20 @@
 """The fixed listening and scoring set: what every teacher and every checkpoint is asked to read.
 
-Seven kinds of text, because a voice fails differently on each: a short reply
+Ten kinds of text, because a voice fails differently on each: a short reply
 has no room to hide a bad start or ending; a medium sentence shows ordinary
 rhythm; a long text of several sentences shows whether the voice holds up and
 how sentences are joined; numbers go through the number reader (dates, clock
-times, money, per cent) before they reach the voice; a question needs its own
-melody; the "arabic" sentences are dense with what is hard in Arabic (the
-emphatics, the throat sounds, qaf against kaf, doubling, the article before sun
-and moon letters, tanwin); "code_switch" puts words in Latin letters inside
-Arabic sentences, the last one a word the lexicon does not know, which must be
-skipped and reported, never guessed. None of these sentences may ever be put
-in the training text.
+times, money, per cent) before they reach the voice; phone numbers are read
+digit by digit in groups and never as a quantity; dates are read as ordinals
+with month names and years in words, an impossible date as plain numbers;
+order ids name their Latin letters in Arabic and read their digits one by one
+with no character skipped; a question needs its own melody; the "arabic"
+sentences are dense with what is hard in Arabic (the emphatics, the throat
+sounds, qaf against kaf, doubling, the article before sun and moon letters,
+tanwin); "code_switch" puts words in Latin letters inside Arabic sentences,
+the last one a word the lexicon does not know, which must be skipped and
+reported, never guessed. None of these sentences may ever be put in the
+training text.
 
 Minimal pairs have their own sets in ``tiny_voca.harakat``: ``GROUPS`` (the
 same letters, other marks) and ``SOUND_GROUPS`` (one consonant or one length).
@@ -35,6 +39,24 @@ CASES = (
     ("numbers", "مَوْعِدُكَ يَوْمَ 14 مَارِسَ السَّاعَةَ 3:45 مَسَاءً، وَالتَّكْلِفَةُ الْإِجْمَالِيَّةُ $1,280.50 شَامِلَةً ضَرِيبَةً نِسْبَتُهَا 19%."),
     ("numbers", "فِي الْمَدْرَسَةِ 350 طَالِبًا وَ 28 مُعَلِّمًا."),
     ("numbers", "اِرْتَفَعَتِ الْأَسْعَارُ بِنِسْبَةِ 7.5% هَذَا الْعَامَ."),
+    ("phone", "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567 فِي أَيِّ وَقْتٍ."),
+    ("phone", "لِلتَّوَاصُلِ مِنْ خَارِجِ الْبِلَادِ اِتَّصِلْ عَلَى +966 50 123 4567."),
+    ("phone", "خِدْمَةُ الْعُمَلَاءِ عَلَى الرَّقْمِ (050) 123-4567 طَوَالَ الْأُسْبُوعِ."),
+    ("phone", "لِحَجْزِ الطَّاوِلَاتِ اِتَّصِلُوا بِرَقْمِ 050-123-4567 مُسَاءً."),
+    ("phone", "فِي حَالَةِ الطَّوَارِئِ اِتَّصِلْ فَوْرًا بِالرَّقْمِ الْمُوَحَّدِ 911."),
+    ("date", "يُنْطَلَقُ الْمُؤْتَمَرُ يَوْمَ 17/11/2026 فِي الرِّيَاضِ."),
+    ("date", "تَبْدَأ الْوَرَشَاتُ فِي 2026-11-17 وَتَنْتَهِي بَعْدَ أُسْبُوعٍ."),
+    ("date", "غَادَرَتِ الشُّحْنَةُ الْمَخْزَنَ يَوْمَ 17 نُوفَمْبِر 2026 صَبَاحًا."),
+    ("date", "فِي نُوفَمْبِر 2025 اِنْتَهَتْ أَعْمَالُ التَّوْسِعَةِ."),
+    ("date", "تَقَدَّمَتِ الشَّرِكَةُ بِطَلَبِ التَّرْخِيصِ فِي شَهْرِ مَارِسَ 2027."),
+    ("date", "كَانَ عَامُ 2026 عَامًا صَعْبًا عَلَى السُّوقِ."),
+    ("date", "يَسْتَمِرُّ الْمَهْرَجَانُ مِنْ 17 إِلَى 19 نُوفَمْبِر 2026 فِي جِدَّةَ."),
+    ("date", "طُبِعَ التَّارِيخُ الْخَاطِئُ 31/02/2026 عَلَى الْبَطَاقَةِ بِالْخَطَأِ."),
+    ("order_id", "رَقْمُ طَلَبِكَ هُوَ 70231 وَسَيَصِلُ خِلَالَ يَوْمَيْنِ."),
+    ("order_id", "الْفَاتُورَةُ AB-4821 صَادِرَةٌ بِاسْمِكَ مُنْذُ أُسْبُوعٍ."),
+    ("order_id", "شُحْنَتُكَ الْجَدِيدَةُ ORD-4821-CD فِي الطَّرِيقِ الْآنَ."),
+    ("order_id", "تَابِعْ طَلَبَكَ بِالرَّمْزِ #70231 عَلَى الْمَوْقِعِ."),
+    ("order_id", "الطَّلَبُ No. 4821 جَاهِزٌ لِلِاسْتِلَامِ مِنَ الْمَخْزَنِ."),
     ("question", "هَلْ تُرِيدُ أَنْ أَحْجِزَ طَاوِلَةً لِثَمَانِيَةِ أَشْخَاصٍ، أَمْ أَنْتَظِرُ حَتَّى تَسْأَلَ أَصْدِقَاءَكَ؟"),
     ("question", "مَتَى تَصِلُ الطَّائِرَةُ الْقَادِمَةُ مِنَ الْقَاهِرَةِ؟"),
     ("question", "لِمَاذَا لَمْ تُخْبِرْنِي بِذَلِكَ مِنْ قَبْلُ؟"),
@@ -49,7 +71,7 @@ CASES = (
     ("code_switch", "سَنَعْقِدُ اللِّقَاءَ عَلَى Zoom يَوْمَ الْخَمِيسِ."),
     ("code_switch", "اِشْتَرَيْتُ جِهَازًا جَدِيدًا مِنْ شَرِكَةِ Xiaomi."),
 )
-KINDS = ("short", "medium", "long", "numbers", "question", "arabic", "code_switch")
+KINDS = ("short", "medium", "long", "numbers", "phone", "date", "order_id", "question", "arabic", "code_switch")
 
 
 def cases():

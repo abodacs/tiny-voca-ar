@@ -16,6 +16,9 @@ so tokens can never drift between them.
   may last zero frames. They carry pauses when the recording has them.
 * Before a pause a word is read in its pausal form: a final short vowel and
   -un/-in are dropped, -an becomes a long a, and ta marbuta is silent.
+* Numbers become words first: quantities, clock times, money, and the three
+  structured kinds — phone numbers (digit by digit in groups), dates and
+  order ids. A form the rules cannot decide is read as plain numbers.
 * Hamzat al-wasl is spoken only at the start of a breath group. Elsewhere it
   is silent and shortens a long vowel that ends the word before it.
 """
@@ -26,7 +29,7 @@ import json
 import re
 import unicodedata
 
-FRONTEND_VERSION = 1
+FRONTEND_VERSION = 2
 FRONTENDS = ("arabic",)
 FRONTEND_VARIABLE = "TINY_VOCA_FRONTEND"
 _frontend = "arabic"
@@ -266,6 +269,269 @@ def _spell_money(match):
     return " " + words + " "
 
 
+# ------------------------------------------------------ phone numbers, dates, order ids
+# Three kinds of "number" that Arabic speakers never read as a quantity. Each
+# has its own rules; a form the rules cannot decide (3/4: a fraction or a day)
+# is read as plain numbers, never guessed into a date.
+
+def _letters_with_marks(word):
+    """A regex that matches ``word`` with any tashkeel between its letters (and
+    after the last one, where the case ending sits)."""
+    between = f"[{_MARK_CLASS}]*"
+    return between.join(re.escape(letter) for letter in word) + between
+
+
+def _clitic_word(word, tail=""):
+    """A regex that matches ``word`` (with any tashkeel), optionally behind
+    proclitics and the article (والعام, بالرقم) and optionally followed by a
+    pronoun ``tail`` (رقمي), never inside a longer word."""
+    letters = _letters_with_marks(word) + (f"(?:{_letters_with_marks(tail)})?" if tail else "")
+    proclitics = "".join(sorted(_PROCLITICS))
+    return (rf"(?<![{_ARABIC}])(?:[{proclitics}][{_MARK_CLASS}]*)?(?:ا[{_MARK_CLASS}]*ل[{_MARK_CLASS}]*)?{letters}"
+            rf"(?![{_ARABIC}])")
+
+
+# Months, Gregorian transliterated (يناير family), in the genitive: a month in
+# a date follows مِنْ and holds عَامِ. Which month names to use is a regional
+# choice; this set matches the eval set's مَارِس.
+_MONTHS = ("يَنَايِرَ", "فِبْرَايِرَ", "مَارِسَ", "أَبْرِيلَ", "مَايُو", "يُونْيُو", "يُولْيُو", "أُغُسْطُسَ",
+           "سِبْتَمْبِرَ", "أُكْتُوبَرَ", "نُوفَمْبِرَ", "دِيسَمْبِرَ")
+_MONTH_BY_SKELETON = {strip_tashkeel(month): index + 1 for index, month in enumerate(_MONTHS)}
+_MONTH_ALT = "|".join(_letters_with_marks(strip_tashkeel(month)) for month in _MONTHS)
+
+# The day of the month as an ordinal, genitive: dates follow a preposition (في، من) or يوم as مضاف إليه.
+# The first part carries the case; the ten of a compound ordinal is fixed on fatha (السابعِ عَشَرَ).
+# "Where Arabic speakers say one": the first of the month is الأول, never واحد.
+_ORDINAL_ONES = (None, "الْأَوَّلِ", "الثَّانِي", "الثَّالِثِ", "الرَّابِعِ", "الْخَامِسِ", "السَّادِسِ", "السَّابِعِ",
+                  "الثَّامِنِ", "التَّاسِعِ", "الْعَاشِرِ")
+_ORDINAL_TEENS = (None, "الْحَادِي عَشَرَ", "الثَّانِي عَشَرَ", "الثَّالِثِ عَشَرَ", "الرَّابِعِ عَشَرَ", "الْخَامِسِ عَشَرَ",
+                  "السَّادِسِ عَشَرَ", "السَّابِعِ عَشَرَ", "الثَّامِنِ عَشَرَ", "التَّاسِعِ عَشَرَ")
+_ORDINAL_COMPOUND = (None, "الْحَادِي", "الثَّانِي", "الثَّالِثِ", "الرَّابِعِ", "الْخَامِسِ", "السَّادِسِ", "السَّابِعِ",
+                     "الثَّامِنِ", "التَّاسِعِ")
+_ORDINAL_TENS = {2: "الْعِشْرِينَ", 3: "الثَّلَاثِينَ"}
+
+
+def _day_ordinal(day):
+    if day <= 10:
+        return _ORDINAL_ONES[day]
+    if day <= 19:
+        return _ORDINAL_TEENS[day - 10]
+    tens, ones = divmod(day, 10)
+    return (_ORDINAL_COMPOUND[ones] + _AND + _ORDINAL_TENS[tens]) if ones else _ORDINAL_TENS[tens]
+
+
+# A year in the genitive: it follows عام (مضاف إليه) or a month name. Duals and
+# teens keep their oblique forms; the case mark travels on the units.
+_GENITIVE_ONES = (None, "وَاحِدٍ", "اِثْنَيْنِ", "ثَلَاثَةٍ", "أَرْبَعَةٍ", "خَمْسَةٍ", "سِتَّةٍ", "سَبْعَةٍ", "ثَمَانِيَةٍ",
+                  "تِسْعَةٍ", "عَشَرَةٍ")
+_GENITIVE_TEENS = (None, "أَحَدَ عَشَرَ", "اِثْنَيْ عَشَرَ", "ثَلَاثَةَ عَشَرَ", "أَرْبَعَةَ عَشَرَ", "خَمْسَةَ عَشَرَ",
+                   "سِتَّةَ عَشَرَ", "سَبْعَةَ عَشَرَ", "ثَمَانِيَةَ عَشَرَ", "تِسْعَةَ عَشَرَ")
+_GENITIVE_TENS = (None, None, "عِشْرِينَ", "ثَلَاثِينَ", "أَرْبَعِينَ", "خَمْسِينَ", "سِتِّينَ", "سَبْعِينَ", "ثَمَانِينَ",
+                  "تِسْعِينَ")
+_GENITIVE_HUNDREDS = (None, "مِئَةٍ", "مِئَتَيْنِ", "ثَلَاثِمِئَةٍ", "أَرْبَعِمِئَةٍ", "خَمْسِمِئَةٍ", "سِتِّمِئَةٍ",
+                      "سَبْعِمِئَةٍ", "ثَمَانِمِئَةٍ", "تِسْعِمِئَةٍ")
+
+
+def _under_hundred_genitive(n):
+    if 11 <= n <= 19:
+        return _GENITIVE_TEENS[n - 10]
+    if n <= 10:
+        return _GENITIVE_ONES[n]
+    tens, ones = divmod(n, 10)
+    return (_GENITIVE_ONES[ones] + _AND + _GENITIVE_TENS[tens]) if ones else _GENITIVE_TENS[tens]
+
+
+def _year_words(year):
+    """A year in the genitive: 2026 -> أَلْفَيْنِ وَسِتَّةٍ وَعِشْرِينَ (عامِ ألفين وستة وعشرين)."""
+    parts = []
+    if year >= 1000:
+        parts.append("أَلْفَيْنِ" if year // 1000 == 2 else "أَلْفٍ")
+        year %= 1000
+    if year >= 100:
+        parts.append(_GENITIVE_HUNDREDS[year // 100])
+        year %= 100
+    if year:
+        parts.append(_under_hundred_genitive(year))
+    return _AND.join(parts)
+
+
+def _days_in_month(month, year):
+    if month == 2:
+        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28
+    return (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[month - 1]
+
+
+def _valid_date(day, month, year):
+    return 1 <= month <= 12 and 1 <= day <= _days_in_month(month, year) and 1000 <= year <= 3000
+
+
+def _date_words(day, month, year=None):
+    words = _day_ordinal(day) + " مِنْ " + _MONTHS[month - 1]
+    if year:
+        words += " عَامِ " + _year_words(year)
+    return words
+
+
+_YEAR_RE = re.compile(rf"({_clitic_word('عام')}|{_clitic_word('سنة')})\s+(\d{{3,4}})(?!\d)")
+_YEAR_RANGE = re.compile(rf"({_clitic_word('عام')}|{_clitic_word('سنة')})\s+(\d{{3,4}})\s*[-—]\s*(\d{{3,4}})(?!\d)")
+_DAY_RANGE = re.compile(rf"""
+    (?:{_letters_with_marks('من')}\s+)? (?<![\d.]) (\d{{1,2}}) \s*(?:[-—]|{_letters_with_marks('إلى')})\s* (\d{{1,2}}) \s+
+    ({_MONTH_ALT}) (?:\s+(\d{{4}}))?
+""", re.X)
+_DAY_MONTH = re.compile(rf"(?<![\d.])(\d{{1,2}})\s+({_MONTH_ALT})(?:\s+(\d{{4}}))?(?!\d)")
+_MONTH_YEAR = re.compile(rf"(?<![{_ARABIC}{_MARK_CLASS}])({_MONTH_ALT})\s+(\d{{4}})(?!\d)")
+_MONTH_YEAR_DIGITS = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{4})(?![\d/])")
+_DMY = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})(?![\d/])")
+# A day-month without a year is only a date when the first number cannot be a month (17/11, never 3/4).
+_DM = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})(?![\d/])")
+_ISO = re.compile(r"(?<![\d/.])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d/-])")
+
+
+def _spell_iso(match):
+    year, month, day = int(match[1]), int(match[2]), int(match[3])
+    return " " + _date_words(day, month, year) + " " if _valid_date(day, month, year) else match[0]
+
+
+def _spell_dmy(match):
+    day, month, year = int(match[1]), int(match[2]), int(match[3])
+    return " " + _date_words(day, month, year) + " " if _valid_date(day, month, year) else match[0]
+
+
+def _spell_dm(match):
+    day, month = int(match[1]), int(match[2])
+    if day <= 12 or not 1 <= month <= 12 or day > _days_in_month(month, 2024):
+        return match[0]
+    return " " + _date_words(day, month) + " "
+
+
+def _spell_day_month(match):
+    day = int(match[1])
+    month = _MONTH_BY_SKELETON[strip_tashkeel(match[2])]
+    year = int(match[3] or 0)
+    if not _valid_date(day, month, year or 2024):          # without a year, February keeps its leap day
+        return match[0]
+    return " " + _date_words(day, month, year or None) + " "
+
+
+def _spell_month_year(match):
+    month = _MONTH_BY_SKELETON[strip_tashkeel(match[1])]
+    year = int(match[2])
+    if not 1000 <= year <= 3000:
+        return match[0]
+    return f" {_MONTHS[month - 1]} عَامِ {_year_words(year)} "
+
+
+def _spell_month_year_digits(match):
+    month, year = int(match[1]), int(match[2])
+    if not (1 <= month <= 12 and 1000 <= year <= 3000):
+        return match[0]
+    return f" {_MONTHS[month - 1]} عَامِ {_year_words(year)} "
+
+
+def _spell_year(match):
+    year = int(match[2])
+    if not 100 <= year <= 3000:
+        return match[0]
+    return f" {match[1]} {_year_words(year)} "                    # the sentence's عام keeps its own marks
+
+
+def _spell_year_range(match):
+    first, second = int(match[2]), int(match[3])
+    if not 100 <= first < second <= 3000:
+        return match[0]
+    return f" {match[1]} مِنْ {_year_words(first)} إِلَى {_year_words(second)} "
+
+
+def _spell_day_range(match):
+    first, second = int(match[1]), int(match[2])
+    month = _MONTH_BY_SKELETON[strip_tashkeel(match[3])]
+    year = int(match[4] or 0)
+    if not 1 <= month <= 12 or not first < second <= _days_in_month(month, year or 2024):
+        return match[0]
+    words = f" مِنَ {_day_ordinal(first)} إِلَى {_day_ordinal(second)} مِنْ {_MONTHS[month - 1]}"
+    if year:
+        words += f" عَامِ {_year_words(year)}"
+    return words + " "
+
+
+# Phone numbers: digit by digit, never a quantity. Groups as written when there
+# are separators, else 3-3-4 for a ten-digit local number and country code
+# first for the rest. The comma between groups is a pause, part of the reading.
+_PHONE = re.compile(rf"""
+    (?<![\d.])
+    (?: (?: \+ ? \d{{1,3}} | \( ? 0 \d{{1,3}} \)? | 0 \d{{1,3}} )
+        (?: [ ()\-] \d{{2,7}} ) {{1,5}}
+        | 00 \d{{9,13}} | \+ \d{{10,14}} | 0 \d{{9,10}}
+    )
+    (?!\d)
+""", re.X)
+_SHORT_CODE = re.compile(r"(?<![\d.])911(?!\d)")          # the unified emergency number, always digit by digit
+
+
+def _phone_groups(digits):
+    if len(digits) == 10:
+        return [digits[:3], digits[3:6], digits[6:]]
+    if len(digits) == 11:
+        return [digits[:4], digits[4:7], digits[7:]]
+    head = 2 if digits.startswith("00") else 3             # 00 international prefix, else a country code
+    groups, rest = [digits[:head]], digits[head:]
+    while len(rest) > 4:
+        groups.append(rest[:3])
+        rest = rest[3:]
+    if rest:
+        groups.append(rest)
+    return groups
+
+
+def _spell_phone(match):
+    groups = re.findall(r"\d+", match[0].replace("+", " "))
+    digits = "".join(groups)
+    if len(digits) < 7:                                     # written like a phone but too short: not one
+        return match[0]
+    if len(groups) == 1:
+        groups = _phone_groups(digits)
+    words = ["بِلَس"] if match[0].startswith("+") else []   # Arabic speakers say the plus sign بلس
+    words += [" ".join(_ONES[int(digit)] for digit in group) for group in groups]
+    return " " + ", ".join(words) + " "
+
+
+# Order and reference ids: no character is skipped. Letters are named the way
+# Arabic speakers name Latin letters (English names in Arabic sounds); digits
+# are read one by one; a pause between hyphen groups. # and "No." are said رَقْم.
+_LETTER_NAMES = {"A": "أَيْ", "B": "بِي", "C": "سِي", "D": "دِي", "E": "إِي", "F": "إِف", "G": "جِي", "H": "إِيتْش",
+                 "I": "آي", "J": "جِيه", "K": "كِيه", "L": "إِل", "M": "إِمْ", "N": "إِنْ", "O": "أَوْ", "P": "بِي",
+                 "Q": "كِيُو", "R": "أَرْ", "S": "إِس", "T": "تِي", "U": "يُو", "V": "فِي", "W": "دَبْلْيُو",
+                 "X": "إِكْس", "Y": "وَايْ", "Z": "زِد"}
+_ORDER_ID = re.compile(r"""
+    (?<![A-Za-z0-9])
+    (?: No\.? \s+ | [#] \s* ) [A-Z0-9]{1,8} (?: - [A-Z0-9]{1,8} )*
+    | [A-Z]{1,6} - \d{3,6} (?: - [A-Z0-9]{1,8} )*
+    | \d{3,6} - [A-Z]{1,6} (?: - [A-Z0-9]{1,8} )*
+    (?![A-Za-z0-9])
+""", re.X)                                                # three or more digits: COVID-19 is not an order id
+# A bare number is only an id in a context that says so: رقم (with proclitics,
+# the article and a pronoun), then at most two words, then four or more digits.
+_ORDER_CONTEXT = re.compile(rf"({_clitic_word('رقم', 'ي')})([\s:,]+(?:[{_ARABIC}{_MARK_CLASS}]+[\s:,]+){{0,2}})(\d{{4,}})(?!\d)")
+
+
+def _spell_order_id(match):
+    body, said = match[0], []
+    prefix = ""
+    if body.startswith("#") or body[:2] == "No":
+        prefix = "رَقْم "
+        body = body[1:].lstrip() if body.startswith("#") else body[2:].lstrip(". ")
+    for part in body.split("-"):
+        words = [_ONES[int(char)] if char.isdigit() else _LETTER_NAMES.get(char, "") for char in part]
+        if "" in words or not words:
+            return match[0]                                # a character the rules do not know: not an id
+        said.append(" ".join(words))
+    return " " + prefix + ", ".join(said) + " "
+
+
+def _spell_order_digits(match):
+    return f" {match[1]}{match[2]}" + " ".join(_ONES[int(digit)] for digit in match[3]) + " "
+
+
 # Words in Latin letters that Arabic speakers say inside Arabic sentences, as they say them. The model has only
 # Arabic sounds: p becomes b, v becomes f, a hard g becomes gh. A word that is not here is skipped and reported
 # (``Phonemized.unknown``). Add a client's product and brand names with ``LEXICON.update({...})``, keys in lower case.
@@ -283,6 +549,19 @@ def normalize_text(text):
     text = _LATIN_WORD.sub(lambda match: LEXICON.get(match[0].lower(), match[0]), text)
     text = _MONEY.sub(_spell_money, text)
     text = _TIME.sub(_spell_time, text)
+    text = _ISO.sub(_spell_iso, text)                      # dates before phones: 2026-11-17 is not a number run
+    text = _YEAR_RANGE.sub(_spell_year_range, text)
+    text = _DAY_RANGE.sub(_spell_day_range, text)
+    text = _DAY_MONTH.sub(_spell_day_month, text)
+    text = _MONTH_YEAR.sub(_spell_month_year, text)
+    text = _YEAR_RE.sub(_spell_year, text)
+    text = _MONTH_YEAR_DIGITS.sub(_spell_month_year_digits, text)
+    text = _DMY.sub(_spell_dmy, text)
+    text = _DM.sub(_spell_dm, text)
+    text = _PHONE.sub(_spell_phone, text)
+    text = _SHORT_CODE.sub(" تِسْعَة وَاحِد وَاحِد ", text)
+    text = _ORDER_ID.sub(_spell_order_id, text)
+    text = _ORDER_CONTEXT.sub(_spell_order_digits, text)   # after phones and ids: رقم الهاتف 050... stays grouped
     text = _NUMBER.sub(_spell_number, text)
     text = text.replace("%", " بِالْمِئَة ")
     text = re.sub(r"\.{3,}", "…", text)

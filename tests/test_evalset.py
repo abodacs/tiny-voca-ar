@@ -34,6 +34,14 @@ class EvalSetTests(unittest.TestCase):
         self.assertTrue(all(len(sentences(text)) >= 3 for text in by_kind["long"]))
         self.assertTrue(all(any(char.isdigit() for char in text) for text in by_kind["numbers"]))
         self.assertTrue(all(not any(char.isdigit() for char in normalize_text(text)) for text in by_kind["numbers"]))
+        for kind in ("phone", "date", "order_id"):                      # structured numbers, read by their own rules
+            self.assertTrue(all(any(char.isdigit() for char in text) for text in by_kind[kind]), kind)
+            self.assertTrue(all(not any(char.isdigit() for char in normalize_text(text)) for text in by_kind[kind]), kind)
+        digit_words = ("صِفْر", "وَاحِد", "اِثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة")
+        self.assertTrue(all(any(word in normalize_text(text) for word in digit_words) for text in by_kind["phone"]))
+        self.assertTrue(all("أَلْف" in normalize_text(text) for text in by_kind["date"] if "31/02" not in text))
+        self.assertTrue(all("رَقْم" in text or any("A" <= char <= "Z" for char in text) or "#" in text or "No" in text
+                            for text in by_kind["order_id"]))
         self.assertTrue(all(text.endswith("؟") for text in by_kind["question"]))
         self.assertTrue(all(any("a" <= char.lower() <= "z" for char in text) for text in by_kind["code_switch"]))
         sounds = {symbol for text in by_kind["arabic"] for symbol in phonemize(text).symbols if symbol in PHONE_SET}
@@ -42,8 +50,8 @@ class EvalSetTests(unittest.TestCase):
         self.assertTrue(any(symbol.endswith("ː") and symbol[0] not in "aiu" for symbol in sounds))     # a doubled consonant
 
     def test_numbers_are_read_as_an_arabic_speaker_reads_them(self):
-        said = normalize_text(cases()[8]["text"])
-        for part in ("أَرْبَعَةَ عَشَر مَارِسَ", "الثَّالِثَة وَخَمْس وَأَرْبَعُون دَقِيقَة", "أَلْف وَمِئَتَان وَثَمَانُون دُولَار وَخَمْسُون سِنْت",
+        said = normalize_text(next(row["text"] for row in cases() if row["id"] == "numbers-1"))
+        for part in ("الرَّابِعِ عَشَرَ مِنْ مَارِسَ", "الثَّالِثَة وَخَمْس وَأَرْبَعُون دَقِيقَة", "أَلْف وَمِئَتَان وَثَمَانُون دُولَار وَخَمْسُون سِنْت",
                      "تِسْعَةَ عَشَر بِالْمِئَة"):
             self.assertIn(part, said)
         for text, expected in (("3:45", "الثَّالِثَة وَخَمْس وَأَرْبَعُون دَقِيقَة"), ("9:30", "التَّاسِعَة وَالنِّصْف"), ("12:00", "الثَّانِيَةَ عَشْرَة"),
