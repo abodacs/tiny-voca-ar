@@ -38,8 +38,9 @@ runs = modal.Volume.from_name("tiny-voca-runs", create_if_missing=True)
 corpus = modal.Volume.from_name("tiny-voca-corpus", create_if_missing=True)
 
 
-@app.function(image=image, gpu="A10G", timeout=8 * 3600, volumes={"/root/runs": runs, "/root/corpus": corpus})
-def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False):
+@app.function(image=image, gpu="A10G", timeout=12 * 3600, volumes={"/root/runs": runs, "/root/corpus": corpus})
+def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False, deadline=None):
+    import json
     import os
     import subprocess
     import sys
@@ -49,8 +50,13 @@ def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False)
     command = [sys.executable, "-m", "tiny_voca.train", "--train", "/root/corpus/annotations/train.jsonl",
                "--validation", "/root/corpus/annotations/validation.jsonl", "--output", output,
                "--steps", str(steps), "--batch-frames", str(batch_frames), "--max-seconds", str(max_seconds)]
-    if resume:
+    if resume or os.path.exists(f"{output}/last.pt"):    # also after a preemption restart, which reruns this input
         command += ["--resume", f"{output}/last.pt"]
+    if deadline:                                         # absolute: a restarted container keeps the same end time
+        os.makedirs(output, exist_ok=True)
+        with open(f"{output}/deadline.json", "w") as stream:
+            json.dump({"deadline": deadline}, stream)
+        command += ["--deadline-file", f"{output}/deadline.json"]
     code = subprocess.run(command, env={**os.environ, "PYTHONPATH": "/root/src"}).returncode
     runs.commit()
     return {"code": code, "seconds": round(time.time() - begun)}
@@ -88,6 +94,9 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
     if max_seconds > limit:
         print(f"max-seconds {max_seconds} lowered to {limit} to stay inside the cap", flush=True)
         max_seconds = limit
-    result = train.remote(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume)
+    import time
+    deadline = time.time() + max_seconds + 300            # the trainer stops deadline-margin (300 s) before this
+    result = train.remote(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume,
+                          deadline=deadline)
     print(json.dumps(result), flush=True)
     print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G --seconds {result['seconds']}")

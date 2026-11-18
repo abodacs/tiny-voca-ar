@@ -5,3 +5,7 @@
 {"event": "reserve", "id": "E13-smoke", "cap": 0.6, "time": 1794959256}
 {"event": "done", "id": "E13-smoke", "gpu": "T4", "seconds": 420.0, "cost": 0.0757, "note": "40 sentences, ASC voice, 48 steps: 29 accepted (72.5%), 0.058 h, 4.45 s T4 per attempt, 7.2 s mean accepted clip; first try failed on missing ffmpeg (49 s)", "time": 1794959704}
 {"event": "reserve", "id": "E3", "cap": 11.0, "time": 1794959847}
+{"event": "done", "id": "E3", "gpu": "T4", "seconds": 45500.0, "cost": 8.2026, "note": "corpus v1: 7,729 sentences, ASC voice M2, SILMA 48 steps, 8 T4 shards; 6,179 accepted (12.12 h), 1,550 rejected (20.1%); 44,538 s returned by shards + ~1,000 s lost to one preemption", "time": 1794965735}
+{"event": "reserve", "id": "E4-prepare", "cap": 0.5, "time": 1794965738}
+{"event": "done", "id": "E4-prepare", "gpu": "cpu", "seconds": 8390.0, "cost": 0.3845, "note": "features for 6,179 clips on 8 CPU containers (2 cores each); no admission rejects", "time": 1794967105}
+{"event": "reserve", "id": "E4-annotate", "cap": 1.0, "time": 1794967108}
