@@ -38,7 +38,8 @@ runs = modal.Volume.from_name("tiny-voca-runs", create_if_missing=True)
 corpus = modal.Volume.from_name("tiny-voca-corpus", create_if_missing=True)
 
 
-@app.function(image=image, gpu="A10G", timeout=12 * 3600, volumes={"/root/runs": runs, "/root/corpus": corpus})
+@app.function(image=image, gpu="A10G", cpu=2.0, memory=12288, timeout=12 * 3600,   # the feature cache is ~6 GB
+              volumes={"/root/runs": runs, "/root/corpus": corpus})
 def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False, deadline=None):
     import json
     import os
@@ -53,10 +54,9 @@ def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False,
     if resume or os.path.exists(f"{output}/last.pt"):    # also after a preemption restart, which reruns this input
         command += ["--resume", f"{output}/last.pt"]
     if deadline:                                         # absolute: a restarted container keeps the same end time
-        os.makedirs(output, exist_ok=True)
-        with open(f"{output}/deadline.json", "w") as stream:
+        with open(f"{output}.deadline.json", "w") as stream:     # beside the run: the trainer wants an empty output
             json.dump({"deadline": deadline}, stream)
-        command += ["--deadline-file", f"{output}/deadline.json"]
+        command += ["--deadline-file", f"{output}.deadline.json"]
     code = subprocess.run(command, env={**os.environ, "PYTHONPATH": "/root/src"}).returncode
     runs.commit()
     return {"code": code, "seconds": round(time.time() - begun)}
@@ -90,7 +90,7 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
     if reservation.returncode != 0:
         sys.exit(reservation.stderr or reservation.stdout)
     print(reservation.stdout.strip(), flush=True)
-    limit = int(cap / (1.10 * 1.10) * 3600) - 600           # A10G list price with overhead, minus 10 minutes of start-up
+    limit = int(cap / (1.10 * 1.30) * 3600) - 600           # A10G price; 1.3 covers 2 CPUs + 12 GiB; minus start-up
     if max_seconds > limit:
         print(f"max-seconds {max_seconds} lowered to {limit} to stay inside the cap", flush=True)
         max_seconds = limit

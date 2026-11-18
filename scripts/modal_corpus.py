@@ -206,7 +206,7 @@ def main(stage: str, shards: int = 8, cap: float = 0.0, max_seconds: int = 9000,
         for result in prepare.map(roots):
             print(json.dumps(result), flush=True)
     elif stage == "annotate":
-        _reserve("E4-annotate", cap or 1.0)
+        _reserve("E4-annotate" if cap >= 0.5 else "E4-annotate-resume", cap or 1.0)
         revision = hashlib.sha256(Path("data/text/corpus_v1.jsonl").read_bytes()).hexdigest()[:16]
         print(json.dumps(annotate.remote(roots, revision)), flush=True)
     elif stage == "dataset":

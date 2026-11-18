@@ -327,11 +327,13 @@ def main():
         for voice, table in phone_frames.items()}
     summary["pause_tokens"] = {symbol: {"count": pause_tokens[symbol], "with_frames": round(pause_nonzero[symbol] / pause_tokens[symbol], 4)}
                                for symbol in pause_tokens}
-    complete = not args.limit and set(args.splits) == set(SPLITS)
+    # Complete means every split that was asked for is fully annotated (no --limit). A corpus may have no test
+    # split (the release corpus is scored on the separate eval set); "splits" records which ones exist.
+    complete = not args.limit and {"train", "validation"} <= set(args.splits)
     atomic_json(args.output / "summary.json", summary)
     atomic_json(metadata_path, {"identity": identity, "fingerprint": fingerprint, "complete": complete, "stage": args.stage,
                                 "acoustic_root": str(args.features.resolve()), "limits": limits,
-                                "counts": {split: summary["splits"][split]["accepted"] for split in args.splits}})
+                                "splits": list(args.splits), "counts": {split: summary["splits"][split]["accepted"] for split in args.splits}})
     log({"complete": complete, "splits": {s: {k: v for k, v in summary["splits"][s].items() if k != "qc_quantiles"} for s in args.splits}})
 
 

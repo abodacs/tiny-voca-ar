@@ -9,3 +9,10 @@
 {"event": "reserve", "id": "E4-prepare", "cap": 0.5, "time": 1794965738}
 {"event": "done", "id": "E4-prepare", "gpu": "cpu", "seconds": 8390.0, "cost": 0.3845, "note": "features for 6,179 clips on 8 CPU containers (2 cores each); no admission rejects", "time": 1794967105}
 {"event": "reserve", "id": "E4-annotate", "cap": 1.0, "time": 1794967108}
+{"event": "done", "id": "E4-annotate", "gpu": "T4", "seconds": 5600.0, "cost": 1.0096, "note": "CTC alignment of 6,179 clips: 5,968 train + 122 validation accepted (11.67 h), 89 rejected (84 overlong phone); left complete=false (no test split), fixed in annotate.py", "time": 1794972662}
+{"event": "reserve", "id": "E4-annotate-resume", "cap": 0.3, "time": 1794972671}
+{"event": "done", "id": "E4-annotate-resume", "gpu": "T4", "seconds": 120.0, "cost": 0.0216, "note": "metadata rewrite after the completeness fix; no realignment", "time": 1794972724}
+{"event": "reserve", "id": "E5-speed", "cap": 0.6, "time": 1794972817}
+{"event": "done", "id": "E5-speed", "gpu": "A10G", "seconds": 120.0, "cost": 0.0403, "note": "first try: deadline file inside the output dir, trainer refused", "time": 1794972836}
+{"event": "reserve", "id": "E5-speed2", "cap": 0.6, "time": 1794972839}
+{"event": "done", "id": "E5-speed2", "gpu": "A10G", "seconds": 1066.0, "cost": 0.3583, "note": "speed test: ~8 steps/s before the GAN phase at batch-frames 9000, 5,010 steps in ~650 s; seconds scaled 13/11 for 2 CPUs + 12 GiB", "time": 1794973755}
