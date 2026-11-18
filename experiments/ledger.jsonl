@@ -21,3 +21,4 @@
 {"event": "reserve", "id": "E5b", "cap": 5.6, "time": 1794991808}
 {"event": "done", "id": "E5b", "gpu": "A10G", "seconds": 15958.0, "cost": 5.3637, "note": "v1 resumed from step 49,000 to 79,955 (detached); app 10:50:06-14:35:09 = 13,503 s, scaled 13/11; one preemption at 14:07 (step 76,060), auto-restart from 76,000", "time": 1795005325}
 {"event": "reserve", "id": "E7-dataset", "cap": 0.3, "time": 1795005611}
+{"event": "done", "id": "E7-dataset", "gpu": "cpu", "seconds": 781.0, "cost": 0.0358, "note": "private dataset abdullah/tiny-voca-ar v0.1.0 (commit cc02aba): 6,056 train + 123 validation FLAC, 1.09 GB; app 14:40:08-14:53:09; load_dataset(streaming) checked", "time": 1795006423}
