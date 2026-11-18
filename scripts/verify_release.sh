@@ -39,6 +39,9 @@ for n in ('short', 'medium', 'phone'):
 cd - > /dev/null
 PYTHONPATH=src:scripts "$PY" -c "
 import json
+import numpy as np
+import soundfile as sf
+from scipy.signal import resample_poly
 from faster_whisper import WhisperModel
 from run_evals import digit_accuracy
 from tiny_voca.text import scoring_text
@@ -49,7 +52,10 @@ texts = {'short': 'مَرْحَبًا، أَنَا جَاهِزٌ مَتَى ش�
 asr = WhisperModel('large-v3-turbo', device='cuda', compute_type='int8_float16')
 report = {}
 for name, text in texts.items():
-    segments, _ = asr.transcribe('$OUT/' + name + '.wav', language='ar', beam_size=3)
+    wave, rate = sf.read('$OUT/' + name + '.wav', dtype='float32')   # same decoding and settings as run_evals.py
+    assert rate == 24000
+    segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language='ar', beam_size=5,
+                                 condition_on_previous_text=False)
     heard = ' '.join(s.text.strip() for s in segments)
     report[name] = {'heard': heard, 'wer': round(wer(scoring_text(text), scoring_text(heard) or '<empty>'), 4)}
     if name == 'phone':
