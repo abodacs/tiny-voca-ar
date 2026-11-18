@@ -37,3 +37,6 @@ gui-test-screenshots/
 
 # Served build assets rebuilt from the source of truth
 web/public/assets/
+
+# Wrangler local state
+.wrangler/
