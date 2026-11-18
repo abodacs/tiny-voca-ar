@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440,initial-scale=1">
+<title>Harakat Specimen Sheet — tiny-voca-ar</title>
+<style>
+  :root { --paper:#f2ede2; --ink:#1a1a17; --accent:#b4421f; --muted:#6b725f; --rule:#cfc7b6; }
+  *{box-sizing:border-box} html,body{margin:0;height:900px;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;padding:44px 72px}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:16px}
+  .masthead h1{font:700 52px/1 Georgia,serif;margin:0;letter-spacing:-.02em}
+  .masthead .ar{font-size:36px;margin:0 0 2px}
+  .meta{font:600 14px/1.5 ui-monospace,monospace;color:var(--muted);text-align:left;letter-spacing:.06em}
+  .lede{display:flex;gap:30px;margin:22px 0 20px;align-items:baseline}
+  .lede h2{font-size:30px;margin:0;line-height:1.4}
+  .flag{background:var(--accent);color:var(--paper);font:700 13px/1 ui-monospace,monospace;padding:8px 12px;letter-spacing:.12em}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--rule)}
+  .cell{min-height:178px;border-left:1px solid var(--rule);padding:14px 18px;position:relative}
+  .cell:last-child{border-left:0}
+  .cell .sign{font-size:82px;line-height:1;color:var(--ink)}
+  .cell .name{font-size:22px;margin-top:6px}
+  .cell .note{font:13px/1.5 ui-monospace,monospace;color:var(--muted);margin-top:8px}
+  .pair{display:flex;gap:18px;align-items:center;margin:20px 0 18px;padding:14px 18px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+  .pair b{font-size:38px}.pair .arrow{font:26px ui-monospace,monospace;color:var(--accent)}
+  .pair .meaning{font:14px/1.4 ui-monospace,monospace;color:var(--muted);margin-right:auto;text-align:left}
+  .case{display:grid;grid-template-columns:1fr 280px;gap:24px;padding:14px 18px;border:1px solid var(--rule)}
+  .case .id{font:700 13px ui-monospace,monospace;color:var(--accent);margin-bottom:8px;letter-spacing:.08em}
+  .case .text{font-size:25px;line-height:1.6}
+  .case .evidence{font:15px/1.8 ui-monospace,monospace;color:var(--muted);border-right:1px solid var(--rule);padding-right:18px}
+  .wave{display:flex;align-items:center;gap:3px;height:70px}
+  .wave i{display:block;width:3px;background:var(--accent);opacity:.85}
+  .wave i:nth-child(3n){background:var(--ink);opacity:.35}
+  .foot{position:absolute;right:72px;bottom:30px;font:12px ui-monospace,monospace;color:var(--muted);letter-spacing:.06em}
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <div><p class="ar">دليل الحركات</p><h1>tiny-voca-ar</h1></div>
+    <div class="meta">CASE CATALOG · 4.5M PARAMETERS<br>F2 / M2 · RUNS IN YOUR BROWSER</div>
+  </div>
+  <div class="lede"><span class="flag">VERIFIED</span><h2>يَقْرَأُ التَّشْكِيلَ كَمَا كُتِبَ</h2></div>
+  <div class="grid">
+    <div class="cell"><div class="sign">◌َ</div><div class="name">فَتْحَة</div><div class="note">/a/ · كَتَبَ</div></div>
+    <div class="cell"><div class="sign">◌ِ</div><div class="name">كَسْرَة</div><div class="note">/i/ · كُتِبَ</div></div>
+    <div class="cell"><div class="sign">◌ُ</div><div class="name">ضَمَّة</div><div class="note">/u/ · كُتُبٌ</div></div>
+    <div class="cell"><div class="sign">◌ْ</div><div class="name">سُكُون</div><div class="note">no vowel · لَمْ</div></div>
+  </div>
+  <div class="pair"><b>عَلِمَ</b><span class="arrow">→</span><b>عُلِمَ</b><span class="meaning">ONE MARK CHANGES THE MEANING<br>he knew / it was known</span></div>
+  <div class="case">
+    <div><div class="id">ARABIC-1 · WER 0.0 · 5.3 S</div><div class="text">طَلَبَ الضَّابِطُ مِنَ الصَّيَّادِ أَنْ يُظْهِرَ بِطَاقَتَهُ.</div></div>
+    <div class="evidence">DOUBTFUL VOWELS: 0<br>VOICES: F2 / M2<br>RECORDED OUTPUT</div>
+    <div class="wave"><i style="height:9px"></i><i style="height:21px"></i><i style="height:44px"></i><i style="height:62px"></i><i style="height:31px"></i><i style="height:55px"></i><i style="height:68px"></i><i style="height:24px"></i><i style="height:40px"></i><i style="height:58px"></i><i style="height:16px"></i><i style="height:35px"></i><i style="height:64px"></i><i style="height:47px"></i><i style="height:20px"></i><i style="height:52px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:41px"></i><i style="height:26px"></i></div>
+  </div>
+  <div class="foot">REAL AUDIO · MEASURED EVIDENCE · NOTHING TYPED LEAVES THE DEVICE</div>
+</body>
+</html>

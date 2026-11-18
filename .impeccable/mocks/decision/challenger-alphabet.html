@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=1440,initial-scale=1">
+<title>Alphabet Storm — tiny-voca-ar</title>
+<style>
+  :root{--paper:#f7f5ef;--ink:#111;--silver:#9aa0a6;--rain:#c9ccc8}
+  *{box-sizing:border-box}html,body{margin:0;height:900px;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Noto Naskh Arabic",Georgia,serif;padding:50px 76px;position:relative}
+  header{display:flex;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:14px}
+  h1{font:700 38px/1 Georgia,serif;margin:0} .meta{font:12px ui-monospace,monospace;letter-spacing:.1em;color:#666;text-align:left}
+  .storm{position:relative;height:360px;margin:26px 0 10px;overflow:hidden;border-bottom:2px solid var(--ink)}
+  .word{font-size:150px;line-height:1;position:absolute;top:70px;right:160px;letter-spacing:.04em}
+  .word.b{right:560px;color:var(--silver);font-size:138px;top:96px}
+  .arrow{font:60px ui-monospace,monospace;color:var(--silver);position:absolute;top:128px;right:470px}
+  .debris{position:absolute;font:26px Georgia,serif;color:var(--rain)}
+  .d1{top:18px;right:80px}.d2{top:40px;right:300px}.d3{top:8px;right:510px}.d4{top:250px;right:230px}
+  .d5{top:285px;right:610px}.d6{top:220px;right:900px}.d7{top:60px;right:1050px}
+  .change{font:700 14px ui-monospace,monospace;letter-spacing:.1em;color:var(--silver);position:absolute;top:318px;right:160px}
+  .reading{display:grid;grid-template-columns:1fr 330px;gap:36px;margin-top:22px}
+  .reading h2{font-size:30px;margin:0 0 12px;line-height:1.5}
+  .reading p{font-size:24px;line-height:1.8;margin:0}
+  .evidence{border-right:1px solid var(--rain);padding-right:20px;font:14px/1.9 ui-monospace,monospace;color:#555}
+  .evidence b{color:var(--ink)}
+  .foot{position:absolute;bottom:26px;right:76px;font:12px ui-monospace,monospace;color:#777}
+</style>
+</head>
+<body>
+  <header><h1>tiny-voca-ar</h1><div class="meta">HARAKAT CASE CATALOG<br>ONE MARK · ONE CONSEQUENCE</div></header>
+  <div class="storm">
+    <span class="debris d1">كَتَبَ</span><span class="debris d2">◌َ</span><span class="debris d3">◌ُ</span>
+    <span class="debris d4">كُتُبٌ</span><span class="debris d5">◌ْ</span><span class="debris d6">دَرَسَ</span><span class="debris d7">◌ِ</span>
+    <div class="word">عَلِمَ</div><div class="arrow">→</div><div class="word b">عُلِمَ</div>
+    <div class="change">ONE VOWEL · TWO MEANINGS · HE KNEW / IT WAS KNOWN</div>
+  </div>
+  <div class="reading">
+    <div><h2>الْقِرَاءَةُ تَبْقَى وَاضِحَةً</h2><p>طَلَبَ الضَّابِطُ مِنَ الصَّيَّادِ أَنْ يُظْهِرَ بِطَاقَتَهُ.</p></div>
+    <div class="evidence"><b>ARABIC-1</b><br>WER 0.0<br>DOUBTFUL VOWELS 0<br>AUDIO 5.3 S<br>VOICE M2<br><br><b>H3 PAIRS</b><br>92 / 92 PASS</div>
+  </div>
+  <div class="foot">GENERATED LETTER WEATHER IS DECORATION · THE EVIDENCE STAYS READABLE</div>
+</body>
+</html>

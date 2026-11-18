@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=1440,initial-scale=1">
+<title>Claim and Proof — tiny-voca-ar</title>
+<style>
+  :root{--paper:#f7f7f5;--ink:#111;--accent:#b4421f;--line:#d6d6d2}
+  *{box-sizing:border-box}html,body{margin:0;height:900px;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:Inter,system-ui,sans-serif;padding:58px 86px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ink);padding-bottom:18px}
+  h1{font:700 40px/1 system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+  nav{font:13px ui-monospace,monospace;letter-spacing:.08em;color:#666}
+  section{display:grid;grid-template-columns:430px 1fr;gap:70px;padding:42px 0;border-bottom:1px solid var(--line);align-items:center}
+  .claim small{font:700 12px ui-monospace,monospace;color:var(--accent);letter-spacing:.14em}
+  .claim h2{font:600 34px/1.2 system-ui,sans-serif;margin:14px 0 12px;letter-spacing:-.02em}
+  .claim p{font:16px/1.6 system-ui,sans-serif;color:#555;margin:0}
+  .shot{border:1px solid var(--line);background:#fff;min-height:235px;padding:18px 22px;box-shadow:0 18px 50px rgba(0,0,0,.05)}
+  .shot .bar{font:12px ui-monospace,monospace;color:#888;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+  .shot .ar{font:22px/1.7 Georgia,serif;direction:rtl;text-align:right}
+  .shot .row{display:flex;gap:12px;align-items:center;margin-top:18px}
+  .pill{border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:12px system-ui;color:#666}
+  .solid{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;font:600 14px system-ui}
+  .wave{display:flex;gap:3px;align-items:center;height:48px;margin-top:14px}.wave i{width:3px;background:var(--accent)}
+  .metric{font:700 13px ui-monospace,monospace;color:var(--accent);letter-spacing:.08em;margin-top:16px}
+  .foot{position:absolute;bottom:28px;left:86px;font:12px ui-monospace,monospace;color:#888}
+</style>
+</head>
+<body>
+  <header><h1>tiny-voca-ar</h1><nav>CASES · STUDIO · EVIDENCE</nav></header>
+  <section>
+    <div class="claim"><small>CLAIM 01</small><h2>Reads the tashkeel as written.</h2><p>Fully vocalised Arabic in. Real recorded audio out. No guessing.</p></div>
+    <div class="shot"><div class="bar">CASE ARABIC-1 · M2</div><div class="ar">طَلَبَ الضَّابِطُ مِنَ الصَّيَّادِ أَنْ يُظْهِرَ بِطَاقَتَهُ.</div>
+      <div class="wave"><i style="height:9px"></i><i style="height:24px"></i><i style="height:40px"></i><i style="height:18px"></i><i style="height:46px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:38px"></i><i style="height:22px"></i><i style="height:44px"></i></div>
+      <div class="row"><span class="pill">WER 0.0</span><span class="pill">VOWELS 0 DOUBTFUL</span><button class="solid">Play</button></div></div>
+  </section>
+  <section>
+    <div class="claim"><small>CLAIM 02</small><h2>Nothing you type leaves your device.</h2><p>The model and phonemizer run in a Web Worker. No API, no telemetry.</p></div>
+    <div class="shot"><div class="bar">/STUDIO · LOCAL</div><div class="ar" dir="rtl">مَرْحَبًا! هَذَا نَمُوذَجٌ صَغِيرٌ.</div>
+      <div class="row"><span class="pill">F2</span><span class="pill">M2</span><span class="pill">SPEED 1.00×</span><button class="solid">Speak</button></div>
+      <div class="metric">ONNX · PYODIDE · WEB WORKER · 4.5M PARAMETERS</div></div>
+  </section>
+  <div class="foot">VERCEL WEB INTERFACE GUIDELINES · CLAIM AND PROOF PAIRING</div>
+</body>
+</html>

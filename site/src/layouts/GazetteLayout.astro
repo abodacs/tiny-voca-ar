@@ -1,0 +1,44 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f2ede2" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f2ede2'/%3E%3Cpath d='M6 9h20M6 16h20M6 23h14' stroke='%231a1a17' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/fonts/NotoNaskhArabic-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead">
+      <div>
+        <h1>tiny-voca-ar</h1>
+        <p class="arabic-title">سجل الحالات</p>
+      </div>
+      <p class="meta">4.5M PARAMETERS · F2 / M2 · RUNS IN YOUR BROWSER<br />EVIDENCE FROM STEP 30K · NOTHING TYPED LEAVES THE DEVICE</p>
+    </header>
+    <nav class="running-head" aria-label="Primary">
+      <span>المادة · CASE REGISTER</span>
+      <div>
+        <a href="/" aria-current={path === "/" ? "page" : undefined}>Case register</a>
+        <a href="/studio/" aria-current={path.startsWith("/studio") ? "page" : undefined}>Studio</a>
+      </div>
+    </nav>
+    <main id="main">
+      <slot />
+    </main>
+  </body>
+</html>

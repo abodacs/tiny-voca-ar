@@ -1,0 +1,15 @@
+{
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unsafe-assignment": "warn",
+    "typescript/no-explicit-any": "error",
+    "typescript/await-thenable": "error",
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "eqeqeq": "error"
+  }
+}

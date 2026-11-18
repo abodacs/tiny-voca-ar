@@ -1,0 +1,3415 @@
+{
+  "source": "work/evals/student-v1-30k, work/evals/silma, work/h3-v1-30k",
+  "checkpoint": "step 30k",
+  "cases": [
+    {
+      "id": "short-1",
+      "kind": "short",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 11,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 3.54,
+        "synthesisSeconds": 0.25
+      },
+      "audio": {
+        "student": "/audio/eval/short-1-student.flac",
+        "teacher": "/audio/eval/short-1-teacher.flac"
+      }
+    },
+    {
+      "id": "short-2",
+      "kind": "short",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "شُكْرًا لَكَ، إِلَى اللِّقَاءِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 8,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 2.76,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/short-2-student.flac",
+        "teacher": "/audio/eval/short-2-teacher.flac"
+      }
+    },
+    {
+      "id": "short-3",
+      "kind": "short",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "نَعَمْ، هَذَا صَحِيحٌ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 6,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 1.76,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/short-3-student.flac",
+        "teacher": "/audio/eval/short-3-teacher.flac"
+      }
+    },
+    {
+      "id": "medium-1",
+      "kind": "medium",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "يَبْدُو الطَّقْسُ فِي عَمَّانَ صَافِيًا الْيَوْمَ، فَهُوَ وَقْتٌ مُنَاسِبٌ لِنُزْهَةٍ طَوِيلَةٍ فِي الْحَدِيقَةِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.1538,
+        "vowels": 33,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 9.49,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/medium-1-student.flac",
+        "teacher": "/audio/eval/medium-1-teacher.flac"
+      }
+    },
+    {
+      "id": "medium-2",
+      "kind": "medium",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "وَصَلَتِ الطَّائِرَةُ فِي مَوْعِدِهَا، وَكَانَ الْمُسَافِرُونَ سُعَدَاءَ بِالْعَوْدَةِ إِلَى بُيُوتِهِمْ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 35,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 9.12,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/medium-2-student.flac",
+        "teacher": "/audio/eval/medium-2-teacher.flac"
+      }
+    },
+    {
+      "id": "medium-3",
+      "kind": "medium",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "أَرْسَلْتُ إِلَيْكَ الْمِلَفَّ قَبْلَ سَاعَةٍ، فَأَخْبِرْنِي إِنْ لَمْ يَصِلْ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 21,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 6.67,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/medium-3-student.flac",
+        "teacher": "/audio/eval/medium-3-teacher.flac"
+      }
+    },
+    {
+      "id": "long-1",
+      "kind": "long",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "قَبْلَ أَنْ نَبْدَأَ الْمُرَاجَعَةَ، دَعُونِي أُلَخِّصْ أَهَمَّ مَا جَاءَ فِي اجْتِمَاعِ الْأَمْسِ. اِتَّفَقَ الْفَرِيقُ عَلَى تَأْجِيلِ الْإِصْدَارِ أُسْبُوعًا وَاحِدًا، لِأَنَّ نَمُوذَجَ الْكَلَامِ الْجَدِيدَ مَا زَالَ يَحْتَاجُ إِلَى اخْتِبَارَاتٍ أَكْثَرَ عَلَى الْأَجْهِزَةِ الْبَطِيئَةِ. بَعْدَ ذَلِكَ، سَنَجْمَعُ آرَاءَ الْمُسْتَخْدِمِينَ الْأَوَائِلِ، وَنُقَرِّرُ أَيَّ الْمَزَايَا تَبْقَى فِي النُّسْخَةِ النِّهَائِيَّةِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0444,
+        "vowels": 124,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 36.58,
+        "synthesisSeconds": 0.06
+      },
+      "audio": {
+        "student": "/audio/eval/long-1-student.flac",
+        "teacher": "/audio/eval/long-1-teacher.flac"
+      }
+    },
+    {
+      "id": "long-2",
+      "kind": "long",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "تَقَعُ الْمَكْتَبَةُ الْجَدِيدَةُ فِي وَسَطِ الْمَدِينَةِ، قُرْبَ الْحَدِيقَةِ الْعَامَّةِ. تَفْتَحُ أَبْوَابَهَا كُلَّ يَوْمٍ مِنَ الصَّبَاحِ حَتَّى الْمَسَاءِ، وَتُقَدِّمُ لِزُوَّارِهَا آلَافَ الْكُتُبِ فِي الْعُلُومِ وَالْآدَابِ. وَفِي نِهَايَةِ كُلِّ أُسْبُوعٍ، تُنَظِّمُ لِقَاءً مَفْتُوحًا مَعَ أَحَدِ الْكُتَّابِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0294,
+        "teacherWer": 0.0294,
+        "vowels": 96,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 27.8,
+        "synthesisSeconds": 0.04
+      },
+      "audio": {
+        "student": "/audio/eval/long-2-student.flac",
+        "teacher": "/audio/eval/long-2-teacher.flac"
+      }
+    },
+    {
+      "id": "long-3",
+      "kind": "long",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "بَدَأَ الْمَشْرُوعُ قَبْلَ ثَلَاثِ سَنَوَاتٍ بِفَرِيقٍ صَغِيرٍ مِنَ الْمُهَنْدِسِينَ. فِي الْبِدَايَةِ، وَاجَهَ الْفَرِيقُ صُعُوبَاتٍ كَثِيرَةً، لَكِنَّهُ لَمْ يَتَوَقَّفْ عَنِ الْعَمَلِ. وَالْيَوْمَ، يَسْتَخْدِمُ الْمَلَايِينُ مِنَ النَّاسِ مَا صَنَعُوهُ فِي حَيَاتِهِمُ الْيَوْمِيَّةِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 86,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 24.49,
+        "synthesisSeconds": 0.04
+      },
+      "audio": {
+        "student": "/audio/eval/long-3-student.flac",
+        "teacher": "/audio/eval/long-3-teacher.flac"
+      }
+    },
+    {
+      "id": "numbers-1",
+      "kind": "numbers",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "مَوْعِدُكَ يَوْمَ 14 مَارِسَ السَّاعَةَ 3:45 مَسَاءً، وَالتَّكْلِفَةُ الْإِجْمَالِيَّةُ $1,280.50 شَامِلَةً ضَرِيبَةً نِسْبَتُهَا 19%.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 79,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 22.6,
+        "synthesisSeconds": 0.03
+      },
+      "audio": {
+        "student": "/audio/eval/numbers-1-student.flac",
+        "teacher": "/audio/eval/numbers-1-teacher.flac"
+      }
+    },
+    {
+      "id": "numbers-2",
+      "kind": "numbers",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "فِي الْمَدْرَسَةِ 350 طَالِبًا وَ 28 مُعَلِّمًا.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 28,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 7.9,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/numbers-2-student.flac",
+        "teacher": "/audio/eval/numbers-2-teacher.flac"
+      }
+    },
+    {
+      "id": "numbers-3",
+      "kind": "numbers",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "اِرْتَفَعَتِ الْأَسْعَارُ بِنِسْبَةِ 7.5% هَذَا الْعَامَ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 25,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 7.32,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/numbers-3-student.flac",
+        "teacher": "/audio/eval/numbers-3-teacher.flac"
+      }
+    },
+    {
+      "id": "phone-1",
+      "kind": "phone",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567 فِي أَيِّ وَقْتٍ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 32,
+        "doubtfulVowels": 2,
+        "digitsExpected": 10,
+        "digitsCorrect": 10,
+        "audioSeconds": 11.71,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/phone-1-student.flac",
+        "teacher": "/audio/eval/phone-1-teacher.flac"
+      }
+    },
+    {
+      "id": "phone-2",
+      "kind": "phone",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "لِلتَّوَاصُلِ مِنْ خَارِجِ الْبِلَادِ اِتَّصِلْ عَلَى +966 50 123 4567.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0526,
+        "teacherWer": 0.0,
+        "vowels": 42,
+        "doubtfulVowels": 1,
+        "digitsExpected": 12,
+        "digitsCorrect": 12,
+        "audioSeconds": 15.0,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/phone-2-student.flac",
+        "teacher": "/audio/eval/phone-2-teacher.flac"
+      }
+    },
+    {
+      "id": "phone-3",
+      "kind": "phone",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "خِدْمَةُ الْعُمَلَاءِ عَلَى الرَّقْمِ (050) 123-4567 طَوَالَ الْأُسْبُوعِ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 35,
+        "doubtfulVowels": 1,
+        "digitsExpected": 10,
+        "digitsCorrect": 10,
+        "audioSeconds": 12.52,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/phone-3-student.flac",
+        "teacher": "/audio/eval/phone-3-teacher.flac"
+      }
+    },
+    {
+      "id": "phone-4",
+      "kind": "phone",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "لِحَجْزِ الطَّاوِلَاتِ اِتَّصِلُوا بِرَقْمِ 050-123-4567 مُسَاءً.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0667,
+        "teacherWer": 0.0,
+        "vowels": 35,
+        "doubtfulVowels": 1,
+        "digitsExpected": 10,
+        "digitsCorrect": 10,
+        "audioSeconds": 12.21,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/phone-4-student.flac",
+        "teacher": "/audio/eval/phone-4-teacher.flac"
+      }
+    },
+    {
+      "id": "phone-5",
+      "kind": "phone",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "فِي حَالَةِ الطَّوَارِئِ اِتَّصِلْ فَوْرًا بِالرَّقْمِ الْمُوَحَّدِ 911.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.1,
+        "teacherWer": 0.0,
+        "vowels": 25,
+        "doubtfulVowels": 0,
+        "digitsExpected": 3,
+        "digitsCorrect": 3,
+        "audioSeconds": 7.55,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/phone-5-student.flac",
+        "teacher": "/audio/eval/phone-5-teacher.flac"
+      }
+    },
+    {
+      "id": "date-1",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "يُنْطَلَقُ الْمُؤْتَمَرُ يَوْمَ 17/11/2026 فِي الرِّيَاضِ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.2308,
+        "teacherWer": 0.0769,
+        "vowels": 37,
+        "doubtfulVowels": 2,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 10.97,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-1-student.flac",
+        "teacher": "/audio/eval/date-1-teacher.flac"
+      }
+    },
+    {
+      "id": "date-2",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "تَبْدَأ الْوَرَشَاتُ فِي 2026-11-17 وَتَنْتَهِي بَعْدَ أُسْبُوعٍ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.1429,
+        "teacherWer": 0.0714,
+        "vowels": 39,
+        "doubtfulVowels": 1,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 11.77,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-2-student.flac",
+        "teacher": "/audio/eval/date-2-teacher.flac"
+      }
+    },
+    {
+      "id": "date-3",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "غَادَرَتِ الشُّحْنَةُ الْمَخْزَنَ يَوْمَ 17 نُوفَمْبِر 2026 صَبَاحًا.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.2308,
+        "teacherWer": 0.2308,
+        "vowels": 39,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 11.3,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-3-student.flac",
+        "teacher": "/audio/eval/date-3-teacher.flac"
+      }
+    },
+    {
+      "id": "date-4",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "فِي نُوفَمْبِر 2025 اِنْتَهَتْ أَعْمَالُ التَّوْسِعَةِ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.4444,
+        "teacherWer": 0.1111,
+        "vowels": 26,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 7.9,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/date-4-student.flac",
+        "teacher": "/audio/eval/date-4-teacher.flac"
+      }
+    },
+    {
+      "id": "date-5",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "تَقَدَّمَتِ الشَّرِكَةُ بِطَلَبِ التَّرْخِيصِ فِي شَهْرِ مَارِسَ 2027.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 34,
+        "doubtfulVowels": 1,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 9.23,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-5-student.flac",
+        "teacher": "/audio/eval/date-5-teacher.flac"
+      }
+    },
+    {
+      "id": "date-6",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "كَانَ عَامُ 2026 عَامًا صَعْبًا عَلَى السُّوقِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 22,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 6.85,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/date-6-student.flac",
+        "teacher": "/audio/eval/date-6-teacher.flac"
+      }
+    },
+    {
+      "id": "date-7",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "يَسْتَمِرُّ الْمَهْرَجَانُ مِنْ 17 إِلَى 19 نُوفَمْبِر 2026 فِي جِدَّةَ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.125,
+        "vowels": 45,
+        "doubtfulVowels": 1,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 12.66,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-7-student.flac",
+        "teacher": "/audio/eval/date-7-teacher.flac"
+      }
+    },
+    {
+      "id": "date-8",
+      "kind": "date",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "طُبِعَ التَّارِيخُ الْخَاطِئُ 31/02/2026 عَلَى الْبَطَاقَةِ بِالْخَطَأِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0833,
+        "vowels": 33,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 9.8,
+        "synthesisSeconds": 0.02
+      },
+      "audio": {
+        "student": "/audio/eval/date-8-student.flac",
+        "teacher": "/audio/eval/date-8-teacher.flac"
+      }
+    },
+    {
+      "id": "order_id-1",
+      "kind": "order_id",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "رَقْمُ طَلَبِكَ هُوَ 70231 وَسَيَصِلُ خِلَالَ يَوْمَيْنِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 27,
+        "doubtfulVowels": 0,
+        "digitsExpected": 5,
+        "digitsCorrect": 5,
+        "audioSeconds": 8.19,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/order_id-1-student.flac",
+        "teacher": "/audio/eval/order_id-1-teacher.flac"
+      }
+    },
+    {
+      "id": "order_id-2",
+      "kind": "order_id",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "الْفَاتُورَةُ AB-4821 صَادِرَةٌ بِاسْمِكَ مُنْذُ أُسْبُوعٍ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.2727,
+        "teacherWer": 0.2727,
+        "vowels": 28,
+        "doubtfulVowels": 1,
+        "digitsExpected": 4,
+        "digitsCorrect": 4,
+        "audioSeconds": 8.73,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/order_id-2-student.flac",
+        "teacher": "/audio/eval/order_id-2-teacher.flac"
+      }
+    },
+    {
+      "id": "order_id-3",
+      "kind": "order_id",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "شُحْنَتُكَ الْجَدِيدَةُ ORD-4821-CD فِي الطَّرِيقِ الْآنَ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.5,
+        "teacherWer": 0.5,
+        "vowels": 28,
+        "doubtfulVowels": 1,
+        "digitsExpected": 4,
+        "digitsCorrect": 4,
+        "audioSeconds": 9.49,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/order_id-3-student.flac",
+        "teacher": "/audio/eval/order_id-3-teacher.flac"
+      }
+    },
+    {
+      "id": "order_id-4",
+      "kind": "order_id",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "تَابِعْ طَلَبَكَ بِالرَّمْزِ #70231 عَلَى الْمَوْقِعِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 23,
+        "doubtfulVowels": 0,
+        "digitsExpected": 5,
+        "digitsCorrect": 5,
+        "audioSeconds": 7.41,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/order_id-4-student.flac",
+        "teacher": "/audio/eval/order_id-4-teacher.flac"
+      }
+    },
+    {
+      "id": "order_id-5",
+      "kind": "order_id",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "الطَّلَبُ No. 4821 جَاهِزٌ لِلِاسْتِلَامِ مِنَ الْمَخْزَنِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.1,
+        "vowels": 27,
+        "doubtfulVowels": 0,
+        "digitsExpected": 4,
+        "digitsCorrect": 4,
+        "audioSeconds": 8.2,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/order_id-5-student.flac",
+        "teacher": "/audio/eval/order_id-5-teacher.flac"
+      }
+    },
+    {
+      "id": "question-1",
+      "kind": "question",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "هَلْ تُرِيدُ أَنْ أَحْجِزَ طَاوِلَةً لِثَمَانِيَةِ أَشْخَاصٍ، أَمْ أَنْتَظِرُ حَتَّى تَسْأَلَ أَصْدِقَاءَكَ؟",
+      "status": "review",
+      "evidence": {
+        "wer": 0.0833,
+        "teacherWer": 0.0833,
+        "vowels": 34,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 9.55,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/question-1-student.flac",
+        "teacher": "/audio/eval/question-1-teacher.flac"
+      }
+    },
+    {
+      "id": "question-2",
+      "kind": "question",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "مَتَى تَصِلُ الطَّائِرَةُ الْقَادِمَةُ مِنَ الْقَاهِرَةِ؟",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.1667,
+        "vowels": 18,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.5,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/question-2-student.flac",
+        "teacher": "/audio/eval/question-2-teacher.flac"
+      }
+    },
+    {
+      "id": "question-3",
+      "kind": "question",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "لِمَاذَا لَمْ تُخْبِرْنِي بِذَلِكَ مِنْ قَبْلُ؟",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 13,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.05,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/question-3-student.flac",
+        "teacher": "/audio/eval/question-3-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-1",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "طَلَبَ الضَّابِطُ مِنَ الصَّيَّادِ أَنْ يُظْهِرَ بِطَاقَتَهُ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.1429,
+        "vowels": 19,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 5.29,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-1-student.flac",
+        "teacher": "/audio/eval/arabic-1-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-2",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "عَادَ الْحَاجُّ مِنْ رِحْلَتِهِ إِلَى مَكَّةَ مَعَ أَهْلِهِ وَأَحْبَابِهِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 23,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 6.35,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-2-student.flac",
+        "teacher": "/audio/eval/arabic-2-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-3",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "قَرَأَ الْقَاضِي الْقَرَارَ، ثُمَّ كَتَبَ كَلِمَةً قَصِيرَةً.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.1429,
+        "vowels": 19,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 5.54,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-3-student.flac",
+        "teacher": "/audio/eval/arabic-3-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-4",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "الشَّمْسُ وَالْقَمَرُ وَالنُّجُومُ وَالْأَرْضُ آيَاتٌ لِلنَّاظِرِينَ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 21,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 6.55,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-4-student.flac",
+        "teacher": "/audio/eval/arabic-4-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-5",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "رَأَيْتُ رَجُلًا كَرِيمًا يَحْمِلُ كِتَابًا قَدِيمًا.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 18,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.62,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-5-student.flac",
+        "teacher": "/audio/eval/arabic-5-teacher.flac"
+      }
+    },
+    {
+      "id": "arabic-6",
+      "kind": "arabic",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "غَرَّدَ الطَّائِرُ فَوْقَ غُصْنِ الشَّجَرَةِ الْخَضْرَاءِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 16,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.59,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/arabic-6-student.flac",
+        "teacher": "/audio/eval/arabic-6-teacher.flac"
+      }
+    },
+    {
+      "id": "code_switch-1",
+      "kind": "code_switch",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "أَرْسِلْ لِي الْمِلَفَّ عَلَى WhatsApp قَبْلَ الِاجْتِمَاعِ.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.2857,
+        "teacherWer": 0.0,
+        "vowels": 15,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.75,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/code_switch-1-student.flac",
+        "teacher": "/audio/eval/code_switch-1-teacher.flac"
+      }
+    },
+    {
+      "id": "code_switch-2",
+      "kind": "code_switch",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "اِبْحَثْ عَنِ الْعُنْوَانِ فِي Google، ثُمَّ أَرْسِلِ الرَّابِطَ عَبْرَ email.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 22,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 7.0,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/code_switch-2-student.flac",
+        "teacher": "/audio/eval/code_switch-2-teacher.flac"
+      }
+    },
+    {
+      "id": "code_switch-3",
+      "kind": "code_switch",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "سَنَعْقِدُ اللِّقَاءَ عَلَى Zoom يَوْمَ الْخَمِيسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": 0.0,
+        "teacherWer": 0.0,
+        "vowels": 14,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 4.02,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/code_switch-3-student.flac",
+        "teacher": "/audio/eval/code_switch-3-teacher.flac"
+      }
+    },
+    {
+      "id": "code_switch-4",
+      "kind": "code_switch",
+      "group": null,
+      "word": null,
+      "rivals": [],
+      "arabic": "اِشْتَرَيْتُ جِهَازًا جَدِيدًا مِنْ شَرِكَةِ Xiaomi.",
+      "status": "review",
+      "evidence": {
+        "wer": 0.3333,
+        "teacherWer": 0.1667,
+        "vowels": 14,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": 3.51,
+        "synthesisSeconds": 0.01
+      },
+      "audio": {
+        "student": "/audio/eval/code_switch-4-student.flac",
+        "teacher": "/audio/eval/code_switch-4-teacher.flac"
+      }
+    },
+    {
+      "id": "h00-0",
+      "kind": "h3",
+      "group": "h00",
+      "word": "كَتَبَ",
+      "rivals": [
+        "قَالَ كُتِبَ أَمْسِ.",
+        "قَالَ كُتُبٌ أَمْسِ.",
+        "قَالَ كَتَّبَ أَمْسِ."
+      ],
+      "arabic": "قَالَ كَتَبَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h00-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h00-1",
+      "kind": "h3",
+      "group": "h00",
+      "word": "كُتِبَ",
+      "rivals": [
+        "قَالَ كَتَبَ أَمْسِ.",
+        "قَالَ كُتُبٌ أَمْسِ.",
+        "قَالَ كَتَّبَ أَمْسِ."
+      ],
+      "arabic": "قَالَ كُتِبَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h00-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h00-2",
+      "kind": "h3",
+      "group": "h00",
+      "word": "كُتُبٌ",
+      "rivals": [
+        "قَالَ كَتَبَ أَمْسِ.",
+        "قَالَ كُتِبَ أَمْسِ.",
+        "قَالَ كَتَّبَ أَمْسِ."
+      ],
+      "arabic": "قَالَ كُتُبٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h00-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h00-3",
+      "kind": "h3",
+      "group": "h00",
+      "word": "كَتَّبَ",
+      "rivals": [
+        "قَالَ كَتَبَ أَمْسِ.",
+        "قَالَ كُتِبَ أَمْسِ.",
+        "قَالَ كُتُبٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ كَتَّبَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h00-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h01-0",
+      "kind": "h3",
+      "group": "h01",
+      "word": "عَلِمَ",
+      "rivals": [
+        "قَالَ عُلِمَ أَمْسِ.",
+        "قَالَ عَلَّمَ أَمْسِ.",
+        "قَالَ عِلْمٌ أَمْسِ.",
+        "قَالَ عَلَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَلِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h01-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h01-1",
+      "kind": "h3",
+      "group": "h01",
+      "word": "عُلِمَ",
+      "rivals": [
+        "قَالَ عَلِمَ أَمْسِ.",
+        "قَالَ عَلَّمَ أَمْسِ.",
+        "قَالَ عِلْمٌ أَمْسِ.",
+        "قَالَ عَلَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عُلِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h01-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h01-2",
+      "kind": "h3",
+      "group": "h01",
+      "word": "عَلَّمَ",
+      "rivals": [
+        "قَالَ عَلِمَ أَمْسِ.",
+        "قَالَ عُلِمَ أَمْسِ.",
+        "قَالَ عِلْمٌ أَمْسِ.",
+        "قَالَ عَلَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَلَّمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h01-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h01-3",
+      "kind": "h3",
+      "group": "h01",
+      "word": "عِلْمٌ",
+      "rivals": [
+        "قَالَ عَلِمَ أَمْسِ.",
+        "قَالَ عُلِمَ أَمْسِ.",
+        "قَالَ عَلَّمَ أَمْسِ.",
+        "قَالَ عَلَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عِلْمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h01-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h01-4",
+      "kind": "h3",
+      "group": "h01",
+      "word": "عَلَمٌ",
+      "rivals": [
+        "قَالَ عَلِمَ أَمْسِ.",
+        "قَالَ عُلِمَ أَمْسِ.",
+        "قَالَ عَلَّمَ أَمْسِ.",
+        "قَالَ عِلْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَلَمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h01-4.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h02-0",
+      "kind": "h3",
+      "group": "h02",
+      "word": "دَرَسَ",
+      "rivals": [
+        "قَالَ دُرِسَ أَمْسِ.",
+        "قَالَ دَرَّسَ أَمْسِ.",
+        "قَالَ دَرْسٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ دَرَسَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h02-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h02-1",
+      "kind": "h3",
+      "group": "h02",
+      "word": "دُرِسَ",
+      "rivals": [
+        "قَالَ دَرَسَ أَمْسِ.",
+        "قَالَ دَرَّسَ أَمْسِ.",
+        "قَالَ دَرْسٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ دُرِسَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h02-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h02-2",
+      "kind": "h3",
+      "group": "h02",
+      "word": "دَرَّسَ",
+      "rivals": [
+        "قَالَ دَرَسَ أَمْسِ.",
+        "قَالَ دُرِسَ أَمْسِ.",
+        "قَالَ دَرْسٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ دَرَّسَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h02-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h02-3",
+      "kind": "h3",
+      "group": "h02",
+      "word": "دَرْسٌ",
+      "rivals": [
+        "قَالَ دَرَسَ أَمْسِ.",
+        "قَالَ دُرِسَ أَمْسِ.",
+        "قَالَ دَرَّسَ أَمْسِ."
+      ],
+      "arabic": "قَالَ دَرْسٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h02-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h03-0",
+      "kind": "h3",
+      "group": "h03",
+      "word": "مَلِكٌ",
+      "rivals": [
+        "قَالَ مُلْكٌ أَمْسِ.",
+        "قَالَ مَلَكَ أَمْسِ."
+      ],
+      "arabic": "قَالَ مَلِكٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h03-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h03-1",
+      "kind": "h3",
+      "group": "h03",
+      "word": "مُلْكٌ",
+      "rivals": [
+        "قَالَ مَلِكٌ أَمْسِ.",
+        "قَالَ مَلَكَ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُلْكٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h03-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h03-2",
+      "kind": "h3",
+      "group": "h03",
+      "word": "مَلَكَ",
+      "rivals": [
+        "قَالَ مَلِكٌ أَمْسِ.",
+        "قَالَ مُلْكٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مَلَكَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h03-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h04-0",
+      "kind": "h3",
+      "group": "h04",
+      "word": "قَدِمَ",
+      "rivals": [
+        "قَالَ قَدَّمَ أَمْسِ.",
+        "قَالَ قَدَمٌ أَمْسِ.",
+        "قَالَ قِدَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَدِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h04-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h04-1",
+      "kind": "h3",
+      "group": "h04",
+      "word": "قَدَّمَ",
+      "rivals": [
+        "قَالَ قَدِمَ أَمْسِ.",
+        "قَالَ قَدَمٌ أَمْسِ.",
+        "قَالَ قِدَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَدَّمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h04-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h04-2",
+      "kind": "h3",
+      "group": "h04",
+      "word": "قَدَمٌ",
+      "rivals": [
+        "قَالَ قَدِمَ أَمْسِ.",
+        "قَالَ قَدَّمَ أَمْسِ.",
+        "قَالَ قِدَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَدَمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h04-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h04-3",
+      "kind": "h3",
+      "group": "h04",
+      "word": "قِدَمٌ",
+      "rivals": [
+        "قَالَ قَدِمَ أَمْسِ.",
+        "قَالَ قَدَّمَ أَمْسِ.",
+        "قَالَ قَدَمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ قِدَمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h04-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h05-0",
+      "kind": "h3",
+      "group": "h05",
+      "word": "شَعَرَ",
+      "rivals": [
+        "قَالَ شَعْرٌ أَمْسِ.",
+        "قَالَ شِعْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ شَعَرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h05-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h05-1",
+      "kind": "h3",
+      "group": "h05",
+      "word": "شَعْرٌ",
+      "rivals": [
+        "قَالَ شَعَرَ أَمْسِ.",
+        "قَالَ شِعْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ شَعْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h05-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h05-2",
+      "kind": "h3",
+      "group": "h05",
+      "word": "شِعْرٌ",
+      "rivals": [
+        "قَالَ شَعَرَ أَمْسِ.",
+        "قَالَ شَعْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ شِعْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h05-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h06-0",
+      "kind": "h3",
+      "group": "h06",
+      "word": "حَمَلَ",
+      "rivals": [
+        "قَالَ حُمِلَ أَمْسِ.",
+        "قَالَ حِمْلٌ أَمْسِ.",
+        "قَالَ حَمَّلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ حَمَلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h06-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h06-1",
+      "kind": "h3",
+      "group": "h06",
+      "word": "حُمِلَ",
+      "rivals": [
+        "قَالَ حَمَلَ أَمْسِ.",
+        "قَالَ حِمْلٌ أَمْسِ.",
+        "قَالَ حَمَّلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ حُمِلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h06-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h06-2",
+      "kind": "h3",
+      "group": "h06",
+      "word": "حِمْلٌ",
+      "rivals": [
+        "قَالَ حَمَلَ أَمْسِ.",
+        "قَالَ حُمِلَ أَمْسِ.",
+        "قَالَ حَمَّلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ حِمْلٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h06-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h06-3",
+      "kind": "h3",
+      "group": "h06",
+      "word": "حَمَّلَ",
+      "rivals": [
+        "قَالَ حَمَلَ أَمْسِ.",
+        "قَالَ حُمِلَ أَمْسِ.",
+        "قَالَ حِمْلٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ حَمَّلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h06-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h07-0",
+      "kind": "h3",
+      "group": "h07",
+      "word": "فَهِمَ",
+      "rivals": [
+        "قَالَ فُهِمَ أَمْسِ.",
+        "قَالَ فَهَّمَ أَمْسِ.",
+        "قَالَ فَهْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ فَهِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h07-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h07-1",
+      "kind": "h3",
+      "group": "h07",
+      "word": "فُهِمَ",
+      "rivals": [
+        "قَالَ فَهِمَ أَمْسِ.",
+        "قَالَ فَهَّمَ أَمْسِ.",
+        "قَالَ فَهْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ فُهِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h07-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h07-2",
+      "kind": "h3",
+      "group": "h07",
+      "word": "فَهَّمَ",
+      "rivals": [
+        "قَالَ فَهِمَ أَمْسِ.",
+        "قَالَ فُهِمَ أَمْسِ.",
+        "قَالَ فَهْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ فَهَّمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h07-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h07-3",
+      "kind": "h3",
+      "group": "h07",
+      "word": "فَهْمٌ",
+      "rivals": [
+        "قَالَ فَهِمَ أَمْسِ.",
+        "قَالَ فُهِمَ أَمْسِ.",
+        "قَالَ فَهَّمَ أَمْسِ."
+      ],
+      "arabic": "قَالَ فَهْمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h07-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h08-0",
+      "kind": "h3",
+      "group": "h08",
+      "word": "سَلِمَ",
+      "rivals": [
+        "قَالَ سَلَّمَ أَمْسِ.",
+        "قَالَ سُلَّمٌ أَمْسِ.",
+        "قَالَ سِلْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ سَلِمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h08-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h08-1",
+      "kind": "h3",
+      "group": "h08",
+      "word": "سَلَّمَ",
+      "rivals": [
+        "قَالَ سَلِمَ أَمْسِ.",
+        "قَالَ سُلَّمٌ أَمْسِ.",
+        "قَالَ سِلْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ سَلَّمَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h08-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h08-2",
+      "kind": "h3",
+      "group": "h08",
+      "word": "سُلَّمٌ",
+      "rivals": [
+        "قَالَ سَلِمَ أَمْسِ.",
+        "قَالَ سَلَّمَ أَمْسِ.",
+        "قَالَ سِلْمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ سُلَّمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h08-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h08-3",
+      "kind": "h3",
+      "group": "h08",
+      "word": "سِلْمٌ",
+      "rivals": [
+        "قَالَ سَلِمَ أَمْسِ.",
+        "قَالَ سَلَّمَ أَمْسِ.",
+        "قَالَ سُلَّمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ سِلْمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h08-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h09-0",
+      "kind": "h3",
+      "group": "h09",
+      "word": "خَلَقَ",
+      "rivals": [
+        "قَالَ خُلِقَ أَمْسِ.",
+        "قَالَ خُلُقٌ أَمْسِ.",
+        "قَالَ خَلْقٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ خَلَقَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h09-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h09-1",
+      "kind": "h3",
+      "group": "h09",
+      "word": "خُلِقَ",
+      "rivals": [
+        "قَالَ خَلَقَ أَمْسِ.",
+        "قَالَ خُلُقٌ أَمْسِ.",
+        "قَالَ خَلْقٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ خُلِقَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h09-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h09-2",
+      "kind": "h3",
+      "group": "h09",
+      "word": "خُلُقٌ",
+      "rivals": [
+        "قَالَ خَلَقَ أَمْسِ.",
+        "قَالَ خُلِقَ أَمْسِ.",
+        "قَالَ خَلْقٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ خُلُقٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h09-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h09-3",
+      "kind": "h3",
+      "group": "h09",
+      "word": "خَلْقٌ",
+      "rivals": [
+        "قَالَ خَلَقَ أَمْسِ.",
+        "قَالَ خُلِقَ أَمْسِ.",
+        "قَالَ خُلُقٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ خَلْقٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h09-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h10-0",
+      "kind": "h3",
+      "group": "h10",
+      "word": "عَقَدَ",
+      "rivals": [
+        "قَالَ عَقْدٌ أَمْسِ.",
+        "قَالَ عِقْدٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَقَدَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h10-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h10-1",
+      "kind": "h3",
+      "group": "h10",
+      "word": "عَقْدٌ",
+      "rivals": [
+        "قَالَ عَقَدَ أَمْسِ.",
+        "قَالَ عِقْدٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَقْدٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h10-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h10-2",
+      "kind": "h3",
+      "group": "h10",
+      "word": "عِقْدٌ",
+      "rivals": [
+        "قَالَ عَقَدَ أَمْسِ.",
+        "قَالَ عَقْدٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عِقْدٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h10-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h11-0",
+      "kind": "h3",
+      "group": "h11",
+      "word": "نَصَرَ",
+      "rivals": [
+        "قَالَ نُصِرَ أَمْسِ.",
+        "قَالَ نَصْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ نَصَرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h11-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h11-1",
+      "kind": "h3",
+      "group": "h11",
+      "word": "نُصِرَ",
+      "rivals": [
+        "قَالَ نَصَرَ أَمْسِ.",
+        "قَالَ نَصْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ نُصِرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h11-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h11-2",
+      "kind": "h3",
+      "group": "h11",
+      "word": "نَصْرٌ",
+      "rivals": [
+        "قَالَ نَصَرَ أَمْسِ.",
+        "قَالَ نُصِرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ نَصْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h11-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h12-0",
+      "kind": "h3",
+      "group": "h12",
+      "word": "كَسَرَ",
+      "rivals": [
+        "قَالَ كُسِرَ أَمْسِ.",
+        "قَالَ كَسَّرَ أَمْسِ.",
+        "قَالَ كَسْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ كَسَرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h12-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h12-1",
+      "kind": "h3",
+      "group": "h12",
+      "word": "كُسِرَ",
+      "rivals": [
+        "قَالَ كَسَرَ أَمْسِ.",
+        "قَالَ كَسَّرَ أَمْسِ.",
+        "قَالَ كَسْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ كُسِرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h12-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h12-2",
+      "kind": "h3",
+      "group": "h12",
+      "word": "كَسَّرَ",
+      "rivals": [
+        "قَالَ كَسَرَ أَمْسِ.",
+        "قَالَ كُسِرَ أَمْسِ.",
+        "قَالَ كَسْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ كَسَّرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h12-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h12-3",
+      "kind": "h3",
+      "group": "h12",
+      "word": "كَسْرٌ",
+      "rivals": [
+        "قَالَ كَسَرَ أَمْسِ.",
+        "قَالَ كُسِرَ أَمْسِ.",
+        "قَالَ كَسَّرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ كَسْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h12-3.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h13-0",
+      "kind": "h3",
+      "group": "h13",
+      "word": "رَجُلٌ",
+      "rivals": [
+        "قَالَ رِجْلٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ رَجُلٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h13-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h13-1",
+      "kind": "h3",
+      "group": "h13",
+      "word": "رِجْلٌ",
+      "rivals": [
+        "قَالَ رَجُلٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ رِجْلٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h13-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h14-0",
+      "kind": "h3",
+      "group": "h14",
+      "word": "حُبٌّ",
+      "rivals": [
+        "قَالَ حَبٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ حُبٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h14-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h14-1",
+      "kind": "h3",
+      "group": "h14",
+      "word": "حَبٌّ",
+      "rivals": [
+        "قَالَ حُبٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ حَبٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h14-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h15-0",
+      "kind": "h3",
+      "group": "h15",
+      "word": "جَدٌّ",
+      "rivals": [
+        "قَالَ جِدٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ جَدٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h15-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h15-1",
+      "kind": "h3",
+      "group": "h15",
+      "word": "جِدٌّ",
+      "rivals": [
+        "قَالَ جَدٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ جِدٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h15-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h16-0",
+      "kind": "h3",
+      "group": "h16",
+      "word": "بَرٌّ",
+      "rivals": [
+        "قَالَ بِرٌّ أَمْسِ.",
+        "قَالَ بُرٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ بَرٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h16-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h16-1",
+      "kind": "h3",
+      "group": "h16",
+      "word": "بِرٌّ",
+      "rivals": [
+        "قَالَ بَرٌّ أَمْسِ.",
+        "قَالَ بُرٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ بِرٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h16-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h16-2",
+      "kind": "h3",
+      "group": "h16",
+      "word": "بُرٌّ",
+      "rivals": [
+        "قَالَ بَرٌّ أَمْسِ.",
+        "قَالَ بِرٌّ أَمْسِ."
+      ],
+      "arabic": "قَالَ بُرٌّ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h16-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h17-0",
+      "kind": "h3",
+      "group": "h17",
+      "word": "مُعَلِّمٌ",
+      "rivals": [
+        "قَالَ مُعَلَّمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُعَلِّمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h17-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h17-1",
+      "kind": "h3",
+      "group": "h17",
+      "word": "مُعَلَّمٌ",
+      "rivals": [
+        "قَالَ مُعَلِّمٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُعَلَّمٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h17-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h18-0",
+      "kind": "h3",
+      "group": "h18",
+      "word": "مُدَرِّسٌ",
+      "rivals": [
+        "قَالَ مُدَرَّسٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُدَرِّسٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h18-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h18-1",
+      "kind": "h3",
+      "group": "h18",
+      "word": "مُدَرَّسٌ",
+      "rivals": [
+        "قَالَ مُدَرِّسٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُدَرَّسٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h18-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h19-0",
+      "kind": "h3",
+      "group": "h19",
+      "word": "مُرْسِلٌ",
+      "rivals": [
+        "قَالَ مُرْسَلٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُرْسِلٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h19-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h19-1",
+      "kind": "h3",
+      "group": "h19",
+      "word": "مُرْسَلٌ",
+      "rivals": [
+        "قَالَ مُرْسِلٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ مُرْسَلٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h19-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h20-0",
+      "kind": "h3",
+      "group": "h20",
+      "word": "يَكْتُبُ",
+      "rivals": [
+        "قَالَ يُكْتَبُ أَمْسِ."
+      ],
+      "arabic": "قَالَ يَكْتُبُ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h20-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h20-1",
+      "kind": "h3",
+      "group": "h20",
+      "word": "يُكْتَبُ",
+      "rivals": [
+        "قَالَ يَكْتُبُ أَمْسِ."
+      ],
+      "arabic": "قَالَ يُكْتَبُ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h20-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h21-0",
+      "kind": "h3",
+      "group": "h21",
+      "word": "يَعْلَمُ",
+      "rivals": [
+        "قَالَ يُعْلَمُ أَمْسِ.",
+        "قَالَ يُعَلِّمُ أَمْسِ."
+      ],
+      "arabic": "قَالَ يَعْلَمُ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h21-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h21-1",
+      "kind": "h3",
+      "group": "h21",
+      "word": "يُعْلَمُ",
+      "rivals": [
+        "قَالَ يَعْلَمُ أَمْسِ.",
+        "قَالَ يُعَلِّمُ أَمْسِ."
+      ],
+      "arabic": "قَالَ يُعْلَمُ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h21-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h21-2",
+      "kind": "h3",
+      "group": "h21",
+      "word": "يُعَلِّمُ",
+      "rivals": [
+        "قَالَ يَعْلَمُ أَمْسِ.",
+        "قَالَ يُعْلَمُ أَمْسِ."
+      ],
+      "arabic": "قَالَ يُعَلِّمُ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h21-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h22-0",
+      "kind": "h3",
+      "group": "h22",
+      "word": "ذَهَبَ",
+      "rivals": [
+        "قَالَ ذَهَبٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ ذَهَبَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h22-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h22-1",
+      "kind": "h3",
+      "group": "h22",
+      "word": "ذَهَبٌ",
+      "rivals": [
+        "قَالَ ذَهَبَ أَمْسِ."
+      ],
+      "arabic": "قَالَ ذَهَبٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h22-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h23-0",
+      "kind": "h3",
+      "group": "h23",
+      "word": "حَسَنٌ",
+      "rivals": [
+        "قَالَ حُسْنٌ أَمْسِ.",
+        "قَالَ حَسَّنَ أَمْسِ."
+      ],
+      "arabic": "قَالَ حَسَنٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h23-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h23-1",
+      "kind": "h3",
+      "group": "h23",
+      "word": "حُسْنٌ",
+      "rivals": [
+        "قَالَ حَسَنٌ أَمْسِ.",
+        "قَالَ حَسَّنَ أَمْسِ."
+      ],
+      "arabic": "قَالَ حُسْنٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h23-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h23-2",
+      "kind": "h3",
+      "group": "h23",
+      "word": "حَسَّنَ",
+      "rivals": [
+        "قَالَ حَسَنٌ أَمْسِ.",
+        "قَالَ حُسْنٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ حَسَّنَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h23-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h24-0",
+      "kind": "h3",
+      "group": "h24",
+      "word": "قَبْلَ",
+      "rivals": [
+        "قَالَ قَبِلَ أَمْسِ.",
+        "قَالَ قَبَّلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَبْلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h24-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h24-1",
+      "kind": "h3",
+      "group": "h24",
+      "word": "قَبِلَ",
+      "rivals": [
+        "قَالَ قَبْلَ أَمْسِ.",
+        "قَالَ قَبَّلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَبِلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h24-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h24-2",
+      "kind": "h3",
+      "group": "h24",
+      "word": "قَبَّلَ",
+      "rivals": [
+        "قَالَ قَبْلَ أَمْسِ.",
+        "قَالَ قَبِلَ أَمْسِ."
+      ],
+      "arabic": "قَالَ قَبَّلَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h24-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h25-0",
+      "kind": "h3",
+      "group": "h25",
+      "word": "بَعْدَ",
+      "rivals": [
+        "قَالَ بُعْدٌ أَمْسِ.",
+        "قَالَ بَعُدَ أَمْسِ."
+      ],
+      "arabic": "قَالَ بَعْدَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h25-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h25-1",
+      "kind": "h3",
+      "group": "h25",
+      "word": "بُعْدٌ",
+      "rivals": [
+        "قَالَ بَعْدَ أَمْسِ.",
+        "قَالَ بَعُدَ أَمْسِ."
+      ],
+      "arabic": "قَالَ بُعْدٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h25-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h25-2",
+      "kind": "h3",
+      "group": "h25",
+      "word": "بَعُدَ",
+      "rivals": [
+        "قَالَ بَعْدَ أَمْسِ.",
+        "قَالَ بُعْدٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ بَعُدَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h25-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h26-0",
+      "kind": "h3",
+      "group": "h26",
+      "word": "عَدَدٌ",
+      "rivals": [
+        "قَالَ عَدَّدَ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَدَدٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h26-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h26-1",
+      "kind": "h3",
+      "group": "h26",
+      "word": "عَدَّدَ",
+      "rivals": [
+        "قَالَ عَدَدٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ عَدَّدَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h26-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h27-0",
+      "kind": "h3",
+      "group": "h27",
+      "word": "ظَهَرَ",
+      "rivals": [
+        "قَالَ ظَهْرٌ أَمْسِ.",
+        "قَالَ ظُهْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ ظَهَرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h27-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h27-1",
+      "kind": "h3",
+      "group": "h27",
+      "word": "ظَهْرٌ",
+      "rivals": [
+        "قَالَ ظَهَرَ أَمْسِ.",
+        "قَالَ ظُهْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ ظَهْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h27-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h27-2",
+      "kind": "h3",
+      "group": "h27",
+      "word": "ظُهْرٌ",
+      "rivals": [
+        "قَالَ ظَهَرَ أَمْسِ.",
+        "قَالَ ظَهْرٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ ظُهْرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h27-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h28-0",
+      "kind": "h3",
+      "group": "h28",
+      "word": "صَدَقَ",
+      "rivals": [
+        "قَالَ صِدْقٌ أَمْسِ.",
+        "قَالَ صَدَّقَ أَمْسِ."
+      ],
+      "arabic": "قَالَ صَدَقَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h28-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h28-1",
+      "kind": "h3",
+      "group": "h28",
+      "word": "صِدْقٌ",
+      "rivals": [
+        "قَالَ صَدَقَ أَمْسِ.",
+        "قَالَ صَدَّقَ أَمْسِ."
+      ],
+      "arabic": "قَالَ صِدْقٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h28-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h28-2",
+      "kind": "h3",
+      "group": "h28",
+      "word": "صَدَّقَ",
+      "rivals": [
+        "قَالَ صَدَقَ أَمْسِ.",
+        "قَالَ صِدْقٌ أَمْسِ."
+      ],
+      "arabic": "قَالَ صَدَّقَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h28-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h29-0",
+      "kind": "h3",
+      "group": "h29",
+      "word": "نَظَرَ",
+      "rivals": [
+        "قَالَ نَظَرٌ أَمْسِ.",
+        "قَالَ نَظَّرَ أَمْسِ.",
+        "قَالَ نُظِرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ نَظَرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h29-0.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h29-1",
+      "kind": "h3",
+      "group": "h29",
+      "word": "نَظَرٌ",
+      "rivals": [
+        "قَالَ نَظَرَ أَمْسِ.",
+        "قَالَ نَظَّرَ أَمْسِ.",
+        "قَالَ نُظِرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ نَظَرٌ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h29-1.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h29-2",
+      "kind": "h3",
+      "group": "h29",
+      "word": "نَظَّرَ",
+      "rivals": [
+        "قَالَ نَظَرَ أَمْسِ.",
+        "قَالَ نَظَرٌ أَمْسِ.",
+        "قَالَ نُظِرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ نَظَّرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h29-2.flac",
+        "teacher": null
+      }
+    },
+    {
+      "id": "h29-3",
+      "kind": "h3",
+      "group": "h29",
+      "word": "نُظِرَ",
+      "rivals": [
+        "قَالَ نَظَرَ أَمْسِ.",
+        "قَالَ نَظَرٌ أَمْسِ.",
+        "قَالَ نَظَّرَ أَمْسِ."
+      ],
+      "arabic": "قَالَ نُظِرَ أَمْسِ.",
+      "status": "verified",
+      "evidence": {
+        "wer": null,
+        "teacherWer": null,
+        "vowels": null,
+        "doubtfulVowels": 0,
+        "digitsExpected": null,
+        "digitsCorrect": null,
+        "audioSeconds": null,
+        "synthesisSeconds": null
+      },
+      "audio": {
+        "student": "/audio/h3/h29-3.flac",
+        "teacher": null
+      }
+    }
+  ]
+}

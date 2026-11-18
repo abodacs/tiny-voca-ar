@@ -20,3 +20,5 @@ work/
 !data/text/
 .claude/
 build/
+site/dist/
+site/.astro/

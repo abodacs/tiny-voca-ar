@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440,initial-scale=1">
+<title>Tajwid Recitation Manual — tiny-voca-ar</title>
+<style>
+  :root{--paper:#f6f0df;--ink:#1c1a16;--accent:#7a2318;--green:#2f5d50;--rule:#cfc3a6}
+  *{box-sizing:border-box}html,body{margin:0;height:900px;overflow:hidden;background:var(--paper);color:var(--ink)}
+  body{font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;padding:46px 78px}
+  .rule{height:4px;background:var(--ink);margin-bottom:22px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--rule);padding-bottom:16px}
+  h1{font:700 48px/1 Georgia,serif;margin:0}.ar{font-size:30px;margin:4px 0 0;color:var(--green)}
+  .meta{font:13px/1.6 ui-monospace,monospace;color:var(--green);text-align:left;letter-spacing:.05em}
+  main{display:grid;grid-template-columns:210px 1fr 250px;gap:34px;margin-top:26px}
+  .margin{border-left:1px solid var(--rule);padding-left:16px;font:14px/1.9 ui-monospace,monospace;color:var(--green)}
+  .margin b{display:block;color:var(--accent);font-size:12px;letter-spacing:.1em;margin-bottom:8px}
+  h2{font-size:34px;line-height:1.5;margin:0 0 16px;border-bottom:2px solid var(--accent);display:inline-block;padding-bottom:6px}
+  .lesson{font-size:27px;line-height:2;margin:18px 0}
+  .pair{display:flex;gap:22px;align-items:center;background:#efe7d0;padding:14px 18px;border:1px solid var(--rule)}
+  .pair span{font-size:40px}.pair em{font:14px ui-monospace,monospace;color:var(--green);font-style:normal}
+  .audio{margin-top:22px;border-top:1px solid var(--ink);padding-top:14px}
+  .audio .id{font:700 13px ui-monospace,monospace;color:var(--accent);letter-spacing:.08em}
+  .audio .txt{font-size:24px;line-height:1.7;margin:8px 0}
+  .audio .metrics{font:14px/1.7 ui-monospace,monospace;color:var(--green)}
+  aside{border-right:1px solid var(--rule);padding-right:16px}
+  .diagram{height:250px;border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+  .diagram .glyph{font-size:96px;line-height:1}.diagram .cap{font:12px ui-monospace,monospace;color:var(--green)}
+  .stamp{margin-top:18px;border:2px solid var(--accent);color:var(--accent);padding:10px;text-align:center;font:700 14px ui-monospace,monospace;letter-spacing:.1em}
+  .foot{position:absolute;right:78px;bottom:28px;font:12px ui-monospace,monospace;color:var(--green)}
+</style>
+</head>
+<body>
+  <div class="rule"></div>
+  <header><div><h1>tiny-voca-ar</h1><p class="ar">دليل التَّلاوَةِ وَالتَّشْكِيل</p></div>
+  <div class="meta">LESSON 04 · CORRECT HARAKAT FIRST<br>CASE CATALOG / LOCAL AUDIO</div></header>
+  <main>
+    <div class="margin"><b>MARGIN</b>فَتْحَةً<br>ضَمَّةً<br>كَسْرَةً<br>سُكُونًا<br><br>DO NOT GUESS<br>MISSING VOWELS</div>
+    <div><h2>الْحَرَكَةُ تُغَيِّرُ الْمَعْنَى</h2>
+      <p class="lesson">قَرَأَ الْقَاضِي الْقَرَارَ، ثُمَّ كَتَبَ كَلِمَةً قَصِيرَةً.</p>
+      <div class="pair"><span>عَلِمَ</span><em>HE KNEW</em><span>عُلِمَ</span><em>IT WAS KNOWN</em></div>
+      <div class="audio"><div class="id">ARABIC-3 · WER 0.0 · 5.5 S</div>
+        <div class="txt">قَرَأَ الْقَاضِي الْقَرَارَ، ثُمَّ كَتَبَ كَلِمَةً قَصِيرَةً.</div>
+        <div class="metrics">DOUBTFUL VOWELS 0 · VOICE M2 · PLAY ▶</div></div>
+    </div>
+    <aside><div class="diagram"><div class="glyph">◌ُ</div><div class="cap">DAMMA · /u/</div></div>
+      <div class="stamp">REAL RECORDED OUTPUT</div></aside>
+  </main>
+  <div class="foot">4.5M PARAMETERS · TWO VOICES · NOTHING LEAVES YOUR DEVICE</div>
+</body>
+</html>
