@@ -1,12 +1,11 @@
 import { defineConfig } from "astro/config";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   site: "https://tiny-voca-ar.pages.dev",
-  i18n: {
-    defaultLocale: "ar",
-    locales: ["ar", "en"],
-    routing: { prefixDefaultLocale: false },
-  },
   build: { inlineStylesheets: "auto" },
-  vite: { build: { cssMinify: true } },
+  vite: {
+    plugins: [tailwindcss()],
+    build: { cssMinify: true },
+  },
 });

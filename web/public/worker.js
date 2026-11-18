@@ -11,10 +11,13 @@ importScripts(PYODIDE + "pyodide.js", ORT + "ort.wasm.min.js");
 
 let pyodide, phonemize, session, config;
 
+// Raised when the served text front end does not match the one the model was trained with.
+class FrontendMismatch extends Error {}
+
 const status = (text, progress) => postMessage({ type: "status", text, progress });
 
 // Bump when the files under assets/ change, so browsers fetch them again.
-const VERSION = "ar-1";
+const VERSION = "ar-2";
 
 // Downloaded files are kept in the browser's cache storage: a second visit starts without the network.
 async function download(url, label) {
@@ -51,7 +54,7 @@ async function fetchBytes(url, label) {
   return bytes;
 }
 
-async function loadPhonemizer() {
+async function loadPhonemizer(expectedFingerprint) {
   status("Loading the phonemizer");
   pyodide = await loadPyodide({ indexURL: PYODIDE });
   // The front end is one Python file with no dependencies: the same tiny_voca/text.py that training used.
@@ -75,10 +78,13 @@ def phonemize_json(text):
 phonemize_json("مَرْحَبًا.")
 `);
   phonemize = pyodide.globals.get("phonemize_json");
+  // The model was trained on one exact front end: refuse a stale phonemizer, whose symbol ids
+  // would look plausible and read as the wrong words.
+  const fingerprint = pyodide.runPython("frontend.frontend_fingerprint()");
+  if (fingerprint !== expectedFingerprint) throw new FrontendMismatch();
 }
 
 async function loadModel() {
-  config = await (await fetch("assets/config.json")).json();
   const bytes = await download("assets/model.onnx", "Loading the model");
   status("Starting the model");
   ort.env.wasm.wasmPaths = ORT;
@@ -187,7 +193,16 @@ async function speak({ id, text, voice, speed }) {
 onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
-      await Promise.all([loadPhonemizer(), loadModel()]);
+      try {
+        config = await (await fetch("assets/config.json")).json();
+        await Promise.all([loadPhonemizer(config.frontend_fingerprint), loadModel()]);
+      } catch (error) {
+        if (error instanceof FrontendMismatch) {
+          postMessage({ type: "error", message: "The text front end does not match this model — the site build is out of date.", plain: true });
+          return;
+        }
+        throw error;
+      }
       postMessage({ type: "ready", voices: config.voices, sampleRate: config.sample_rate });
     } else if (data.type === "speak") {
       await speak(data);

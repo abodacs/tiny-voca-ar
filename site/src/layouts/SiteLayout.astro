@@ -1,0 +1,47 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const path = Astro.url.pathname;
+const isRegister = path === "/";
+const isStudio = path.startsWith("/studio");
+const current = "text-ink font-bold after:block after:h-0.5 after:mt-0.5 after:bg-accent after:rounded-sm";
+const idle = "text-muted hover:text-ink transition-colors duration-150";
+---
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#141310" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1b18'/%3E%3Cpath d='M8 13v6M12 9v14M16 12v8M20 7v18M24 13v6' stroke='%23e0703f' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/fonts/thmanyahseriftext-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="flex flex-wrap gap-4 md:gap-10 items-end justify-between max-w-[68rem] mx-auto pt-12 px-5 sm:px-12 pb-6">
+      <div>
+        <a href="/" class="font-display font-bold text-3xl sm:text-[2.6rem] leading-none tracking-tight no-underline" dir="ltr">tiny-voca-ar<span class="text-accent">.</span></a>
+        <p class="font-serif text-base leading-relaxed text-muted mt-2.5 max-w-[44ch]">
+          نموذج نُطقٍ عربيّ من ٤٫٥ مليون معامل — يقرأ التشكيل كما كُتب، ويعمل في متصفّحك.
+        </p>
+      </div>
+      <nav aria-label="Primary" class="flex gap-6 text-sm font-medium pb-1.5">
+        <a href="/" aria-current={isRegister ? "page" : undefined} class:list={[isRegister ? current : idle, "no-underline"]}>Register</a>
+        <a href="/studio/" aria-current={isStudio ? "page" : undefined} class:list={[isStudio ? current : idle, "no-underline"]}>Studio</a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+  </body>
+</html>

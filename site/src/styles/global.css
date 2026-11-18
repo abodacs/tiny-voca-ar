@@ -1,84 +1,312 @@
+@import "tailwindcss";
+
 @font-face {
-  font-family: "Gazette Naskh";
-  src: url("/fonts/NotoNaskhArabic-Regular.ttf") format("truetype");
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Regular.woff2") format("woff2");
   font-display: swap;
   font-weight: 400;
 }
 @font-face {
-  font-family: "Gazette UI";
-  src: url("/fonts/NotoSansArabic-Regular.ttf") format("truetype");
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Medium.woff2") format("woff2");
   font-display: swap;
-  font-weight: 400 700;
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Bold.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Thmanyah Serif Text";
+  src: url("/fonts/thmanyahseriftext-Regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Thmanyah Serif Text";
+  src: url("/fonts/thmanyahseriftext-Bold.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Bold.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 700;
 }
 
-:root {
-  --paper: #f2ede2;
-  --ink: #1a1a17;
-  --muted: #59604f;
-  --rule: #c9c0ac;
-  --accent: #9a3518;
-  --stamp: #b4421f;
-  --panel: #f7f3ea;
-  --naskh: "Gazette Naskh", "Noto Naskh Arabic", serif;
-  --ui: "Gazette UI", "Noto Sans Arabic", system-ui, sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  color-scheme: light;
+@theme {
+  --color-bg: #141310;
+  --color-panel: #1d1b18;
+  --color-panel-2: #262219;
+  --color-ink: #ece6da;
+  --color-muted: #9a9284;
+  --color-line: #35312a;
+  --color-accent: #e0703f;
+  --color-accent-ink: #141310;
+  --color-ok: #7fbf8c;
+
+  --font-sans: "Thmanyah Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Thmanyah Serif Text", "Noto Naskh Arabic", serif;
+  --font-display: "Thmanyah Serif Display", "Thmanyah Serif Text", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ease-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-* { box-sizing: border-box; }
-html { background: var(--paper); scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 16px/1.6 var(--ui);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    font: 16px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  button { cursor: pointer; }
+  a { color: inherit; text-underline-offset: 3px; }
+  h1, h2, h3 { text-wrap: balance; }
+
+  /* Latin evidence and metrics read as their own left-to-right blocks inside
+     the RTL page; Arabic reading text keeps the page direction. */
+  .evidence { direction: ltr; }
+  #copy-status, #count, #empty, #status, .facts b, footer p { unicode-bidi: plaintext; }
 }
-::selection { background: var(--stamp); color: #fff; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-a { color: inherit; text-underline-offset: 3px; }
-h1, h2, h3 { text-wrap: balance; }
-.tabular { font-variant-numeric: tabular-nums; }
-.mono { font-family: var(--mono); letter-spacing: 0.04em; }
-.muted { color: var(--muted); }
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+
+@layer components {
+  /* States the scripts toggle at runtime — utilities in markup cannot see these. */
+  .clause[hidden] { display: none; }
+  .clause.selected { background: var(--color-panel-2); }
+  .clause-state.ok { color: var(--color-ok); }
+  .status.error { color: var(--color-accent); }
+
+  /* Minimal-pair rival buttons: created by catalog.ts at runtime. */
+  .pairs button {
+    background: transparent;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    color: var(--color-ink);
+    padding: 0.25rem 0.85rem;
+    margin-inline-end: 0.5rem;
+    font: 400 1.1rem/1.7 var(--font-serif);
+  }
+
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border: 0;
+    border-radius: 10px;
+    padding: 0.7rem 1.2rem;
+    font: 700 0.92rem/1.4 var(--font-sans);
+    text-decoration: none;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    padding: 0.7rem 1.1rem;
+    font: 500 0.92rem/1.4 var(--font-sans);
+  }
+  .chip {
+    background: transparent;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem;
+    font: 400 0.8rem/1.5 var(--font-sans);
+    color: var(--color-muted);
+  }
+
+  /* Hover styling only where a hover is possible; press always answers. */
+  @media (hover: hover) {
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ghost:hover { border-color: var(--color-muted); }
+    .chip:hover { color: var(--color-ink); border-color: var(--color-muted); }
+    .pairs button:hover { border-color: var(--color-accent); color: var(--color-accent); }
+  }
+  .btn-primary:active:not(:disabled) { transform: scale(0.96); }
+  .btn-ghost:active:not(:disabled) { transform: scale(0.96); }
+  .chip:active:not(:disabled) { transform: scale(0.96); }
+  .btn-primary:disabled { opacity: 0.45; cursor: default; }
+
+  /* Waveform seek band: 3px bars, every 4th in ash. */
+  .wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 3.2rem;
+    cursor: pointer;
+  }
+  .wave i {
+    display: block;
+    width: 3px;
+    flex: none;
+    background: var(--color-accent);
+    opacity: 0.85;
+    border-radius: 1px;
+  }
+  .wave i:nth-child(4n) {
+    background: var(--color-muted);
+    opacity: 0.45;
+  }
+
+  /* Evidence cells: one shared look for both pages. */
+  .evidence div {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.5rem 0.5rem 0.5rem 0;
+  }
+  .evidence dt {
+    font: 500 0.66rem/1.3 var(--font-mono);
+    color: var(--color-muted);
+    letter-spacing: 0.05em;
+  }
+  .evidence dd {
+    margin: 0.25rem 0 0;
+    font-size: 0.92rem;
+  }
+
+  /* Speed slider: native input, custom coral fill synced by studio.ts. */
+  .slider {
+    --slider-track-size: 6px;
+    --slider-thumb-size: 16px;
+    --slider-direction: to right;
+    --attr-min: 0.7;
+    --attr-max: 1.4;
+    --control-value: 1;
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%
+    );
+    appearance: none;
+    -webkit-appearance: none;
+    width: 7.5rem;
+    block-size: 1.6rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  html[dir="rtl"] .slider { --slider-direction: to left; }
+  .slider::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--color-accent) var(--slider-progress),
+      var(--color-line) var(--slider-progress)
+    );
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+  .slider::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-line);
+  }
+  .slider::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+  .slider::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+  .slider:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+
+  /* Authored disclosure chevron: rotates on open, flips with direction. */
+  .disclosure summary {
+    list-style: none;
+    position: relative;
+    padding-inline-end: 1.2rem;
+    cursor: pointer;
+  }
+  .disclosure summary::-webkit-details-marker { display: none; }
+  .disclosure summary::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    width: 7px;
+    height: 7px;
+    border-inline-end: 1.5px solid var(--color-muted);
+    border-block-end: 1.5px solid var(--color-muted);
+    transform: translateY(-70%) rotate(45deg);
+  }
+  .disclosure[open] summary::after {
+    transform: translateY(-30%) rotate(225deg);
+  }
+
+  /* Result reveal: one authored entrance; opacity cross-fades under reduced motion. */
+  .reveal {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 240ms var(--ease-strong);
+  }
+  @starting-style {
+    .reveal:not([hidden]) {
+      opacity: 0;
+    }
+  }
+
+  /* Movement runs only when the visitor accepts motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    .btn-primary, .btn-ghost, .chip, .pairs button {
+      transition: transform 150ms var(--ease-strong);
+    }
+    .btn-primary:active:not(:disabled),
+    .btn-ghost:active:not(:disabled),
+    .chip:active:not(:disabled) { transform: scale(0.96); }
+    .disclosure summary::after { transition: transform 150ms var(--ease-strong); }
+    .reveal {
+      transform: translateY(0);
+      transition: opacity 240ms var(--ease-strong), transform 240ms var(--ease-strong);
+    }
+    @starting-style {
+      .reveal:not([hidden]) {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+  }
 }
+
 .skip-link {
   position: absolute; inset-inline-start: 1rem; inset-block-start: -4rem;
-  background: var(--ink); color: var(--paper); padding: 0.6rem 0.9rem; z-index: 20;
+  background: var(--color-accent); color: var(--color-accent-ink); padding: 0.6rem 0.9rem; z-index: 20;
+  border-radius: 8px;
 }
 .skip-link:focus { inset-block-start: 0.5rem; }
-
-.masthead {
-  border-bottom: 3px solid var(--ink);
-  padding: 2.4rem clamp(1.2rem, 5vw, 5rem) 1.4rem;
-  display: flex; flex-wrap: wrap; gap: 1.4rem 2rem;
-  align-items: flex-end; justify-content: space-between;
-}
-.masthead h1 { font: 700 clamp(2.2rem, 5vw, 3.6rem)/1 var(--ui); letter-spacing: -0.03em; margin: 0; }
-.masthead .arabic-title { font: 400 clamp(1.6rem, 3vw, 2.4rem)/1.2 var(--naskh); margin: 0.3rem 0 0; }
-.masthead .meta { font: 0.75rem/1.7 var(--mono); color: var(--muted); letter-spacing: 0.1em; text-align: start; }
-.running-head {
-  display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; justify-content: space-between;
-  padding: 0.7rem clamp(1.2rem, 5vw, 5rem); border-bottom: 1px solid var(--rule);
-  font: 0.75rem/1.4 var(--mono); letter-spacing: 0.08em; color: var(--muted);
-}
-.running-head a { text-decoration: none; }
-.running-head a[aria-current="page"] { color: var(--accent); font-weight: 700; }
-
-.stamp {
-  display: inline-block; border: 1.5px solid var(--stamp); color: var(--stamp);
-  padding: 0.15rem 0.55rem; font: 700 0.72rem/1.4 var(--mono); letter-spacing: 0.14em;
-}
-.stamp.filled { background: var(--stamp); color: #fff; }
-.stamp.review { border-color: var(--muted); color: var(--muted); }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-}

@@ -1,12 +1,10 @@
 import type { Case } from "../types";
+import { attachSeek, el } from "./dom";
+import { digitsText, fmt, stampText } from "./format";
 
 const dataNode = document.getElementById("case-data");
 const cases: Case[] = dataNode ? (JSON.parse(dataNode.textContent ?? "{}") as { cases: Case[] }).cases : [];
 const byId = new Map(cases.map((item) => [item.id, item]));
-
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 const search = el<HTMLInputElement>("search");
 const kind = el<HTMLSelectElement>("kind");
@@ -14,6 +12,7 @@ const status = el<HTMLSelectElement>("status");
 const model = el<HTMLSelectElement>("model");
 const count = el<HTMLOutputElement>("count");
 const empty = el<HTMLOutputElement>("empty");
+const emptyText = el<HTMLSpanElement>("empty-text");
 const audio = el<HTMLAudioElement>("detail-audio");
 const wave = el<HTMLDivElement>("detail-wave");
 const pairs = el<HTMLDivElement>("detail-pairs");
@@ -27,10 +26,9 @@ if (kind) kind.value = params.get("kind") ?? "all";
 if (status) status.value = params.get("status") ?? "all";
 if (model) model.value = params.get("model") ?? "student";
 
-const fmt = (value: number | null, places = 2) => (value === null ? "—" : value.toFixed(places));
-const stampText = (item: Case) => (item.status === "verified" ? "VERIFIED" : "NEEDS REVIEW");
+let selectedId = params.get("case") ?? "";
 
-function writeUrl(selected: string | null) {
+function writeUrl() {
   if (!search || !kind || !status || !model) return;
   const next = new URLSearchParams(window.location.search);
   const fields: Array<[string, string, string]> = [
@@ -39,7 +37,7 @@ function writeUrl(selected: string | null) {
   for (const [key, value, fallback] of fields) {
     if (value === fallback) next.delete(key); else next.set(key, value);
   }
-  if (selected) next.set("case", selected); else next.delete("case");
+  if (selectedId) next.set("case", selectedId); else next.delete("case");
   const query = next.toString();
   window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
 }
@@ -60,9 +58,15 @@ function applyFilters() {
     button.hidden = !show;
     if (show) shown += 1;
   }
-  if (count) count.textContent = `${shown} clauses`;
-  if (empty) empty.hidden = shown !== 0;
-  writeUrl(new URLSearchParams(window.location.search).get("case"));
+  if (count) count.textContent = `${shown} ${shown === 1 ? "case" : "cases"}`;
+  if (empty) {
+    empty.hidden = shown !== 0;
+    if (emptyText) {
+      const q = (search?.value ?? "").trim();
+      emptyText.textContent = q ? `No case matches ‘${q}’.` : "No case matches the filters.";
+    }
+  }
+  writeUrl();
 }
 
 function seededHeight(seed: string, index: number): number {
@@ -75,7 +79,8 @@ function seededHeight(seed: string, index: number): number {
 function drawWave(item: Case) {
   if (!wave) return;
   wave.replaceChildren();
-  for (let i = 0; i < 48; i += 1) {
+  const bars = Math.max(24, Math.min(240, Math.floor(wave.clientWidth / 5)));
+  for (let i = 0; i < bars; i += 1) {
     const bar = document.createElement("i");
     bar.style.height = `${seededHeight(item.id, i)}px`;
     wave.append(bar);
@@ -111,6 +116,7 @@ function renderPairs(item: Case) {
 function select(id: string) {
   const item = byId.get(id);
   if (!item) return;
+  selectedId = id;
   for (const button of clauses) {
     const on = button.dataset.id === id;
     button.classList.toggle("selected", on);
@@ -123,23 +129,22 @@ function select(id: string) {
   text("ev-wer", fmt(item.evidence.wer));
   text("ev-teacher", fmt(item.evidence.teacherWer));
   text("ev-vowels", String(item.evidence.doubtfulVowels));
-  text("ev-digits", item.evidence.digitsCorrect === null ? "—" : `${item.evidence.digitsCorrect}/${item.evidence.digitsExpected}`);
+  text("ev-digits", digitsText(item));
   text("ev-audio", `${fmt(item.evidence.audioSeconds, 1)} s`);
   text("ev-synth", `${fmt(item.evidence.synthesisSeconds)} s`);
   const stamp = el("detail-stamp");
   if (stamp) {
     stamp.textContent = stampText(item);
-    stamp.classList.toggle("review", item.status === "review");
-    stamp.classList.toggle("filled", item.status === "verified");
+    stamp.classList.toggle("ok", item.status === "verified");
   }
   const source = model?.value === "teacher" && item.audio.teacher ? item.audio.teacher : item.audio.student;
   if (audio) audio.src = source;
-  if (note) note.textContent = model?.value === "teacher" && !item.audio.teacher ? "Teacher audio not available for this clause." : "";
+  if (note) note.textContent = model?.value === "teacher" && !item.audio.teacher ? "No teacher recording for this case — playing the student audio." : "";
   const studio = el<HTMLAnchorElement>("studio-link");
   if (studio) studio.href = `/studio/?text=${encodeURIComponent(item.arabic)}`;
   drawWave(item);
   renderPairs(item);
-  writeUrl(id);
+  writeUrl();
 }
 
 for (const button of clauses) {
@@ -148,26 +153,19 @@ for (const button of clauses) {
 for (const input of [search, kind, status, model]) {
   input?.addEventListener("input", applyFilters);
   input?.addEventListener("change", () => {
-    const current = new URLSearchParams(window.location.search).get("case");
-    if (current) select(current);
+    if (selectedId) select(selectedId);
   });
 }
-wave?.addEventListener("click", (event) => {
-  if (!audio || !wave || !audio.duration) return;
-  const box = wave.getBoundingClientRect();
-  audio.currentTime = ((event.clientX - box.left) / box.width) * audio.duration;
-});
-wave?.addEventListener("keydown", (event) => {
-  if (!audio || !audio.duration) return;
-  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-    event.preventDefault();
-    audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + (event.key === "ArrowRight" ? 5 : -5)));
-  }
-});
+attachSeek(wave, audio);
 el("copy-link")?.addEventListener("click", () => {
   void navigator.clipboard.writeText(window.location.href).then(() => text("copy-status", "Link copied."));
 });
+el("clear-filters")?.addEventListener("click", () => {
+  if (search) search.value = "";
+  if (kind) kind.value = "all";
+  if (status) status.value = "all";
+  applyFilters();
+});
 
 applyFilters();
-const initial = params.get("case");
-select(initial && byId.has(initial) ? initial : cases[0]?.id ?? "");
+select(selectedId && byId.has(selectedId) ? selectedId : cases[0]?.id ?? "");

@@ -29,7 +29,7 @@ A static site served from Cloudflare Pages. On first visit the browser downloads
 ## Capabilities and Constraints
 
 - Read fully vocalised Modern Standard Arabic; do not guess missing vowels.
-- F2 and M2 voices, speed slider, Speak/Stop, live waveform, phoneme view.
+- F2 and M2 voices, speed and tashkeel controls, Speak/Stop, live waveform, phoneme view.
 - Ready-text presets and custom text entry; Ctrl/Cmd+Enter to synthesize.
 - Show only verified cases. Hijri, IBAN, and counted-noun gender cases stay hidden until they have real student audio and eval results.
 - No cloud inference, no telemetry, no invented audio, no mock dashboard.

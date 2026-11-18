@@ -1,18 +1,7 @@
-import type { WorkerMessage } from "../types";
+import type { LivePlayer, WorkerMessage } from "../types";
+import { attachSeek, el } from "./dom";
 
-interface LivePlayer {
-  readonly playing: boolean;
-  begin(): void;
-  add(samples: Float32Array, rate: number): void;
-  end(): boolean;
-  stop(): void;
-}
-
-const createLivePlayer = (window as unknown as { livePlayer?: (context: AudioContext, changed?: () => void) => LivePlayer }).livePlayer;
-
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+const createLivePlayer = window.livePlayer;
 
 const text = el<HTMLTextAreaElement>("text");
 const speak = el<HTMLButtonElement>("speak");
@@ -33,13 +22,17 @@ let rate = 24000;
 let url: string | null = null;
 let live: LivePlayer | null = null;
 let phonemes: string[] = [];
+let bareSpoken = false;
 const worker = new Worker("/runtime/worker.js");
 
 const prefilled = new URLSearchParams(window.location.search).get("text");
 if (prefilled && text) text.value = prefilled;
 
-function setStatus(message: string, progress: number | null = null) {
-  if (status) status.textContent = message;
+function setStatus(message: string, progress: number | null = null, tone: "error" | null = null) {
+  if (status) {
+    status.textContent = message;
+    status.classList.toggle("error", tone === "error");
+  }
   if (bar) {
     bar.hidden = progress === null;
     const fill = bar.firstElementChild as HTMLElement | null;
@@ -74,7 +67,7 @@ function wav(samples: Float32Array, sampleRate: number): Blob {
 function drawWave(samples: Float32Array) {
   if (!wave) return;
   wave.replaceChildren();
-  const bars = 48;
+  const bars = Math.max(24, Math.min(240, Math.floor((wave.clientWidth || 640) / 5)));
   const span = Math.max(1, Math.floor(samples.length / bars));
   for (let i = 0; i < bars; i += 1) {
     let peak = 0;
@@ -88,50 +81,51 @@ function drawWave(samples: Float32Array) {
   }
 }
 
+function value(id: string, content: string) {
+  const node = el(id);
+  if (node) node.textContent = content;
+}
+
 worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
   if (data.type === "status") {
-    setStatus(data.text ?? "Working…", data.progress ?? null);
+    setStatus(data.text, data.progress ?? null);
   } else if (data.type === "ready") {
     ready = true;
-    rate = data.sampleRate ?? rate;
+    rate = data.sampleRate;
     setStatus("Ready.");
     update();
   } else if (data.type === "sentence" && data.id === request) {
-    if (data.phonemes) phonemes.push(data.phonemes);
-    if (live && data.audio) live.add(data.audio, data.sampleRate ?? rate);
-    setStatus(`Speaking sentence ${(data.index ?? 0) + 1} of ${data.total ?? 1}`, ((data.index ?? 0) + 1) / (data.total ?? 1));
+    phonemes.push(data.phonemes);
+    if (live) live.add(data.audio, data.sampleRate);
+    setStatus(`Speaking sentence ${data.index + 1} of ${data.total}`, (data.index + 1) / data.total);
   } else if (data.type === "done" && data.id === request) {
     busy = false;
     update();
-    const samples = data.audio;
-    if (!samples) return;
-    const seconds = samples.length / (data.sampleRate ?? rate);
+    const seconds = data.audio.length / data.sampleRate;
     if (url) URL.revokeObjectURL(url);
-    url = URL.createObjectURL(wav(samples, data.sampleRate ?? rate));
+    url = URL.createObjectURL(wav(data.audio, data.sampleRate));
     if (audio) audio.src = url;
     if ((!live || !live.end()) && audio) void audio.play().catch(() => undefined);
-    const total = data.totalTime ?? 1;
-    const value = (id: string, content: string) => { const node = el(id); if (node) node.textContent = content; };
     value("m-audio", `${seconds.toFixed(1)} s`);
-    value("m-time", `${(total / 1000).toFixed(2)} s`);
-    value("m-speed", `${(seconds / (total / 1000)).toFixed(1)}× real time`);
-    value("m-phonemes", `${Math.round(data.phonemeTime ?? 0)} ms`);
+    value("m-time", `${(data.totalTime / 1000).toFixed(2)} s`);
+    value("m-speed", `${(seconds / (data.totalTime / 1000)).toFixed(1)}× real time`);
+    value("m-phonemes", `${Math.round(data.phonemeTime)} ms`);
     if (phonemesNode) phonemesNode.textContent = phonemes.join("\n");
     if (result) result.hidden = false;
-    drawWave(samples);
-    setStatus("Done.");
+    drawWave(data.audio);
+    setStatus(bareSpoken ? "Done. Bare text may be misread — the model reads diacritics as written." : "Done.");
   } else if (data.type === "error") {
     busy = false;
     live?.stop();
-    setStatus(data.plain ? data.message ?? "" : `Error: ${data.message ?? "unknown"}`);
+    setStatus(data.plain ? data.message : "Synthesis failed. Reload the page and speak again.", null, "error");
     update();
   }
 };
 
-worker.onerror = (event) => setStatus(`Could not start: ${event.message}`);
+worker.onerror = () => setStatus("Could not start the model. Reload the page to try again.", null, "error");
 
 function listen() {
-  const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!live && Context && createLivePlayer) {
     let context: AudioContext | null = null;
     try { context = new Context({ sampleRate: rate }); } catch { try { context = new Context(); } catch { context = null; } }
@@ -144,12 +138,23 @@ function listen() {
 speak?.addEventListener("click", () => {
   if (live?.playing) { live.stop(); return; }
   if (!text) return;
+  const spoken = text.value;
+  const arabicLetters = /[\u0600-\u06FF]/.test(spoken);
+  const harakat = /[\u064B-\u0650\u0652\u0670]/.test(spoken);
+  const bare = arabicLetters && !harakat;
+  const strict = document.querySelector<HTMLInputElement>('input[name="tashkeel"]:checked')?.value !== "allow";
+  if (bare && strict) {
+    setStatus("No tashkeel found. The model reads diacritics as written and misreads bare text — paste fully vocalised Arabic, load a case from the register, or set Tashkeel to Allow bare.", null, "error");
+    update();
+    return;
+  }
+  bareSpoken = bare;
   busy = true;
   phonemes = [];
   request += 1;
   listen();
   update();
-  setStatus("Speaking…", 0);
+  setStatus(bare ? "Speaking bare text — it may be misread…" : "Speaking…", 0);
   const checked = document.querySelector<HTMLInputElement>('input[name="voice"]:checked');
   worker.postMessage({ type: "speak", id: request, text: text.value, voice: Number(checked?.value ?? 1), speed: Number(speed?.value ?? 1) });
 });
@@ -158,9 +163,18 @@ text?.addEventListener("input", update);
 text?.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !speak?.disabled) speak?.click();
 });
+
+/* The slider fill reads --control-value; min/max live as CSS defaults. */
+function syncSlider() {
+  if (!speed) return;
+  speed.style.setProperty("--control-value", speed.value);
+}
 speed?.addEventListener("input", () => {
   if (speedValue) speedValue.textContent = Number(speed.value).toFixed(2);
+  syncSlider();
 });
+syncSlider();
+
 presets?.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
   button.addEventListener("click", () => {
     if (text) text.value = button.dataset.text ?? "";
@@ -168,17 +182,6 @@ presets?.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
     update();
   });
 });
-wave?.addEventListener("click", (event) => {
-  if (!audio || !audio.duration || !wave) return;
-  const box = wave.getBoundingClientRect();
-  audio.currentTime = ((event.clientX - box.left) / box.width) * audio.duration;
-});
-wave?.addEventListener("keydown", (event) => {
-  if (!audio || !audio.duration) return;
-  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-    event.preventDefault();
-    audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + (event.key === "ArrowRight" ? 5 : -5)));
-  }
-});
+attachSeek(wave, audio);
 
 worker.postMessage({ type: "load" });

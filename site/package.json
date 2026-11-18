@@ -11,7 +11,9 @@
     "lint": "oxlint --type-aware --type-check"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.12",
+    "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

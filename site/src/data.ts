@@ -7,19 +7,24 @@ export const cases: readonly Case[] = manifest.cases;
 export const source = manifest.source;
 export const checkpoint = manifest.checkpoint;
 
+const KIND_LABELS: Readonly<Record<string, string>> = {
+  short: "Short",
+  medium: "Medium",
+  long: "Long",
+  numbers: "Numbers",
+  phone: "Phone",
+  date: "Date",
+  order_id: "Order ID",
+  question: "Question",
+  arabic: "Arabic",
+  code_switch: "Code switch",
+  h3: "Minimal pairs",
+};
+
+/** Derived from the manifest so a new kind reaches the filter automatically. */
 export const KINDS: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "all", label: "All clauses" },
-  { id: "short", label: "Short" },
-  { id: "medium", label: "Medium" },
-  { id: "long", label: "Long" },
-  { id: "numbers", label: "Numbers" },
-  { id: "phone", label: "Phone" },
-  { id: "date", label: "Date" },
-  { id: "order_id", label: "Order ID" },
-  { id: "question", label: "Question" },
-  { id: "arabic", label: "Arabic" },
-  { id: "code_switch", label: "Code switch" },
-  { id: "h3", label: "Minimal pairs" },
+  { id: "all", label: "All cases" },
+  ...[...new Set(cases.map((item) => item.kind))].map((id) => ({ id, label: KIND_LABELS[id] ?? id })),
 ];
 
 export const PRESETS: ReadonlyArray<{ label: string; text: string }> = [
