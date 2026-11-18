@@ -18,8 +18,9 @@ port of [tiny-voca](https://github.com/n4ze3m/tiny-voca) by Muhammed Nazeem (Apa
 the same training recipe. The language-specific parts are new: a rule-based front end that turns fully diacritized
 text into phonemes, an Arabic teacher, and Arabic screening.
 
-The model was trained from scratch, with no pre-trained weights, for {{STEP}} steps. It learned from about
-{{CORPUS_HOURS}} hours of synthetic speech ({{CORPUS_CLIPS}} clips) that passed every screening check.
+The model was trained from scratch, with no pre-trained weights, for {{STEP}} steps. The teacher made
+{{CORPUS_CLIPS}} clips (about {{CORPUS_HOURS}} hours of synthetic speech) that passed every screening check. The
+model trained on {{TRAIN_CLIPS}} of them; the rest failed phoneme alignment or were held out for validation.
 
 **This version is private and has not been cleared for clients.** A native speaker has not yet listened through
 gate H4 (see Limitations).
@@ -116,7 +117,7 @@ How to read these numbers:
 
 ## Training data
 
-- Text: 80% (by sentence count; {{CORPUS_CLASSICAL}} of accepted clips) comes from the human-diacritized
+- Text: {{CORPUS_CLASSICAL}} of the accepted clips read sentences from the human-diacritized
   transcripts of [ClArTTS](https://huggingface.co/datasets/MBZUAI/ClArTTS) (CC BY 4.0, Classical Arabic book text).
   Only the text was used, not the ClArTTS recordings. Structured text (phone numbers, dates, order ids, one-time
   codes, IBANs, clock times, amounts) makes up {{CORPUS_STRUCTURED}} of the clips; it was written for this project

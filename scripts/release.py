@@ -109,8 +109,13 @@ def stage(args):
     state = torch.load(args.run / "inference.pt", map_location="cpu", weights_only=True)
     shutil.copy(args.run / "inference.pt", BUILD / "tiny-voca-ar.pt")
     shutil.copy(args.run / "config.json", BUILD / "config.json")
-    subprocess.run([sys.executable, "scripts/check_onnx.py", "--checkpoint", str(args.run / "inference.pt"),
-                    "--onnx", str(ROOT / "build" / "test.onnx"), "--release", str(BUILD / "onnx" / "model.onnx")], check=True, cwd=ROOT)
+    checkpoint, exact = str(args.run / "inference.pt"), str(ROOT / "build" / "test.onnx")
+    export = [sys.executable, "-m", "tiny_voca.export", "--checkpoint", checkpoint]
+    subprocess.run(export + ["--output", exact, "--external-noise"], check=True, cwd=ROOT)   # for the sample-exact check
+    subprocess.run(export + ["--output", str(BUILD / "onnx" / "model.onnx")], check=True, cwd=ROOT)
+    subprocess.run([sys.executable, "scripts/check_onnx.py", "--checkpoint", checkpoint, "--onnx", exact,
+                    "--release", str(BUILD / "onnx" / "model.onnx"), "--output", str(ROOT / "build" / "onnx-check")],
+                   check=True, cwd=ROOT)
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "-w", str(BUILD / "code"), str(ROOT)],
                    check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
     wheel = next((BUILD / "code").glob("*.whl")).name
@@ -131,7 +136,7 @@ def stage(args):
         "REPO": args.repo, "DATASET": DATASET, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
         "WHEEL": wheel, "SHA_PT": sha256(BUILD / "tiny-voca-ar.pt"), "SHA_ONNX": sha256(BUILD / "onnx" / "model.onnx"),
         "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows,
-        "CORPUS_HOURS": corpus["accepted_hours"], "CORPUS_CLIPS": f"{corpus['accepted']:,}", "CORPUS_REJECTED": f"{corpus['rejected']:,}",
+        "CORPUS_HOURS": corpus["accepted_hours"], "TRAIN_CLIPS": f"{json.loads((args.run / 'recipe.json').read_text())['train_utterances']:,}", "CORPUS_CLIPS": f"{corpus['accepted']:,}", "CORPUS_REJECTED": f"{corpus['rejected']:,}",
         "CORPUS_CLASSICAL": corpus["classical_share"], "CORPUS_STRUCTURED": corpus["structured_share"],
         "S_WER": student["mean_wer"], "T_WER": teacher["mean_wer"],
         "S_J1": f"{student['judge1_agreement']:.2%} ({student['judge1_vowels'] - student['judge1_doubtful']}/{student['judge1_vowels']})",

@@ -84,6 +84,9 @@ def main():
             sf.write(args.output / f"s{number}-{name}-onnx-exact.wav", exported[0], rate)
     for row in rows:
         print(json.dumps(row))
+    bad = [row for row in rows if not (row["same_durations"] and row["same_length"]) or row["onnx_error"] > 0.05]
+    if bad:                         # the release card says the export was checked: make the check able to fail
+        raise SystemExit(f"ONNX export differs from PyTorch on {len(bad)} of {len(rows)} renderings")
     if args.release:
         release = session(args.release, args.threads)
         text = SENTENCES[1]

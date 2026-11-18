@@ -16,3 +16,6 @@
 {"event": "done", "id": "E5-speed", "gpu": "A10G", "seconds": 120.0, "cost": 0.0403, "note": "first try: deadline file inside the output dir, trainer refused", "time": 1794972836}
 {"event": "reserve", "id": "E5-speed2", "cap": 0.6, "time": 1794972839}
 {"event": "done", "id": "E5-speed2", "gpu": "A10G", "seconds": 1066.0, "cost": 0.3583, "note": "speed test: ~8 steps/s before the GAN phase at batch-frames 9000, 5,010 steps in ~650 s; seconds scaled 13/11 for 2 CPUs + 12 GiB", "time": 1794973755}
+{"event": "reserve", "id": "E5", "cap": 12.5, "time": 1794973767}
+{"event": "done", "id": "E5", "gpu": "A10G", "seconds": 20422.0, "cost": 6.8641, "note": "v1 from scratch, app 05:49-10:37 (17,280 s, scaled 13/11 for 2 CPUs + 12 GiB); stopped at ~step 49,110 when the laptop lost DNS and the non-detached client died; last.pt at 10:33; step-30k eval passed every gate", "time": 1794991788}
+{"event": "reserve", "id": "E5b", "cap": 5.6, "time": 1794991808}
