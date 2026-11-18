@@ -1,26 +1,39 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
 *.pyc
 *.egg-info/
 .venv/
-.DS_Store
+.venvs/
+
+# Data, model and audio artifacts
 data/*
+!data/text/
 runs/
 *.pt
 *.onnx
 *.wav
 *.flac
-.env
-ops/
-web/public/assets/
-web/.wrangler/
-node_modules/
-.project-map/
-.venvs/
 work/
-!data/text/
-.claude/
 build/
+ops/
+
+# Node builds
+node_modules/
 site/dist/
 site/.astro/
+web/.wrangler/
+
+# Local captures, maps and editor state
 gui-test-screenshots/
 .impeccable/review/
+.project-map/
+.claude/
+.DS_Store
+
+# Served build assets rebuilt from the source of truth
+web/public/assets/
