@@ -1,122 +1,100 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { cases, checkpoint, KINDS, source } from "../data";
-import { digitsText, fmt, stampText } from "../scripts/format";
-
-const initial = cases[0];
-const caseData = JSON.stringify({ cases }).replace(/</g, "\\u003c");
-const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 text-sm text-ink hover:border-muted focus:border-accent transition-colors duration-150 outline-none";
+import { PRESETS } from "../data";
 ---
 
-<SiteLayout title="tiny-voca-ar — case register" description="Verified Arabic TTS cases with real audio and measured evidence.">
-  <section
-    class="sticky top-0 z-10 bg-bg border-b border-line flex flex-wrap gap-x-6 gap-y-3 items-end max-w-[68rem] mx-auto px-5 sm:px-12 py-4"
-    aria-label="Filter cases"
-  >
-    <label class="grid gap-1.5 text-xs font-medium tracking-wide text-muted">
-      Search
-      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
-    </label>
-    <label class="grid gap-1.5 text-xs font-medium tracking-wide text-muted">
-      Kind
-      <select id="kind" class={fieldClass}>{KINDS.map((kind) => <option value={kind.id}>{kind.label}</option>)}</select>
-    </label>
-    <label class="grid gap-1.5 text-xs font-medium tracking-wide text-muted">
-      Status
-      <select id="status" class={fieldClass}>
-        <option value="all">All statuses</option>
-        <option value="verified">Verified</option>
-        <option value="review">Needs review</option>
-      </select>
-    </label>
-    <label class="grid gap-1.5 text-xs font-medium tracking-wide text-muted">
-      Recording
-      <select id="model" class={fieldClass}>
-        <option value="student">Student</option>
-        <option value="teacher">Teacher</option>
-      </select>
-    </label>
-    <output id="count" class="font-mono tabular-nums ms-auto self-center text-xs text-muted" aria-live="polite">{cases.length} cases</output>
+<SiteLayout title="tiny-voca-ar — الاستوديو" description="نطق العربية المُشكَّلة داخل متصفّحك: نموذج 4.5 مليون معامل يعمل محليًّا ولا شيء يغادر جهازك.">
+  <section class="max-w-[46rem] mx-auto px-5 sm:px-12 pt-1.5 pb-12">
+    <div class="bg-panel border border-line rounded-[14px] px-5 py-4">
+      <textarea
+        id="text"
+        dir="rtl"
+        lang="ar"
+        spellcheck="false"
+        aria-label="النص العربي المُشكَّل المراد نطقه"
+        placeholder="اكْتَبْ جُمْلَةً مُشَكَّلَةً هُنَا…"
+        class="w-full min-h-40 resize-y bg-transparent border-0 p-1.5 font-serif text-[1.45rem] leading-[1.95] text-ink placeholder:text-muted"
+      >{PRESETS[0].text}</textarea>
+      <div class="flex flex-wrap gap-1.5 my-1.5 mb-4" id="presets" aria-label="نصوص جاهزة">
+        {PRESETS.map((preset) => <button type="button" data-text={preset.text} class="chip">{preset.label}</button>)}
+      </div>
+      <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-t border-line pt-4">
+        <fieldset class="grid gap-1.5 min-w-0">
+          <legend class="text-xs font-medium text-muted p-0">الصوت</legend>
+          <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
+            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
+              <input type="radio" name="voice" value="0" class="sr-only" /><span>F2</span>
+            </label>
+            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
+              <input type="radio" name="voice" value="1" checked class="sr-only" /><span>M2</span>
+            </label>
+          </div>
+        </fieldset>
+        <label class="grid gap-1.5 text-xs font-medium text-muted">
+          السرعة
+          <span class="flex items-center gap-2.5 text-sm text-muted">
+            <input id="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" class="slider" /><output id="speed-value" class="font-mono tabular-nums text-ink min-w-10">1.00</output>
+          </span>
+        </label>
+        <fieldset class="grid gap-1.5 min-w-0">
+          <legend class="text-xs font-medium text-muted p-0">التشكيل</legend>
+          <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
+            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
+              <input type="radio" name="tashkeel" value="strict" checked class="sr-only" /><span>مطلوب</span>
+            </label>
+            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
+              <input type="radio" name="tashkeel" value="allow" class="sr-only" /><span>اختياري</span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3.5">
+        <button id="speak" type="button" class="btn-primary w-full sm:w-auto sm:min-w-24">نُطِقْ</button>
+        <div class="flex-1 min-w-0">
+          <p class="text-[0.84rem] text-muted min-h-6 m-0" id="status" role="status" aria-live="polite">يُحمَّل النموذج عند أول قراءة — لا شيء يغادر متصفّحك.</p>
+          <div class="h-[3px] bg-line rounded-sm overflow-hidden mt-2" id="bar" hidden><i class="block h-full w-full bg-accent scale-x-0 origin-right transition-transform duration-150"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="reveal mt-6" id="result" hidden aria-label="نتيجة النطق">
+      <audio id="audio" controls class="w-full"></audio>
+      <div class="wave h-12 my-3 mb-5" id="wave" role="slider" tabindex="0" aria-label="الموجة الصوتية: انقر أو استخدم الأسهم للتنقل في الصوت." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <dl class="evidence grid grid-cols-2 sm:grid-cols-4 gap-0 mb-4 border-t border-line tabular-nums">
+        <div><dt>الصوت</dt><dd id="m-audio">—</dd></div>
+        <div><dt>زمن التوليد</dt><dd id="m-time">—</dd></div>
+        <div><dt>السرعة</dt><dd id="m-speed">—</dd></div>
+        <div><dt>التحويل الصوتي</dt><dd id="m-phonemes">—</dd></div>
+      </dl>
+      <details class="disclosure mt-4 text-sm text-muted">
+        <summary>الرموز الصوتية</summary>
+        <pre id="phonemes" dir="ltr" class="whitespace-pre-wrap break-words font-mono text-[0.78rem] leading-relaxed text-ink mt-2 mb-0"></pre>
+      </details>
+    </section>
+
+    <details class="disclosure mt-6 text-sm text-muted">
+      <summary>تلميحات</summary>
+      <p class="mt-1.5 mb-0 leading-loose text-pretty">
+        Ctrl/Cmd + Enter للقراءة. انقر الموجة للتنقل في الصوت. افتح حالة من سجل الحالات واضغط «افتح في الاستوديو» لجلب نصّها حرفيًّا. في حالات الأزواج الدنيا تُبدِّل الكلمات الحركة.
+      </p>
+    </details>
+
+    <dl class="facts grid grid-cols-2 sm:grid-cols-4 gap-0 mt-10 mb-0 border-t border-line">
+      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">4.5M</b><span class="text-xs text-muted">معامل — مولّد الموجة مضمَّن</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">24 kHz</b><span class="text-xs text-muted">إخراج أحادي القناة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">صوتان</b><span class="text-xs text-muted">F2 و M2 — فصحى حديثة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug" translate="no">Apache-2.0</b><span class="text-xs text-muted">للشيفرة والأوزان</span></div>
+    </dl>
+
+    <footer class="mt-8 text-sm text-muted">
+      <a href="/cases/" class="text-ink">الرجوع إلى سجل الحالات</a>
+      <p class="mt-3 mb-0 max-w-[65ch] leading-loose text-pretty">
+        عند الزيارة الأولى يُحمَّل النموذج (الخطوة 79,955، الإصدار v0.1.0) ووقت تشغيل يُحوِّل النص إلى رموز صوتية، من هذا الموقع نفسه.
+        يقرأ العربية المُشكَّلة فقط: النموذج يقرأ ما كُتب ولا يخمّن الحركات الناقصة.
+      </p>
+    </footer>
   </section>
 
-  <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] gap-6 md:gap-12 max-w-[68rem] mx-auto px-5 sm:px-12 pt-6 pb-10">
-    <aside
-      class="max-h-72 md:max-h-[74vh] overflow-auto overscroll-contain md:border-s md:border-line md:ps-2.5 pb-2.5"
-      aria-label="Cases"
-    >
-      {cases.map((item, index) => (
-        <button
-          class:list={[
-            "clause",
-            "grid grid-cols-[2.2rem_1fr_auto] gap-y-0.5 gap-x-3 w-full text-start bg-transparent border-0 border-b border-line py-2.5 px-1 rounded-md",
-            "[content-visibility:auto] [contain-intrinsic-size:78px]",
-            "hover:bg-panel transition-colors duration-150",
-            item.id === initial.id && "selected",
-          ]}
-          data-id={item.id}
-          data-kind={item.kind}
-          data-status={item.status}
-          aria-pressed={item.id === initial.id}
-        >
-          <span class="font-mono text-[0.8rem] text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-          <span class="text-muted text-[0.72rem] font-mono">{item.id}</span>
-          <span class="col-span-2 truncate font-serif text-base" dir="rtl" lang="ar">{item.arabic}</span>
-          <span class:list={["col-span-2 justify-self-start font-mono text-[0.6rem] tracking-[0.12em] font-medium", item.status === "verified" ? "ok" : "text-muted"]}>
-            {stampText(item)}
-          </span>
-        </button>
-      ))}
-    </aside>
-
-    <article class="min-w-0">
-      <div class="flex items-baseline justify-between gap-4">
-        <h2 class="font-display text-5xl md:text-[4.6rem] leading-[1.1] m-0 font-normal">
-          <span class="font-serif text-lg text-muted">المادة</span>{" "}
-          <span id="detail-number" class="text-accent tabular-nums" dir="ltr">01</span>
-        </h2>
-        <span id="detail-stamp" class="clause-state ok font-mono text-[0.6rem] tracking-[0.12em] font-medium">VERIFIED</span>
-      </div>
-      <p class="text-muted text-xs font-mono mt-2 mb-0" id="detail-id">{initial.id} · {initial.kind}</p>
-      <p class="font-serif text-[1.45rem] md:text-[1.9rem] leading-[1.95] mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
-
-      <div class="sound">
-        <audio id="detail-audio" controls preload="metadata" src={initial.audio.student} class="w-full"></audio>
-        <div class="wave mt-3.5 mb-6" id="detail-wave" role="slider" tabindex="0" aria-label="Waveform. Click or use arrow keys to seek." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-      </div>
-
-      <dl class="evidence grid grid-cols-2 md:grid-cols-3 gap-0 mb-6 border-t border-line tabular-nums">
-        <div><dt>WER</dt><dd id="ev-wer">{fmt(initial.evidence.wer)}</dd></div>
-        <div><dt>Teacher WER</dt><dd id="ev-teacher">{fmt(initial.evidence.teacherWer)}</dd></div>
-        <div><dt>Doubtful vowels</dt><dd id="ev-vowels">{initial.evidence.doubtfulVowels}</dd></div>
-        <div><dt>Digits</dt><dd id="ev-digits">{digitsText(initial)}</dd></div>
-        <div><dt>Audio</dt><dd id="ev-audio">{fmt(initial.evidence.audioSeconds, 1)} s</dd></div>
-        <div><dt>Synthesis</dt><dd id="ev-synth">{fmt(initial.evidence.synthesisSeconds)} s</dd></div>
-      </dl>
-
-      <div class="border border-line rounded-xl px-4 py-3.5 mb-6" id="detail-pairs" hidden>
-        <p class="font-mono text-[0.66rem] text-muted tracking-widest m-0 mb-2.5">MINIMAL PAIR · ONE MARK CHANGES THE MEANING</p>
-        <div id="pair-links"></div>
-      </div>
-
-      <div class="flex flex-wrap gap-3 items-center">
-        <a id="studio-link" class="btn-primary" href={`/studio/?text=${encodeURIComponent(initial.arabic)}`}>Load in Studio</a>
-        <button id="copy-link" type="button" class="btn-ghost">Copy case link</button>
-        <span id="copy-status" class="font-mono text-xs text-muted" aria-live="polite"></span>
-      </div>
-    </article>
-  </div>
-
-  <output id="empty" class="block max-w-[68rem] mx-auto px-5 sm:px-12 pb-8 text-sm text-muted" hidden>
-    <span id="empty-text">No case matches the filters.</span>
-    <button id="clear-filters" type="button" class="underline text-ink bg-transparent border-0 p-0">Clear filters</button>
-  </output>
-
-  <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line font-mono text-[0.68rem] text-muted">
-    <span>SOURCE · {source}</span>
-    <span>CHECKPOINT · {checkpoint}</span>
-    <span>UNVERIFIED CASES ARE NOT LISTED</span>
-  </footer>
-
-  <script type="application/json" id="case-data" set:html={caseData}></script>
-  <script src="../scripts/catalog.ts"></script>
+  <script src="/runtime/player.js" is:inline></script>
+  <script src="../scripts/studio.ts"></script>
 </SiteLayout>

@@ -1,0 +1,122 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { cases, checkpoint, KINDS, source } from "../data";
+import { digitsText, fmt, stampText } from "../scripts/format";
+
+const initial = cases[0];
+const caseData = JSON.stringify({ cases }).replace(/</g, "\\u003c");
+const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 text-sm text-ink hover:border-muted focus:border-accent transition-colors duration-150 outline-none";
+---
+
+<SiteLayout title="tiny-voca-ar — سجل الحالات" description="حالات نطق عربية موثَّقة بصوت حقيقي وأرقام مقيسة: استمع وقارن ثم افتح أي حالة في الاستوديو.">
+  <section
+    class="sticky top-0 z-10 bg-bg border-b border-line flex flex-wrap gap-x-6 gap-y-3 items-end max-w-[68rem] mx-auto px-5 sm:px-12 py-4"
+    aria-label="تصفية الحالات"
+  >
+    <label class="grid gap-1.5 text-xs font-medium text-muted">
+      بحث
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
+    </label>
+    <label class="grid gap-1.5 text-xs font-medium text-muted">
+      النوع
+      <select id="kind" class={fieldClass}>{KINDS.map((kind) => <option value={kind.id}>{kind.label}</option>)}</select>
+    </label>
+    <label class="grid gap-1.5 text-xs font-medium text-muted">
+      الحالة
+      <select id="status" class={fieldClass}>
+        <option value="all">الكل</option>
+        <option value="verified">مُتحقَّق منه</option>
+        <option value="review">بحاجة إلى مراجعة</option>
+      </select>
+    </label>
+    <label class="grid gap-1.5 text-xs font-medium text-muted">
+      التسجيل
+      <select id="model" class={fieldClass}>
+        <option value="student">الطالب</option>
+        <option value="teacher">المعلّم</option>
+      </select>
+    </label>
+    <output id="count" class="ms-auto self-center text-xs text-muted" aria-live="polite">{cases.length} حالة</output>
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] gap-6 md:gap-12 max-w-[68rem] mx-auto px-5 sm:px-12 pt-6 pb-10">
+    <aside
+      class="max-h-72 md:max-h-[74vh] overflow-auto overscroll-contain md:border-s md:border-line md:ps-2.5 pb-2.5"
+      aria-label="الحالات"
+    >
+      {cases.map((item, index) => (
+        <button
+          class:list={[
+            "clause",
+            "grid grid-cols-[2.2rem_1fr_auto] gap-y-0.5 gap-x-3 w-full text-start bg-transparent border-0 border-b border-line py-2.5 px-1 rounded-md",
+            "[content-visibility:auto] [contain-intrinsic-size:78px]",
+            "hover:bg-panel transition-colors duration-150",
+            item.id === initial.id && "selected",
+          ]}
+          data-id={item.id}
+          data-kind={item.kind}
+          data-status={item.status}
+          aria-pressed={item.id === initial.id}
+        >
+          <span class="font-mono text-[0.8rem] text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+          <span class="text-muted text-[0.72rem] font-mono">{item.id}</span>
+          <span class="col-span-2 truncate font-serif text-base" dir="rtl" lang="ar">{item.arabic}</span>
+          <span class:list={["col-span-2 justify-self-start text-[0.62rem] font-bold", item.status === "verified" ? "ok" : "text-muted"]}>
+            {stampText(item)}
+          </span>
+        </button>
+      ))}
+    </aside>
+
+    <article class="min-w-0">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 class="font-display text-5xl md:text-[4.6rem] leading-[1.1] m-0 font-normal">
+          <span class="font-serif text-lg text-muted">المادة</span>{" "}
+          <span id="detail-number" class="text-accent tabular-nums" dir="ltr">01</span>
+        </h2>
+        <span id="detail-stamp" class="clause-state ok text-[0.62rem] font-bold">مُتحقَّق منه</span>
+      </div>
+      <p class="text-muted text-xs font-mono mt-2 mb-0" id="detail-id">{initial.id} · {initial.kind}</p>
+      <p class="font-serif text-[1.45rem] md:text-[1.9rem] leading-[1.95] mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
+
+      <div class="sound">
+        <audio id="detail-audio" controls preload="metadata" src={initial.audio.student} class="w-full"></audio>
+        <div class="wave mt-3.5 mb-6" id="detail-wave" role="slider" tabindex="0" aria-label="الموجة الصوتية: انقر أو استخدم الأسهم للتنقل في الصوت." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      </div>
+
+      <dl class="evidence grid grid-cols-2 md:grid-cols-3 gap-0 mb-6 border-t border-line tabular-nums">
+        <div><dt>معدل الخطأ</dt><dd id="ev-wer">{fmt(initial.evidence.wer)}</dd></div>
+        <div><dt>معدل خطأ المعلّم</dt><dd id="ev-teacher">{fmt(initial.evidence.teacherWer)}</dd></div>
+        <div><dt>حروف مشكوك فيها</dt><dd id="ev-vowels">{initial.evidence.doubtfulVowels}</dd></div>
+        <div><dt>الأرقام</dt><dd id="ev-digits">{digitsText(initial)}</dd></div>
+        <div><dt>مدة الصوت</dt><dd id="ev-audio">{fmt(initial.evidence.audioSeconds, 1)} ث</dd></div>
+        <div><dt>زمن التخليق</dt><dd id="ev-synth">{fmt(initial.evidence.synthesisSeconds)} ث</dd></div>
+      </dl>
+
+      <div class="border border-line rounded-xl px-4 py-3.5 mb-6" id="detail-pairs" hidden>
+        <p class="text-[0.66rem] text-muted m-0 mb-2.5">زوج أدنى — حركة واحدة تغيّر المعنى</p>
+        <div id="pair-links"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 items-center">
+        <a id="studio-link" class="btn-primary" href={`/?text=${encodeURIComponent(initial.arabic)}`}>افتح في الاستوديو</a>
+        <button id="copy-link" type="button" class="btn-ghost">انسخ رابط الحالة</button>
+        <span id="copy-status" class="text-xs text-muted" aria-live="polite"></span>
+      </div>
+    </article>
+  </div>
+
+  <output id="empty" class="block max-w-[68rem] mx-auto px-5 sm:px-12 pb-8 text-sm text-muted" hidden>
+    <span id="empty-text">لا توجد حالة تطابق عوامل التصفية.</span>
+    <button id="clear-filters" type="button" class="underline text-ink bg-transparent border-0 p-0">مسح عوامل التصفية</button>
+  </output>
+
+  <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line text-[0.68rem] text-muted">
+    <span>المصدر · {source}</span>
+    <span>نقطة التحقق · {checkpoint}</span>
+    <span>الحالات غير الموثَّقة لا تُعرض</span>
+  </footer>
+
+  <script type="application/json" id="case-data" set:html={caseData}></script>
+  <script src="../scripts/catalog.ts"></script>
+</SiteLayout>

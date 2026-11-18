@@ -50,6 +50,16 @@ function visible(item: Case): boolean {
   return true;
 }
 
+/** صيغ العدد العربية عبر قواعد الجمع في Intl: صفر/واحد/اثنان/قليل/كثير. */
+function casesLabel(n: number): string {
+  if (n === 0) return "لا حالات";
+  const category = new Intl.PluralRules("ar").select(n);
+  if (category === "one") return "حالة واحدة";
+  if (category === "two") return "حالتان";
+  if (category === "few") return `${n} حالات`;
+  return `${n} حالة`;
+}
+
 function applyFilters() {
   let shown = 0;
   for (const button of clauses) {
@@ -58,12 +68,12 @@ function applyFilters() {
     button.hidden = !show;
     if (show) shown += 1;
   }
-  if (count) count.textContent = `${shown} ${shown === 1 ? "case" : "cases"}`;
+  if (count) count.textContent = casesLabel(shown);
   if (empty) {
     empty.hidden = shown !== 0;
     if (emptyText) {
       const q = (search?.value ?? "").trim();
-      emptyText.textContent = q ? `No case matches ‘${q}’.` : "No case matches the filters.";
+      emptyText.textContent = q ? `لا توجد حالة تطابق ‘${q}’.` : "لا توجد حالة تطابق عوامل التصفية.";
     }
   }
   writeUrl();
@@ -103,7 +113,7 @@ function renderPairs(item: Case) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = rival.word ?? rival.id;
-    button.setAttribute("aria-label", `Hear ${rival.word ?? rival.id}`);
+    button.setAttribute("aria-label", `اسمع ${rival.word ?? rival.id}`);
     button.addEventListener("click", () => {
       select(rival.id);
       void audio?.play().catch(() => undefined);
@@ -139,9 +149,9 @@ function select(id: string) {
   }
   const source = model?.value === "teacher" && item.audio.teacher ? item.audio.teacher : item.audio.student;
   if (audio) audio.src = source;
-  if (note) note.textContent = model?.value === "teacher" && !item.audio.teacher ? "No teacher recording for this case — playing the student audio." : "";
+  if (note) note.textContent = model?.value === "teacher" && !item.audio.teacher ? "لا يوجد تسجيل للمعلّم لهذه الحالة — يُشغَّل صوت الطالب." : "";
   const studio = el<HTMLAnchorElement>("studio-link");
-  if (studio) studio.href = `/studio/?text=${encodeURIComponent(item.arabic)}`;
+  if (studio) studio.href = `/?text=${encodeURIComponent(item.arabic)}`;
   drawWave(item);
   renderPairs(item);
   writeUrl();
@@ -158,7 +168,7 @@ for (const input of [search, kind, status, model]) {
 }
 attachSeek(wave, audio);
 el("copy-link")?.addEventListener("click", () => {
-  void navigator.clipboard.writeText(window.location.href).then(() => text("copy-status", "Link copied."));
+  void navigator.clipboard.writeText(window.location.href).then(() => text("copy-status", "رابط الحالة مُنسوخ."));
 });
 el("clear-filters")?.addEventListener("click", () => {
   if (search) search.value = "";

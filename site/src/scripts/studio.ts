@@ -17,16 +17,39 @@ const presets = el<HTMLDivElement>("presets");
 
 let ready = false;
 let busy = false;
+let loadFailed = false;
 let request = 0;
 let rate = 24000;
 let url: string | null = null;
 let live: LivePlayer | null = null;
 let phonemes: string[] = [];
 let bareSpoken = false;
-const worker = new Worker("/runtime/worker.js");
+let pendingSpeak: { text: string; voice: number; speed: number } | null = null;
+let worker: Worker | null = null;
 
 const prefilled = new URLSearchParams(window.location.search).get("text");
 if (prefilled && text) text.value = prefilled;
+
+/** رسائل العامل تصل إنجليزية؛ تُعرَض عربيةً عند المستخدم. */
+const STATUS_AR: Record<string, string> = {
+  "Ready.": "جاهز.",
+  "Done.": "تم.",
+  "Working…": "جارٍ العمل…",
+  "Starting the model": "جارٍ تشغيل النموذج",
+  "Loading the model": "جارٍ تحميل النموذج",
+  "Loading the phonemizer": "جارٍ تحميل المُحوِّل الصوتي",
+  "Speaking…": "يقرأ الآن…",
+  "Could not start the model. Reload the page to try again.": "تعذّر تشغيل النموذج. أعد تحميل الصفحة وحاول مجدداً.",
+  "Synthesis failed. Reload the page and speak again.": "فشل التخليق. أعد تحميل الصفحة ثم اضغط نُطِقْ.",
+  "The text front end does not match this model — the site build is out of date.": "مُحوِّل النص لا يطابق هذا النموذج — نسخة الموقع قديمة.",
+  "tiny-voca-ar only reads Arabic for now.": "يقرأ هذا النموذج العربية فقط حالياً.",
+};
+
+function translateStatus(message: string): string {
+  const sentence = message.match(/^Speaking sentence (\d+) of (\d+)$/);
+  if (sentence) return `يقرأ الجملة ${sentence[1]} من ${sentence[2]}`;
+  return STATUS_AR[message] ?? message;
+}
 
 function setStatus(message: string, progress: number | null = null, tone: "error" | null = null) {
   if (status) {
@@ -36,15 +59,15 @@ function setStatus(message: string, progress: number | null = null, tone: "error
   if (bar) {
     bar.hidden = progress === null;
     const fill = bar.firstElementChild as HTMLElement | null;
-    if (fill && progress !== null) fill.style.width = `${Math.round(progress * 100)}%`;
+    if (fill && progress !== null) fill.style.transform = `scaleX(${Math.round(progress * 100) / 100})`;
   }
 }
 
 function update() {
   if (!speak || !text) return;
   const playing = live !== null && live.playing;
-  speak.textContent = playing ? "Stop" : "Speak";
-  speak.disabled = !playing && (!ready || busy || text.value.trim().length === 0);
+  speak.textContent = playing ? "إيقاف" : "نُطِقْ";
+  speak.disabled = !playing && (busy || loadFailed || text.value.trim().length === 0);
 }
 
 function wav(samples: Float32Array, sampleRate: number): Blob {
@@ -86,43 +109,62 @@ function value(id: string, content: string) {
   if (node) node.textContent = content;
 }
 
-worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
-  if (data.type === "status") {
-    setStatus(data.text, data.progress ?? null);
-  } else if (data.type === "ready") {
-    ready = true;
-    rate = data.sampleRate;
-    setStatus("Ready.");
-    update();
-  } else if (data.type === "sentence" && data.id === request) {
-    phonemes.push(data.phonemes);
-    if (live) live.add(data.audio, data.sampleRate);
-    setStatus(`Speaking sentence ${data.index + 1} of ${data.total}`, (data.index + 1) / data.total);
-  } else if (data.type === "done" && data.id === request) {
+function ensureWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker("/runtime/worker.js");
+  worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
+    if (data.type === "status") {
+      setStatus(translateStatus(data.text), data.progress ?? null);
+    } else if (data.type === "ready") {
+      ready = true;
+      rate = data.sampleRate;
+      setStatus(translateStatus("Ready."));
+      update();
+      if (pendingSpeak) {
+        const req = pendingSpeak;
+        pendingSpeak = null;
+        worker?.postMessage({ type: "speak", id: request, ...req });
+      }
+    } else if (data.type === "sentence" && data.id === request) {
+      phonemes.push(data.phonemes);
+      if (live) live.add(data.audio, data.sampleRate);
+      setStatus(translateStatus(`Speaking sentence ${data.index + 1} of ${data.total}`), (data.index + 1) / data.total);
+    } else if (data.type === "done" && data.id === request) {
+      busy = false;
+      update();
+      const seconds = data.audio.length / data.sampleRate;
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(wav(data.audio, data.sampleRate));
+      if (audio) audio.src = url;
+      if ((!live || !live.end()) && audio) void audio.play().catch(() => undefined);
+      value("m-audio", `${seconds.toFixed(1)} ث`);
+      value("m-time", `${(data.totalTime / 1000).toFixed(2)} ث`);
+      value("m-speed", `${(seconds / (data.totalTime / 1000)).toFixed(1)}×`);
+      value("m-phonemes", `${Math.round(data.phonemeTime)} ms`);
+      if (phonemesNode) phonemesNode.textContent = phonemes.join("\n");
+      if (result) result.hidden = false;
+      drawWave(data.audio);
+      setStatus(bareSpoken ? "تم. النص العارى قد يُقرأ خطأً — النموذج يقرأ التشكيل كما كُتب." : translateStatus("Done."));
+    } else if (data.type === "error") {
+      busy = false;
+      live?.stop();
+      if (!ready) {
+        loadFailed = true;
+        setStatus(data.plain ? translateStatus(data.message) : translateStatus("Could not start the model. Reload the page to try again."), null, "error");
+      } else {
+        setStatus(data.plain ? translateStatus(data.message) : translateStatus("Synthesis failed. Reload the page and speak again."), null, "error");
+      }
+      update();
+    }
+  };
+  worker.onerror = () => {
+    if (!ready) loadFailed = true;
     busy = false;
+    setStatus(translateStatus("Could not start the model. Reload the page to try again."), null, "error");
     update();
-    const seconds = data.audio.length / data.sampleRate;
-    if (url) URL.revokeObjectURL(url);
-    url = URL.createObjectURL(wav(data.audio, data.sampleRate));
-    if (audio) audio.src = url;
-    if ((!live || !live.end()) && audio) void audio.play().catch(() => undefined);
-    value("m-audio", `${seconds.toFixed(1)} s`);
-    value("m-time", `${(data.totalTime / 1000).toFixed(2)} s`);
-    value("m-speed", `${(seconds / (data.totalTime / 1000)).toFixed(1)}× real time`);
-    value("m-phonemes", `${Math.round(data.phonemeTime)} ms`);
-    if (phonemesNode) phonemesNode.textContent = phonemes.join("\n");
-    if (result) result.hidden = false;
-    drawWave(data.audio);
-    setStatus(bareSpoken ? "Done. Bare text may be misread — the model reads diacritics as written." : "Done.");
-  } else if (data.type === "error") {
-    busy = false;
-    live?.stop();
-    setStatus(data.plain ? data.message : "Synthesis failed. Reload the page and speak again.", null, "error");
-    update();
-  }
-};
-
-worker.onerror = () => setStatus("Could not start the model. Reload the page to try again.", null, "error");
+  };
+  return worker;
+}
 
 function listen() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
@@ -144,7 +186,7 @@ speak?.addEventListener("click", () => {
   const bare = arabicLetters && !harakat;
   const strict = document.querySelector<HTMLInputElement>('input[name="tashkeel"]:checked')?.value !== "allow";
   if (bare && strict) {
-    setStatus("No tashkeel found. The model reads diacritics as written and misreads bare text — paste fully vocalised Arabic, load a case from the register, or set Tashkeel to Allow bare.", null, "error");
+    setStatus("لا تشكيل في النص. النموذج يقرأ التشكيل كما كُتب ويُخطئ في النص العارى — الصق نصًّا مُشكَّلًا، أو افتح حالة من السجل، أو اجعل التشكيل «اختياريًّا».", null, "error");
     update();
     return;
   }
@@ -154,9 +196,16 @@ speak?.addEventListener("click", () => {
   request += 1;
   listen();
   update();
-  setStatus(bare ? "Speaking bare text — it may be misread…" : "Speaking…", 0);
   const checked = document.querySelector<HTMLInputElement>('input[name="voice"]:checked');
-  worker.postMessage({ type: "speak", id: request, text: text.value, voice: Number(checked?.value ?? 1), speed: Number(speed?.value ?? 1) });
+  const req = { text: text.value, voice: Number(checked?.value ?? 1), speed: Number(speed?.value ?? 1) };
+  if (!ready) {
+    pendingSpeak = req;
+    setStatus("جارٍ تحميل النموذج — يحدث مرة واحدة فقط…", 0);
+    ensureWorker().postMessage({ type: "load" });
+  } else {
+    setStatus(bare ? "يقرأ النص العارى وقد يُخطئ…" : "يقرأ الآن…", 0);
+    worker.postMessage({ type: "speak", id: request, ...req });
+  }
 });
 
 text?.addEventListener("input", update);
@@ -164,7 +213,7 @@ text?.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !speak?.disabled) speak?.click();
 });
 
-/* The slider fill reads --control-value; min/max live as CSS defaults. */
+/* شريط التقدّم يملأ عبر transform لا width: خاصية على وحدة المعالجة الرسومية. */
 function syncSlider() {
   if (!speed) return;
   speed.style.setProperty("--control-value", speed.value);
@@ -183,5 +232,4 @@ presets?.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
   });
 });
 attachSeek(wave, audio);
-
-worker.postMessage({ type: "load" });
+update();
