@@ -81,6 +81,33 @@ def read_jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
+PICK = ("greeting", "apology", "wh question", "date", "thanks", "long")     # the sentences of the speed A/Bs
+
+
+def speed_sections(out):
+    """Section 4, when the speed experiments have run: the student at faster settings, the teacher at other paces."""
+    sentences = [(label, text) for label, text in NEW if label in PICK]
+    sections = []
+    settings = (("default", "speed 1.0"), ("faster", "--speed 1.3"), ("faster-livelier", "--speed 1.3 --pitch-range 1.2"))
+    if (out / "student-settings").is_dir():
+        rows = [[cell(html.escape(text), "ar")] + [cell(audio(f"student-settings/{tag}-{number}.wav")) for tag, _ in settings]
+                for number, (_, text) in enumerate(sentences, 1)]
+        sections.append(table("4a. Student v0.1.0 at faster settings (no retraining)", "Made with "
+                              "<code>tiny-voca-speak</code> options. 1.0 is about 10.5 phones/s; 1.3 is about 13.6, the human "
+                              "ClArTTS pace.", ["Text"] + [name for _, name in settings], rows))
+    pace = out / "teacher-pace" / "pace.json"
+    if pace.exists():
+        report = json.loads(pace.read_text(encoding="utf-8"))
+        names = sorted(report)
+        rows = [[cell(html.escape(text), "ar")] + [cell(audio(f"teacher-pace/{name}-{number}.flac")) for name in names]
+                for number, (_, text) in enumerate(sentences, 1)]
+        heads = [f"{name}: {report[name]['median_phones_per_second']} phones/s, WER {report[name]['mean_wer']}" for name in names]
+        sections.append(table("4b. Teacher (SILMA) at other paces", "A is how the corpus was made. B: speed 1.5. C: short "
+                              "reference with its own transcript. D: speed 1.25. E: length fixed from the phonemes. Details: "
+                              "<code>docs/retro-2026-11-18-release-v0.1.0.md</code>, section 3.1.", ["Text"] + heads, rows))
+    return sections
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--checkpoint", type=Path, default=ROOT / "work/release/verify/download/tiny-voca-ar.pt",
@@ -92,8 +119,8 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     out = args.output or ROOT / f"work/listen-{args.tag}"
-    if out.exists():
-        shutil.rmtree(out)
+    for folder in ("new", "eval", "harakat"):          # only this script's folders: teacher-pace/ and
+        shutil.rmtree(out / folder, ignore_errors=True)    # student-settings/ come from other scripts and stay
     for folder in ("new", "eval/student", "eval/teacher", "harakat"):
         (out / folder).mkdir(parents=True)
 
@@ -152,6 +179,7 @@ def main():
     sections.append(table("3. Harakat minimal pairs (H3)", "Rows with the same number (h00-0, h00-1, ...) differ only in "
                           "their vowels. Each should sound different, and as written.",
                           ["id", "Word", "Sentence", "Student", "Judge"], rows))
+    sections += speed_sections(out)
 
     (out / "index.html").write_text(PAGE.format(tag=args.tag, checkpoint=html.escape(str(args.checkpoint.relative_to(ROOT)
                                     if args.checkpoint.is_relative_to(ROOT) else args.checkpoint)), step=step,

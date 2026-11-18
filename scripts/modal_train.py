@@ -1,9 +1,9 @@
 """Train the model on a Modal GPU (E5), from scratch, on the release corpus.
 
     M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
-    modal run scripts/modal_train.py --name speedtest --max-seconds 300 --cap 0.3 --budget-id E5-speed
-    modal run scripts/modal_train.py --name v1 --steps 60000 --max-seconds 26000 --cap 9.5
-    modal run scripts/modal_train.py --name v1 --resume --max-seconds 7200 --cap 2.5 --budget-id E5b
+    modal run --detach scripts/modal_train.py --name speedtest --max-seconds 300 --cap 0.3 --budget-id E5-speed
+    modal run --detach scripts/modal_train.py --name v1 --steps 60000 --max-seconds 26000 --cap 9.5
+    modal run --detach scripts/modal_train.py --name v1 --resume --max-seconds 7200 --cap 2.5 --budget-id E5b
     modal run scripts/modal_train.py --name v1 --fetch work/release/runs/v1        # copy the results down
 
 Data: the features and alignments that ``scripts/modal_corpus.py`` wrote to
@@ -12,7 +12,8 @@ whose acoustic root is ``/corpus``); nothing is uploaded from the laptop.
 Checkpoints go to Volume ``tiny-voca-runs`` under ``<name>/``: ``last.pt``
 every 1,000 steps, ``inference.pt`` beside it, a numbered copy every 10,000.
 ``--resume`` continues from ``<name>/last.pt``. ``--max-seconds`` stops
-cleanly at a step boundary inside the reservation.
+cleanly at a step boundary inside the reservation. Always ``--detach``: without
+it, a network drop on the laptop stops the remote app (it did on 2026-11-18).
 
 Budget first: the entrypoint reserves ``--budget-id`` (default E5) with
 ``--cap`` in experiments/ledger.jsonl and refuses to launch past 25 USD.
@@ -96,7 +97,10 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
         max_seconds = limit
     import time
     deadline = time.time() + max_seconds + 300            # the trainer stops deadline-margin (300 s) before this
+    launched = time.time()
     result = train.remote(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume,
                           deadline=deadline)
+    result["wall_seconds"] = round(time.time() - launched)   # covers every container; "seconds" is only the last one
     print(json.dumps(result), flush=True)
-    print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G --seconds {result['seconds']}")
+    print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G "
+          f"--seconds {round(result['wall_seconds'] * 13 / 11)}   # wall time, scaled 13/11 for 2 CPUs + 12 GiB")

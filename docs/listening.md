@@ -1,13 +1,14 @@
 # Listening to tiny-voca-ar v0.1.0 on the laptop
 
 This is the listening gate H4 in [experiments.md](experiments.md): a native speaker hears no wrong haraka in 100
-sentences across the domains. The pack below has 153 clips, every one in voice `M2`:
+sentences across the domains. The pack below has 153 clips for H4, every one in voice `M2`, plus the speed A/Bs:
 
 | Section | Clips | What it is |
 |---|---|---|
 | 1. New sentences | 18 | Support phrases, questions, order ids, codes, phone, dates, clock, amount, IBAN, shadda, ظ/ذ, passive voice, one long sentence. None is in the training corpus or the eval set. |
 | 2. Eval set | 43 pairs | The sentences behind the model card's numbers. Each has the student (this model) next to the teacher (SILMA, same voice), with what Whisper heard. |
 | 3. Harakat pairs | 92 | Words that differ only in their vowels (كَتَبَ, كُتِبَ, كُتُبٌ ...). The judge failed one: عِقْدٌ. |
+| 4. Speed A/Bs | 18 + 30 | The student at `--speed 1.3` (human pace) and with a wider pitch range, and the teacher at five paces. Why the voice is slow: [the retro](retro-2026-11-18-release-v0.1.0.md), section 3.1. |
 
 ## Step 1. Open the pack
 
@@ -63,6 +64,10 @@ PYTHONPATH=src python3 -m tiny_voca.infer \
     --text "سَيَصِلُكَ الطَّلَبُ غَدًا قَبْلَ السَّاعَةِ 5:00 مَسَاءً." --output work/mine.wav
 ffplay -nodisp -autoexit work/mine.wav
 ```
+
+The model speaks slower than a person, because it learned the teacher's pace. `--speed 1.3` brings it to the
+human pace (13.6 phones/s) with no loss in Whisper's word error rate on the test sentences; add
+`--pitch-range 1.15` for a livelier pitch. Compare them in section 4a of the pack.
 
 The command prints the phonemes it read, one line per sentence, so a wrong vowel can be traced to the text or
 the front end. Useful options: `--speed 0.9` (slower), `--text-file my.txt` (a whole text, read sentence by

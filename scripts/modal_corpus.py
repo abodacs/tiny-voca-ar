@@ -1,10 +1,10 @@
 """The release corpus (E3) and its features and alignments (E4), all on Modal.
 
     M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
-    modal run scripts/modal_corpus.py --stage smoke --cap 0.6                 # 40 sentences, measure the rate
-    modal run scripts/modal_corpus.py --stage generate --shards 8 --cap 12 --max-seconds 9000
-    modal run scripts/modal_corpus.py --stage prepare --shards 8 --cap 0.5
-    modal run scripts/modal_corpus.py --stage annotate --shards 8 --cap 1.0
+    modal run --detach scripts/modal_corpus.py --stage smoke --cap 0.6                 # 40 sentences, measure the rate
+    modal run --detach scripts/modal_corpus.py --stage generate --shards 8 --cap 12 --max-seconds 9000
+    modal run --detach scripts/modal_corpus.py --stage prepare --shards 8 --cap 0.5
+    modal run --detach scripts/modal_corpus.py --stage annotate --shards 8 --cap 1.0
 
 Text: ``data/text/corpus_v1.jsonl`` (``scripts/build_corpus.py``). Voice: the
 studio reference of the Arabic Speech Corpus talent (CC BY 4.0, recorded with
