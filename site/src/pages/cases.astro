@@ -15,15 +15,15 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
   >
     <label class="grid gap-1.5 text-xs font-medium text-muted">
       بحث
-      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
+      <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
     </label>
     <label class="grid gap-1.5 text-xs font-medium text-muted">
       النوع
-      <select id="kind" class={fieldClass}>{KINDS.map((kind) => <option value={kind.id}>{kind.label}</option>)}</select>
+      <select id="kind" name="kind" class={fieldClass}>{KINDS.map((kind) => <option value={kind.id}>{kind.label}</option>)}</select>
     </label>
     <label class="grid gap-1.5 text-xs font-medium text-muted">
       الحالة
-      <select id="status" class={fieldClass}>
+      <select id="status" name="status" class={fieldClass}>
         <option value="all">الكل</option>
         <option value="verified">مُتحقَّق منه</option>
         <option value="review">بحاجة إلى مراجعة</option>
@@ -31,7 +31,7 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
     </label>
     <label class="grid gap-1.5 text-xs font-medium text-muted">
       التسجيل
-      <select id="model" class={fieldClass}>
+      <select id="model" name="model" class={fieldClass}>
         <option value="student">الطالب</option>
         <option value="teacher">المعلّم</option>
       </select>

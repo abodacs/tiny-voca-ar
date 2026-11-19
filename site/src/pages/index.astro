@@ -12,6 +12,8 @@ import { PRESETS } from "../data";
         lang="ar"
         spellcheck="false"
         aria-label="النص العربي المُشكَّل المراد نطقه"
+        name="text"
+        autocomplete="off"
         placeholder="اكْتَبْ جُمْلَةً مُشَكَّلَةً هُنَا…"
         class="w-full min-h-40 resize-y bg-transparent border-0 p-1.5 font-serif text-[1.45rem] leading-[1.95] text-ink placeholder:text-muted"
       >{PRESETS[0].text}</textarea>
@@ -33,7 +35,7 @@ import { PRESETS } from "../data";
         <label class="grid gap-1.5 text-xs font-medium text-muted">
           السرعة
           <span class="flex items-center gap-2.5 text-sm text-muted">
-            <input id="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" class="slider" /><output id="speed-value" class="font-mono tabular-nums text-ink min-w-10">1.00</output>
+            <input id="speed" name="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" class="slider" /><output id="speed-value" class="font-mono tabular-nums text-ink min-w-10">1.00</output>
           </span>
         </label>
         <fieldset class="grid gap-1.5 min-w-0">
