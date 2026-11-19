@@ -133,8 +133,8 @@ Corpus v2 (E16), student training (E17), v0.2.0 release gates (retro §6: 11–1
   (124 clips, commit 0ee72b6; draft course rows held back until approved). Cost 0.67 USD; 1.43 USD left.
 - P6 done (2026-11-19): Abdullah picked **VoxCPM2** as the teacher. He keeps two narrators: the pilot narrator
   (design seed 7001, 118.6 Hz, 11.5 phones/s) and design candidate 3 (seed 7003, 106.9 Hz, 17.6 phones/s on the
-  calibration line, so its pace needs checking before use). Both are kept locally in `data/voices/voxcpm2/` (`voices.json` has the design text, seeds and settings; audio is
-  gitignored) and on the Hub in `abdullah/ar-teacher-pilot`, `voices/voxcpm2-design/narrator.wav` (7001) and
+  calibration line, so its pace needs checking before use). Both are committed in `data/voices/voxcpm2/` (`voices.json` has the design text, seeds and settings;
+  the wavs are force-added past the `*.wav` ignore) and on the Hub in `abdullah/ar-teacher-pilot`, `voices/voxcpm2-design/narrator.wav` (7001) and
   `candidate-3.wav` (7003).
   Input form: tashkeel (default from the A/B: bare input gave VoxCPM2 up to 4 doubtful vowels per sentence; Abdullah
   did not say otherwise). Supertonic 3 dropped, so the OpenRAIL-M derivative condition does not apply.

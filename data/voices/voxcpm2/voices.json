@@ -1,0 +1,35 @@
+{
+ "teacher": "openbmb/VoxCPM2",
+ "package": "voxcpm @ OpenBMB/VoxCPM 300e426",
+ "native_rate": 48000,
+ "design": "(An adult Arab man in his thirties, a clear and warm school teacher narrating a lesson in Modern Standard Arabic, moderate pitch, calm and steady natural pace)",
+ "calibration_text": "مَرْحَبًا بِكُمْ فِي دَرْسِ الْيَوْمِ، سَنَتَعَلَّمُ مَعًا شَيْئًا جَدِيدًا وَمُفِيدًا، فَلْنَبْدَأْ بِهُدُوءٍ وَتَرْكِيزٍ.",
+ "settings": {
+  "cfg_value": 2.0,
+  "inference_timesteps": 10,
+  "retry_badcase": true,
+  "retry_badcase_max_times": 3,
+  "retry_badcase_ratio_threshold": 6.0,
+  "normalize": false,
+  "denoise": false
+ },
+ "voices": [
+  {
+   "file": "narrator-seed7001.wav",
+   "design_seed": 7001,
+   "f0_median_hz": 118.6,
+   "phones_per_second": 11.52,
+   "seconds": 9.12,
+   "role": "pilot narrator (cloning reference for every E18 clip)"
+  },
+  {
+   "file": "narrator-seed7003.wav",
+   "design_seed": 7003,
+   "f0_median_hz": 106.9,
+   "phones_per_second": 17.6,
+   "seconds": 6.08,
+   "role": "second narrator, kept by Abdullah"
+  }
+ ],
+ "note": "Synthetic voices designed from a text description by VoxCPM2 (Apache-2.0). No real person was cloned."
+}
