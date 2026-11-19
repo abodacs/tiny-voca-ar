@@ -22,13 +22,13 @@ The model was trained from scratch, with no pre-trained weights, for {{STEP}} st
 {{CORPUS_CLIPS}} clips (about {{CORPUS_HOURS}} hours of synthetic speech) that passed every screening check. The
 model trained on {{TRAIN_CLIPS}} of them; the rest failed phoneme alignment or were held out for validation.
 
-**This version is private and has not been cleared for clients.** A native speaker has not yet listened through
-gate H4 (see Limitations).
+**Not cleared for client use. The voice-rights question in [Reference voice](#reference-voice) is still open.**
+A native speaker has not yet listened through gate H4 (see [Limitations](#limitations)).
 
 | | |
 |---|---|
 | Parameters | {{PARAMETERS}} |
-| Voice | `M2`, one male voice (see Reference voice) |
+| Voice | `M2`, one male voice (see [Reference voice](#reference-voice)) |
 | Output | 24 kHz mono |
 | Input | Fully diacritized Modern Standard Arabic. Digits, phone numbers, dates, order ids and IBANs are spelled out by the front end |
 | Pretrained weights in the model | None |
@@ -58,6 +58,10 @@ SHA256:
 |---|---|
 {{SAMPLE_ROWS}}
 
+The samples are male (`M2`) only; the `F2` slot is untrained. They were generated at release time from the
+released checkpoint, at the default speed of 1.0, so they sound slow. Use `--speed 1.3` for a natural pace
+(see [Limitations](#limitations)).
+
 ## Usage
 
 ```bash
@@ -65,7 +69,7 @@ python -m venv tva && . tva/bin/activate
 pip install "huggingface-hub>=0.34" torch soundfile numpy
 hf download {{REPO}} --revision {{TAG}} --local-dir tiny-voca-ar
 pip install tiny-voca-ar/code/{{WHEEL}}
-tiny-voca-speak --checkpoint tiny-voca-ar/tiny-voca-ar.pt --voice M2 \
+tiny-voca-speak --checkpoint tiny-voca-ar/tiny-voca-ar.pt --voice M2 --speed 1.3 \
     --text "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ." --output hello.wav
 ```
 
@@ -76,20 +80,23 @@ import soundfile as sf
 from tiny_voca.infer import load_model, speak_text
 
 model = load_model("tiny-voca-ar/tiny-voca-ar.pt")
-wave, _ = speak_text(model, "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567 فِي أَيِّ وَقْتٍ.", voice="M2")
+wave, _ = speak_text(model, "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567 فِي أَيِّ وَقْتٍ.", voice="M2", speed=1.3)
 sf.write("phone.wav", wave.numpy(), 24000)
 ```
 
 Always pass `--voice M2`. The checkpoint keeps the upstream two-voice layout, but this version was trained on `M2`
 only, so the `F2` slot is untrained and makes noise.
 
-The model reads the marks as written. Text without tashkeel is refused (`needs_tashkeel`): this version has no
-diacritizer. Diacritize the text and have it reviewed before it reaches the model.
+The default speed of 1.0 follows the teacher's pace and sounds slow. Set `--speed 1.3`; it reads at about 13.6
+phones per second, the human narrator's pace, with word error rate 0 on the check sentences.
+
+The model reads the diacritics as written. Text without tashkeel is refused (`needs_tashkeel`). This version has
+no diacritizer. Diacritize the text and review it before the model reads it.
 
 ## Evaluation
 
 The two models read the same {{CASES}} sentences of the fixed eval set (`tiny_voca.evalset`: short, medium, long,
-numbers, phone numbers, dates, order ids and more). No eval sentence is in the training corpus.
+numbers, phone numbers, dates, order ids, and other kinds). No eval sentence is in the training corpus.
 
 | Check | Student (this model) | Teacher (SILMA, same voice) |
 |---|---|---|
@@ -97,9 +104,9 @@ numbers, phone numbers, dates, order ids and more). No eval sentence is in the t
 | Judge 1: written vowels the phoneme recogniser hears as written | {{S_J1}} | {{T_J1}} |
 | Judge 2: vowels that agree with a diacritizing Arabic ASR | {{S_J2}} | {{T_J2}} |
 | Digits heard back right (phone numbers and order ids) | {{S_DIGITS}} | {{T_DIGITS}} |
-| Harakat minimal pairs (H3 for the student, H2 for the teacher) | {{S_H}} | {{T_H}} |
+| Harakat minimal pairs (set H3 for the student, set H2 for the teacher) | {{S_H}} | {{T_H}} |
 
-The release gates, all checked by `scripts/release.py` before upload:
+`scripts/release.py` checks every release gate before upload:
 
 | Gate | Result | Measured |
 |---|---|---|
@@ -112,48 +119,51 @@ How to read these numbers:
   calibrated.
 - Judge 2 is `NightPrince/stt-arabic-whisper-finetuned-diactires`, a Whisper-small that writes tashkeel. Some of
   its disagreements are spelling conventions, not wrong vowels.
-- Whisper writes no tashkeel, so a low word error rate shows the words are clear. It does not show the marks are right.
-- Neither judge can hear shadda or tell ظ from ذ. Those are left to the listening gate H4.
+- Whisper writes no tashkeel, so a low word error rate shows the words are clear. It does not show the diacritics are right.
+- Neither judge can hear shadda or tell ظ from ذ. Both checks are left to the listening gate H4.
 
 ## Training data
 
 - Text: {{CORPUS_CLASSICAL}} of the accepted clips read sentences from the human-diacritized
   transcripts of [ClArTTS](https://huggingface.co/datasets/MBZUAI/ClArTTS) (CC BY 4.0, Classical Arabic book text).
   Only the text was used, not the ClArTTS recordings. Structured text (phone numbers, dates, order ids, one-time
-  codes, IBANs, clock times, amounts) makes up {{CORPUS_STRUCTURED}} of the clips; it was written for this project
-  from templates. The rest is conversation, questions, support phrases, names, drills, and 65 real sentences of the
-  Arabic Speech Corpus (CC BY 4.0).
+  codes, IBANs, clock times, and amounts) makes up {{CORPUS_STRUCTURED}} of the clips. It was written for this
+  project from templates. The rest is conversation, questions, support phrases, names, drills, and 65 recorded
+  sentences from the Arabic Speech Corpus (CC BY 4.0).
 - Audio: [SILMA TTS](https://huggingface.co/silma-ai/silma-tts) (`silma-ai/silma-tts`, Apache-2.0 weights, MIT code,
   no restriction on its outputs) read every sentence at 48 sampling steps. SILMA's own number normalizer and
   diacritizer were turned off, so the teacher read exactly what the front end reads. SILMA says its pretraining data
-  is "public and proprietary"; that lineage is not disclosed. The licence covers the weights.
-- Screening, per clip: duration, speaking rate and silence; Whisper word error rate 0.15 or less; judge 1 on every
-  vowel; every digit heard back right on phone, order-id, one-time-code and IBAN clips. A clip that failed got one
-  more try with a new seed. Rejected: {{CORPUS_REJECTED}} clips.
-- Teacher bake-off: Fish Audio, Arabic-F5-TTS-v2, Chatterbox Multilingual and Habibi-TTS were rejected on their
+  is "public and proprietary". That lineage is not disclosed. The licence covers the weights.
+- Screening, per clip: duration, speaking rate, and silence. Whisper word error rate of 0.15 or less. Judge 1 on
+  every vowel. Every digit heard back right on phone, order-id, one-time-code, and IBAN clips. A clip that failed
+  got one more try with a new seed. Rejected: {{CORPUS_REJECTED}} clips.
+- Teacher bake-off: Fish Audio, Arabic-F5-TTS-v2, Chatterbox Multilingual, and Habibi-TTS were rejected on their
   licences or output terms. The project's `docs/experiments.md`, row E9, gives the details.
 
 ## Reference voice
 
-The voice is the studio talent of the [Arabic Speech Corpus](http://en.arabicspeechcorpus.com/) (Nawar Halabi,
+The voice is the studio speaker of the [Arabic Speech Corpus](http://en.arabicspeechcorpus.com/) (Nawar Halabi,
 2016, CC BY 4.0). That corpus was recorded with the speaker's consent, for use as a speech corpus. A 14-second
-studio clip from it was the teacher's reference. SILMA cuts references longer than 8 seconds and transcribes the
-cut itself, and that is what happened here. The student imitates the teacher's rendering of that voice.
+studio clip from it was the teacher's reference. SILMA cut it, as it does with any reference longer than 8
+seconds, and transcribed the cut itself. The student imitates the teacher's rendering of that voice.
 
 CC BY 4.0 covers copyright. It does not license publicity or personality rights (section 2(b)(1) of the licence).
-The corpus consent covers recording for a speech corpus. It has not been confirmed that it also covers cloning the
-voice for an avatar. This has to be settled before the model becomes public or serves clients.
+The corpus consent covers recording for a speech corpus. The consent has not been shown to cover cloning the voice
+for an avatar, and the question is still open. Do not use the model for client work before it is settled.
 
 ## Limitations
 
 - Modern Standard Arabic only, and only fully diacritized input. No dialects. No diacritizer.
 - One voice. The `F2` slot is untrained.
-- The corpus leans on Classical book text. Conversational and customer-service prosody is thin.
-- The harakat checks are automatic and imperfect (see Evaluation). The listening gate H4 has not run: a native speaker
-  must listen to 100 sentences across the domains before any client use.
-- The numbers rules cover the forms listed under Input. Other forms (currencies beyond plain amounts, ordinals in
-  running text, mixed scripts) are read plainly or digit by digit.
-- A 4.5M-parameter model is not a studio voice. It is built as the best small offline and in-browser model possible.
+- The samples on this card are male (`M2`) only and play at the default speed of 1.0, so they sound slow.
+- The default speaking rate is slow: the model learned the teacher's pace, about 9 phones per second against 13.5
+  for a human narrator. For now, set `--speed 1.3` at inference.
+- Most of the corpus is Classical book text. Conversational and customer-service prosody is sparse.
+- The harakat checks are automatic and imperfect (see [Evaluation](#evaluation)). The listening gate H4 has not run.
+  A native speaker must listen to 100 sentences across the domains before any client use.
+- The number rules cover the forms listed in Input. The front end reads other forms plainly or digit by digit.
+  These include currencies beyond plain amounts, ordinals in running text, and mixed scripts.
+- A 4.5M-parameter model is not a studio voice. It targets offline and in-browser use.
 
 ## Credits
 
