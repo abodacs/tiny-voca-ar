@@ -1,0 +1,11 @@
+# Content-hashed build assets never change under the same name.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Self-hosted fonts: stable names, rarely replaced.
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# Case recordings: regenerated only on a new export.
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
