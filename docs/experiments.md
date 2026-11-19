@@ -87,6 +87,7 @@ Status: planned, running, passed, failed, dropped.
 | E15 | Sound gates: speaking rate, F0 spread, predicted MOS, speaker similarity, loudness, in `run_evals.py` and `release.py` | Numbers for v1, the teacher and human ASC; a rate gate of 11 to 15 phones/s | 0 | planned | Check the MOS model's licence first. |
 | E16 | Corpus v2 at human pace: 3 to 5 short ASC references with exact transcripts, 50% conversational text | 12 h accepted, rate 11 to 15 phones/s | about 7.00 | planned, needs budget | 2.10 USD left of 25. Default: wait for Abdullah. |
 | E17 | Fine-tune v1 on corpus v2 plus the real ASC recordings (the reference speaker), bf16, stop at the plateau | Gates pass, predicted MOS above v1, H4 | about 3.00 | planned, needs budget | Validation mel was flat from 40k to 80k on v1. |
+| E18 | Teacher pilot (`docs/plan-teacher-pilot.md`): VoxCPM2 vs Supertonic 3 on the same 66 rows (31 draft course sentences, grades 1 to 12, 15 with Latin terms; the v1 utility and speech categories; 7 rows also read without tashkeel), 2 seeds each (`scripts/build_teacher_pilot.py`, `scripts/modal_teacher_pilot.py`) | Both batches scored (WER, digits, Latin terms, vowel judge, pace, F0 spread, LUFS, edge silence, predicted MOS) in `work/teacher-pilot/report.md`; Abdullah picks by ear | 1.50 | passed; Abdullah picked VoxCPM2 | 264 clips, 0.67 USD. Best of 2, rows read with tashkeel. **VoxCPM2:**<br>- WER 0.053 mean (median 0);<br>- 3 of 1,616 vowels doubtful;<br>- digits 113/114;<br>- pace median 12.0 phones/s, 29 of 40 rows within 11 to 15, with number-heavy rows slow (8.6 to 9.7);<br>- F0 spread 1.60 st;<br>- predicted MOS 2.61;<br>- no edge silence;<br>- real-time factor 0.72 on an A10G.<br>**Supertonic 3:**<br>- WER 0.097 (median 0.069);<br>- 26 of 1,616 vowels doubtful;<br>- digits 114/114;<br>- pace 12.3 phones/s, 32 of 40 within range;<br>- F0 spread 2.43 st;<br>- predicted MOS 3.57;<br>- 0.43 s of lead silence and 0.54 s of trail silence on every clip, so trimming is needed;<br>- about 3 s per clip on 4 CPU cores.<br>Latin terms are 13/18 for both. Most misses are Whisper spellings (حيدروجين, إيزاك نيوتن), so this number is a floor. Supertonic misread CO2 as CO3. Without tashkeel, VoxCPM2 kept WER and got up to 4 doubtful vowels per sentence. In short, VoxCPM2 reads more accurately and Supertonic sounds livelier, and Supertonic carries the OpenRAIL-M derivative condition. Report: `work/teacher-pilot/report.md`. Pack: `work/listen-teacher-pilot/`. Public: `abdullah/ar-teacher-pilot` (draft course rows held back).<br>**Pick (Abdullah, by ear):** VoxCPM2, read with tashkeel. Narrators kept: design seeds 7001 (pilot narrator) and 7003, local in `data/voices/voxcpm2/` and on the Hub under `voices/voxcpm2-design/` (`narrator.wav`, `candidate-3.wav`). |
 
 ## Harakat gates
 
@@ -119,6 +120,66 @@ a different product), the 10-emotion matrix (the architecture has no emotion con
 label or generate it), the 8 kHz telephony track, and "dirty input" audio (raw text stays behind the D3 rule:
 diacritized and reviewed, or it never reaches the voice). The plan's claims of a 12-week, 80–150-hour golden-seed
 pipeline are a different project than this one.
+
+## Teacher pilot findings (E18, P0, 2026-11-19)
+
+What each teacher's inference code does, read before any clip was made (retro section 4.7: the v1 pace bug lived in
+the teacher's code).
+
+**VoxCPM2** (`OpenBMB/VoxCPM` at commit 300e426, `src/voxcpm/core.py` and `src/voxcpm/model/voxcpm2.py`; weights
+`openbmb/VoxCPM2`, Apache-2.0):
+
+- **Length.** Nothing in the code sets the length from the text. The model generates audio patches until it predicts
+  a stop. The cap is `text tokens x 6 + 10` patches. With `retry_badcase`, a clip that reaches the cap is made again
+  with seed + 1, up to 3 times. The SILMA character-count bug cannot happen here. Tashkeel adds text tokens, which
+  only raises the cap.
+- **Voice design.** A description in parentheses at the start of the text designs a voice. It designs a **new**
+  voice on every call, so one description gives a different narrator per sentence. For the pilot, the narrator is
+  designed once:
+  - four candidates of one calibration sentence;
+  - the one nearest 120 Hz and 13 phones/s is kept (seed 7001: 116.6 Hz, 12.1 phones/s);
+  - that synthetic clip is the cloning reference (`reference_wav_path`) for every sentence.
+
+  No real person's voice is involved.
+- **Other settings.**
+  - It has no speed setting. `normalize=False` is set, so its own text normalizer stays off and our front end
+    spells the numbers.
+  - Output is 48 kHz and bf16 on an A10G.
+  - The real-time factor on an A10G is about 0.8, about 5 s per clip.
+- **Package.** PyPI `voxcpm==2.0.3` is older than GitHub and has no `seed` argument. The run installs from the
+  commit above.
+
+**Supertonic 3** (`supertone-inc/supertonic` at commit 1e9799e, `py/helper.py`; weights
+`supertone-oss-archive/supertonic-3` at revision aafc6e3, since `Supertone/supertonic-3` moved there):
+
+- **Text front end.** NFKD, a few symbol rewrites, a full stop added at the end, `<ar>...</ar>` tags, then one id
+  per Unicode code point. `unicode_indexer.json` has its own id for every tashkeel mark (U+064B to U+0652 and
+  U+0670), so diacritized input reaches the model.
+- **Length.** A duration predictor sets one length per sentence from the text and the style. `speed` divides it.
+  Text over 300 characters is cut at sentence ends.
+- **Seed and voice.** The noise comes from `np.random`, so a seed is `np.random.seed`. There are 10 fixed styles.
+  - M4 was taken as the male style nearest the narrator's pitch (117.9 Hz).
+  - At its default speed of 1.05, the eight-row probe ran at 13 to 15 phones/s. A global speed of 0.96 puts the
+    median on 13.
+- **Steps and speed.** 16 denoising steps (the example's default is 8). CPU only, about 3 s per clip on 4 cores.
+- **Licence (read in full, OpenRAIL-M).** Section 6: "Licensor claims no rights in the Output You generate". Our
+  reading of that:
+  - Publishing the clips is allowed if they are labelled machine-generated (Attachment A (e)).
+  - **But** the definition of "Derivatives of the Model" explicitly includes "distillation methods ... based on the
+    generation of synthetic data by the Model for training the other model".
+  - A student trained on Supertonic audio would therefore be a Derivative. Its licence would have to carry the
+    Attachment A use restrictions and ship the OpenRAIL-M text (section 4 a and b). It could not be plain
+    Apache-2.0.
+
+  VoxCPM2 (Apache-2.0) has no such condition. **This weighs on the pick.**
+
+**Our front end.** `phonemize` drops Latin words without an error: "CPU" and "Hydrogen" are listed in
+`Phonemized.unknown`. `normalize_text` also spells the 2 of "CO2" and "H2O" as a number. The pilot keeps Latin terms
+as written in the teacher's input and records them in `phonemes_unknown`. Before corpus v2, the student needs an
+Arabic-spelled lexicon for course terms.
+
+**MOS model.** UTMOS22 strong (`tarepan/SpeechMOS` v1.0.0, MIT; UTMOS22 by sarulab, MIT). It was trained on English
+listening tests, so on Arabic it ranks clips and does not give a calibrated score (H4).
 
 ## Publishing to Hugging Face
 
