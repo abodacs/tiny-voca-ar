@@ -211,7 +211,6 @@ def finalize():
 
     cpu_base = load_model("/root/" + BASE, "cpu")
     onnx = {"base": _onnx_report(cpu_base, "base", [c["text"] for c in todo if c["id"] in SAMPLE_IDS], "/root/wsp/onnx")}
-    del cpu_base
 
     checks, chosen, chosen_summary = [], None, None
     for tau in sorted(TAUS, reverse=True):                      # increasing compression; stop at the first failure
