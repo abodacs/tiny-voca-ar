@@ -149,7 +149,7 @@ def factorize(model, covariances, method, tau, ranks=None):
         scores = sigma ** 2
         covariance = covariances.get(name)
         if method == "tps":
-            joint = covariance.cov + 2 * covariance.cov_delta
+            joint = (covariance.cov + 2 * covariance.cov_delta).to(weight.device)
             scores = (sigma ** 2 * (right @ joint @ right.T).diagonal()).clamp_min(0)
             spec["frames"], spec["utterances"] = covariance.frames, covariance.utterances
         total = float(scores.sum())
