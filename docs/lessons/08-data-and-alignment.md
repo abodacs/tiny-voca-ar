@@ -19,6 +19,23 @@ So the order of work for a better voice is: data first, then the recipe, then th
 
 ## Stage 1: the teacher
 
+Frame 1 of 3: from sources to clips. The yellow pills name the teacher. A pill is provenance: the tool or licence
+behind a stage.
+
+```mermaid
+flowchart LR
+    SRC(["Text sources<br/>6,149 ClArTTS + 1,327 templates<br/>+ written sentences"]) --> T["Teacher renders<br/>each sentence"]
+    T --> C["Clips<br/>7,729 judged"]
+    P1["SILMA (v1)<br/>clones voice M2"] -. "decision: length from<br/>character count" .-> T
+    P2["VoxCPM2 (pilot)<br/>designed 7001 + 7003"] -.-> T
+    classDef io fill:#e7f4ec,stroke:#177a45,stroke-width:1.5px,color:#1c3a28;
+    classDef box fill:#fffdf8,stroke:#5a4a33,color:#241c12;
+    classDef pill fill:#ffe9b0,stroke:#9a7d1c,color:#3d2f08;
+    class SRC io
+    class T,C box
+    class P1,P2 pill
+```
+
 ### What the teacher decides
 
 For each sentence, the teacher decides many things that you do not see:
@@ -66,6 +83,25 @@ The teacher's licence must allow you to train on its output. Read the licence fi
 3. **Digit hear-back**: on phone numbers and order ids, every written digit must come back from Whisper.
 
 A failed clip gets a second attempt with a new seed. Two fails = rejected.
+
+Frame 2 adds the three judges and what they kept in v1:
+
+```mermaid
+flowchart LR
+    C["Clips<br/>7,729 judged"] --> S{"Screening<br/>3 judges"}
+    S -->|"pass 6,179 (79.9%)"| M["manifest.jsonl<br/>mean WER 0.027"]
+    S -->|"fail twice 1,550 (20.1%)"| R["review.jsonl"]
+    J1["Whisper large-v3-turbo<br/>WER ≤ 0.15"] -.-> S
+    J2["Vowel judge<br/>margin ≥ -1"] -.-> S
+    J3["Digit hear-back<br/>100% required"] -.-> S
+    NB["Most Whisper rejects were<br/>misreadings, not teacher errors.<br/>The gate shapes the corpus."] -.-> S
+    classDef box fill:#fffdf8,stroke:#5a4a33,color:#241c12;
+    classDef pill fill:#ffe9b0,stroke:#9a7d1c,color:#3d2f08;
+    classDef note fill:#fbf7ec,stroke:#8a8a8a,color:#3d3a33;
+    class C,M,R box
+    class J1,J2,J3 pill
+    class NB note
+```
 
 ### v1 screening result (E3)
 
@@ -143,6 +179,23 @@ frames. So boundaries next to a voiceless consonant are the least exact.
 
 `--refine N` can sharpen boundaries with a small classifier trained on these labels (`refine.py`). It moves a
 boundary by at most 4 frames. v1 used the CTC durations (`--stage ctc`).
+
+Frame 3 adds features, alignment and the split. This completes the data flow:
+
+```mermaid
+flowchart LR
+    M["6,179 accepted<br/>clips"] --> F["prepare<br/>features/*.pt"]
+    F --> A["annotate<br/>durations per phone"]
+    A -->|"89 rejected (1.4%)"| X["overlong 84<br/>weak 2<br/>low conf 3"]
+    A -->|"6,090 clean"| S(["5,968 train<br/>+ 122 validation"])
+    WP["wav2vec2<br/>eSpeak-label CTC"] -.-> A
+    classDef io fill:#e7f4ec,stroke:#177a45,stroke-width:1.5px,color:#1c3a28;
+    classDef box fill:#fffdf8,stroke:#5a4a33,color:#241c12;
+    classDef pill fill:#ffe9b0,stroke:#9a7d1c,color:#3d2f08;
+    class S io
+    class M,F,A,X box
+    class WP pill
+```
 
 ## Reading an alignment plot
 

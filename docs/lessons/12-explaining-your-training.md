@@ -98,6 +98,7 @@ Copy this for every training run. Fill every line. Write "not measured" when it 
 | "Can it read text without tashkeel?" | It can, with a warning, but the vowels are then guesses by a diacritizer. Automatic tashkeel makes 1.5% to 7% mark errors in published results. For a client, the text must arrive diacritized or be reviewed (decision D3). |
 | "How do you know the harakat are right?" | Two automatic judges of different design, 92 minimal pairs, and a native listening gate (H4). The judges cannot hear shadda or ظ against ذ. Only H4 covers those. |
 | "Why not train longer?" | The validation number stopped improving at about 40,000 steps. Longer training learned the training clips, not the language (charts 2 and 6). |
+| "Why not a bigger batch? The GPU has room." | The frame budget already fills the A10G: 9,000 padded frames, a median of 12 clips (lesson 4). Quality comes from updates, not batch size. A smaller batch gives more updates and more epochs at the same step count. And memory follows the longest clip in the batch, not the clip count. |
 | "Whose voice is it?" | v1: a clone of the Arabic Speech Corpus talent (CC BY 4.0). Whether that consent covers an avatar is an open legal question. The next voice is a designed, synthetic narrator. |
 | "Can we use the training audio commercially?" | Only from teachers whose licence allows training on their output. Lesson 8 lists them. |
 

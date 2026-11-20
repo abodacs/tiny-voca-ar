@@ -119,7 +119,58 @@ Training was the biggest cost. The teacher was the second biggest. Lesson 11 sho
 
 `work/` is git-ignored scratch space. Anything you need to keep goes in git, on Hugging Face, or in the register.
 
-## Fingerprints: how the pipeline knows what is stale
+The same places, drawn as containers:
+
+```mermaid
+flowchart TB
+    subgraph LT["Laptop"]
+        TX["Corpus text<br/>data/text/ (git)"]
+        WK["Small run files<br/>work/release/runs/"]
+        LG["Ledger + register<br/>experiments/, docs/"]
+    end
+    subgraph MO["Modal volumes"]
+        CV["tiny-voca-corpus<br/>clips, features, annotations"]
+        RU["tiny-voca-runs<br/>checkpoints, metrics"]
+    end
+    subgraph HF["Hugging Face"]
+        RL["Released model + dataset<br/>abdullah/tiny-voca-ar"]
+    end
+    subgraph BR["Browser"]
+        RT["runtime/<br/>text.py, worker.js, model.onnx"]
+    end
+    TX -->|"step 1 on Modal"| CV
+    CV -->|"step 3"| RU
+    RU -->|"--fetch"| WK
+    RU -->|"export"| RL
+    RL -->|"download"| RT
+    classDef box fill:#fffdf8,stroke:#5a4a33,color:#241c12;
+    class TX,WK,LG,CV,RU,RL,RT box
+    style LT fill:none,stroke:#8a8a8a,stroke-dasharray: 4 4
+    style MO fill:none,stroke:#8a8a8a,stroke-dasharray: 4 4
+    style HF fill:none,stroke:#8a8a8a,stroke-dasharray: 4 4
+    style BR fill:none,stroke:#8a8a8a,stroke-dasharray: 4 4
+```
+
+## What corpus v2 changes
+
+Corpus v2 is round 1 of a better dataset: new course text, two designed narrators, and checks that v1 did not run.
+The dashed part is in flight, not finished. Round 1 stops at the dataset. Training is E17.
+
+```mermaid
+flowchart LR
+    OCR["indra force-OCR<br/>MoE + عالم المعرفة PDFs"] --> DI["Diacritise<br/>CATT + flan-t5 + byt5<br/>majority vote"]
+    DI --> GN["Render<br/>narrators 7001 + 7003"]
+    GN --> NC["New checks<br/>pace, similarity, F0 band,<br/>CER, artifacts"]
+    NC --> PB["Publish (private first)<br/>per-take scores in metadata"]
+    classDef later fill:#fffdf8,stroke:#5a4a33,color:#241c12,stroke-dasharray: 5 5;
+    class OCR,DI,GN,NC,PB later
+```
+
+The new checks close three v1 holes. Speaker similarity and the F0 band catch narrator drift. CER catches course
+words that Whisper misreads. Artifact checks catch rough endings. Each published row carries its scores, so a
+reader can re-filter the data without re-rendering it.
+
+## Where to go next
 
 Each stage writes a **fingerprint**. A fingerprint is a hash (a long hex string) of the settings that made the
 output. If a setting changes, the fingerprint changes. The next stage then refuses the old output.

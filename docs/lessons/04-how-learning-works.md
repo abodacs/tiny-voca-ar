@@ -38,6 +38,20 @@ Measured on v1: a median batch had 12 clips and 8,144 real frames. That is 87 se
 The batch size is also the main lever for GPU memory. The laptop (6 GB) runs out of memory in the adversarial
 phase at 9,000. Use `--batch-frames 3000` on the laptop.
 
+### Why a bigger batch is not a quality knob
+
+A bigger batch is a speed and memory lever, not a quality lever. The model learns from **updates**, not from
+batches. At the same step count, a smaller batch gives more updates and more epochs over the data (the estimate
+below). Two limits decide the size here:
+
+- **Memory follows the longest clip in the batch, not the clip count.** A fixed batch of 32 clips can fit on a
+  batch of short clips and run out of memory on the next batch of long clips. The frame budget makes memory
+  predictable: 9,000 padded frames on the A10G, 3,000 on the laptop.
+- **More epochs raise the overfit risk** that charts 2 and 6 show for v1. v1 heard each clip about 165 times;
+  a half-size batch would make that 330.
+
+So change `--batch-frames` for the GPU you have, not for quality.
+
 ### What an epoch is here
 
 An **epoch** is one pass over all the training data. The sampler in this repo draws clips **with replacement**, so

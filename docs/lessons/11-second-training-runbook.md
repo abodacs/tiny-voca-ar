@@ -33,6 +33,11 @@ From scratch is the right choice only if you change a `Config` field (lesson 6, 
 Risk of a fine-tune: v1's pace (slow) and timbre (ASC) are the starting point. The new data must pull them away.
 Watch `duration_length_ratio` and listen at the first evaluation.
 
+Second risk: **forgetting**. Corpus v2 has about 2,650 clips. Fine-tuning 20,000 steps over so few clips can
+overwrite what v1 knows. Default (2026-11-20): no v1 replay in the mix. Rely on the stop rule and the gates. If
+`validation_pause_accuracy` falls for two saves in a row, stop early; mixing v1 clips into the annotations is the
+fallback.
+
 ## Decision 2: which voice slot
 
 `Config.speakers` is `("F2", "M2")`. Changing the names changes the config, and a fine-tune refuses it. So the new
@@ -63,11 +68,28 @@ less than 0.5% over 10,000 steps **and** the gates pass. Do not run to `--steps`
 Cost estimate: 20,000 steps at about 2.4 steps per second is about 2.3 hours on an A10G. At 1.10 USD per hour, times
 1.3 for CPU and memory, that is about 3.3 USD.
 
+## The batch on A10G
+
+Decided (2026-11-20): train on the Modal A10G with the recipe defaults, `--batch-frames 9000 --max-batch 32`.
+v1 ran the same defaults on the A10G, so the memory comfort is proven. The laptop rehearsal keeps
+`--batch-frames 3000`.
+
+Do not replace the frame budget with a clip-count batch (16 or 32 clips). Memory follows the longest clip in the
+batch, so a batch size that fit once can run out of memory later. Lesson 4 has the argument.
+
+Speed levers, in order:
+
+1. The frame budget already fills the A10G. A bigger batch buys nothing.
+2. G8, mixed precision (bf16 autocast, STFT in float32), is the only code lever left. Estimate: it may cut the run
+   from about 2.3 hours to about 1.5, saving about 1.5 USD. Test 300 steps first: a fine-tune changes the numerics.
+3. Batch size is not a lever, and not a quality knob (lesson 4).
+
 ## Decision 4: the budget
 
-v0.1.0 spent 22.90 of 25 USD. The project map shows about 0.6 USD free after the pilot. The second run needs about 7
-USD (corpus v2) plus 3 USD (training). **This needs a budget decision from Abdullah before E16.** The default in the
-register is to wait.
+v0.1.0 spent 22.90 USD. The cap is now 35 USD (`BUDGET` in `scripts/budget.py`, raised for E16). The corpus v2
+build is about 7.9 USD projected, and its ledger gate pauses the build at 7.5. Training on the A10G is about 3.3 USD
+(Decision 3). Total: about 34.1 of 35 USD, so the headroom is under 1 USD. If the build lands above 8 USD, cut
+training steps first (the stop rule allows it) before raising the cap.
 
 ## Code gaps to close before the run
 
