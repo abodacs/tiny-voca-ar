@@ -86,6 +86,7 @@ def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wav
         audio = round(len(wave) / RATE, 2)
         peak = float(np.max(np.abs(wave))) or 1.0
         if out_dir is not None and case["id"] in SAMPLE_IDS:
+            Path(out_dir).mkdir(parents=True, exist_ok=True)
             sf.write(Path(out_dir) / f"{case['id']}.flac", wave * (0.95 / peak), RATE, subtype="PCM_16")
         segments, _ = tools.whisper.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
                                                condition_on_previous_text=False)
