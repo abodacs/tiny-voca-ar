@@ -85,7 +85,7 @@ def ctc_viterbi(log_probs, labels, blank=0):
     score = np.full(states, -np.inf)
     score[0] = log_probs[0, blank]
     score[1] = log_probs[0, extended[1]]
-    back = np.zeros((frames, states), dtype=np.int8)
+    back = np.zeros((frames, states), dtype=np.int16)
     for t in range(1, frames):
         one = np.concatenate(([-np.inf], score[:-1]))
         two = np.concatenate(([-np.inf, -np.inf], score[:-2]))
@@ -100,7 +100,10 @@ def ctc_viterbi(log_probs, labels, blank=0):
     path = np.empty(frames, dtype=np.int64)
     for t in range(frames - 1, -1, -1):
         path[t] = state
-        state -= back[t, state]
+        # int() casts keep the index a Python int: state -= back[t, state] would
+        # make it an int8 numpy scalar under numpy 2's weak promotion, and any
+        # state above 127 (this inventory has 157) would overflow.
+        state = int(state) - int(back[t, state])
     return path
 
 

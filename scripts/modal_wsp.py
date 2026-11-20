@@ -32,7 +32,7 @@ CALIBRATION_N, CALIBRATION_SEED = 48, 1917
 VARIANTS = tuple(f"{method}-{tau}" for method in ("tps", "plain") for tau in TAUS)
 
 image = (modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg", "git", "build-essential")
-         .pip_install("torch~=2.9.0", "faster-whisper", "jiwer", "transformers", "librosa", "soundfile",
+         .pip_install("torch~=2.9.0", "torchaudio~=2.9.0", "faster-whisper", "jiwer", "transformers", "librosa", "soundfile",
                       "scipy", "numpy", "resemblyzer", "huggingface-hub>=0.34", "onnxruntime")
          .add_local_dir("src", "/root/src", ignore=["__pycache__"])
          .add_local_dir("scripts", "/root/scripts", ignore=["__pycache__"])
