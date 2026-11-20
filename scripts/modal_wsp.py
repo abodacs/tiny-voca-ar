@@ -161,6 +161,7 @@ def _onnx_report(model, tag, texts, out_dir):
     from tiny_voca.export import export
     from tiny_voca.text import phonemize
     path = Path(out_dir) / f"{tag}.onnx"
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
     export(model, path, external_noise=True)
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     voice = torch.tensor([model.config.speakers.index("M2")])
