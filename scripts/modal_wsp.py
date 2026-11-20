@@ -253,7 +253,7 @@ def finalize():
     Path("/root/wsp/report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({"chosen": chosen, "floor_mean": floor_mean, "params": report["params"],
                       "onnx_bytes": {k: v["bytes"] for k, v in onnx.items()},
-                      "checks": [[label, ok] for c in checks for label, ok in c["verdicts"]]}, flush=True))
+                      "checks": [[label, ok] for c in checks for label, ok in c["verdicts"]]}), flush=True)
     vol.commit()
 
 
