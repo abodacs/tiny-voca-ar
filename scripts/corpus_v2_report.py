@@ -1,0 +1,216 @@
+"""Report + listening pack for corpus v2 round 1 (plan §P3).
+
+    python scripts/corpus_v2_report.py --scored work/corpus-v2/modal/scored_manifest.jsonl \
+        --voices work/corpus-v2/modal/voices --stats work/corpus-v2/build_stats.json \
+        --calibration work/corpus-v2/modal/calibration/run.json
+
+Produces work/corpus-v2/report.md + report.json and the listening pack
+work/listen-corpus-v2/ (index.html, score_sheet.csv, audio/, highlights/).
+
+Speaker similarity per clip vs its narrator reference runs here, locally (the
+recorded E15 lever; ECAPA on CPU). UTMOS is reported, never gated; the
+consensus/espeak/dialect numbers come from build_stats.json.
+"""
+
+import argparse
+import collections
+import csv
+import html
+import json
+import statistics
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+F0_BAND = {"designed-narrator-7001": (118.6 * 0.8, 118.6 * 1.2),
+           "designed-narrator-7003": (106.9 * 0.8, 106.9 * 1.2)}
+
+
+def speaker_similarity(model, reference_wave, clip_wave):
+    import numpy as np
+    import torch
+    def embed(wave, rate):
+        if rate != 16000:
+            from scipy.signal import resample_poly
+            import math
+            g = math.gcd(rate, 16000)
+            wave = resample_poly(wave, 16000 // g, rate // g)
+        return model.encode_batch(torch.from_numpy(np.asarray(wave, dtype=np.float32))[None]).squeeze()
+    a, b = embed(reference_wave[0], reference_wave[1]), embed(clip_wave[0], clip_wave[1])
+    return float(torch.nn.functional.cosine_similarity(a, b, dim=0))
+
+
+def median(values):
+    values = [v for v in values if v is not None]
+    return round(statistics.median(values), 3) if values else None
+
+
+def load_scored(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def summarize(records):
+    by_category = collections.defaultdict(list)
+    by_voice = collections.defaultdict(list)
+    for record in records:
+        by_category[record["category"]].append(record)
+        by_voice[record["voice_id"]].append(record)
+    return by_category, by_voice
+
+
+def category_table(by_category):
+    lines = ["| category | clips | accepted | WER med | CER med | pace med | MOS med | doubtful |",
+             "|---|---|---|---|---|---|---|---|"]
+    for category in sorted(by_category):
+        group = by_category[category]
+        accepted = [r for r in group if r["status"] == "accepted"]
+        lines.append(f"| {category} | {len(group)} | {len(accepted)} | {median([r.get('normalized_wer') for r in group])} "
+                     f"| {median([r.get('normalized_cer') for r in group])} | {median([r.get('phones_per_second') for r in group])} "
+                     f"| {median([r.get('pred_mos') for r in group])} | {sum(bool(r.get('doubtful_vowels')) for r in group)} |")
+    return lines
+
+
+def voice_table(by_voice, similarity):
+    lines = ["| voice | clips | accepted | pace med | f0 med | f0-band outliers | sim med |", "|---|---|---|---|---|---|---|"]
+    for voice in sorted(by_voice):
+        group = by_voice[voice]
+        low, high = F0_BAND.get(voice, (0, 1e9))
+        outliers = [r["id"] for r in group if r.get("f0_median_hz") and not low <= r["f0_median_hz"] <= high]
+        sims = [similarity.get(r["id"]) for r in group if similarity.get(r["id"]) is not None]
+        lines.append(f"| {voice} | {len(group)} | {sum(r['status'] == 'accepted' for r in group)} "
+                     f"| {median([r.get('phones_per_second') for r in group])} | {median([r.get('f0_median_hz') for r in group])} "
+                     f"| {len(outliers)} | {median(sims)} |")
+    return lines
+
+
+def highlight_set(records, voices):
+    """Stratified 40: course+Latin, digits, both voices, both blocks."""
+    picks = []
+    course_latin = [r for r in records if r["block"] == "course" and r["has_latin"]]
+    digits = [r for r in records if r["category"] in ("phone", "otp", "iban", "order_id", "date")]
+    course_plain = [r for r in records if r["block"] == "course" and not r["has_latin"]]
+    classical = [r for r in records if r["block"] == "classical"]
+    for pool, want in ((course_latin, 8), (digits, 12), (course_plain, 10), (classical, 10)):
+        for voice in voices:
+            subset = [r for r in pool if r["voice_id"] == voice]
+            picks += subset[:want // 2]
+    seen, unique = set(), []
+    for record in picks:
+        key = (record["text_id"], record["voice_id"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(record)
+    return unique[:40]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--scored", type=Path, required=True)
+    parser.add_argument("--audio-root", type=Path, required=True, help="fetched modal/ dir holding audio/ + voices/")
+    parser.add_argument("--stats", type=Path, default=ROOT / "work" / "corpus-v2" / "build_stats.json")
+    parser.add_argument("--calibration", type=Path, default=ROOT / "work" / "corpus-v2" / "modal" / "calibration" / "run.json")
+    parser.add_argument("--skip-similarity", action="store_true", help="skip the local ECAPA pass (slow on CPU)")
+    args = parser.parse_args()
+
+    records = load_scored(args.scored)
+    stats = json.loads(args.stats.read_text(encoding="utf-8")) if args.stats.exists() else {}
+    calibration = json.loads(args.calibration.read_text(encoding="utf-8")) if args.calibration.exists() else {}
+    by_category, by_voice = summarize(records)
+    reasons = collections.Counter(reason for r in records for reason in r.get("review_reasons", []))
+
+    similarity = {}
+    if not args.skip_similarity:
+        try:
+            import soundfile as sf
+            from speechbrain.inference.speaker import SpeakerEncoder
+            encoder = SpeakerEncoder.from_hparams(
+                source="speechbrain/speaker-embedding-ecapa-voxceleb", savedir="work/corpus-v2/ecapa")
+            refs = {}
+            for voice_id in by_voice:
+                path = args.audio_root / "voices" / f"{voice_id}.wav"
+                if path.exists():
+                    refs[voice_id] = sf.read(path, dtype="float32")
+            for number, record in enumerate(records, 1):
+                ref = refs.get(record["voice_id"])
+                if ref is None:
+                    continue
+                try:
+                    wave, rate = sf.read(args.audio_root / record["audio"], dtype="float32")
+                    similarity[record["id"]] = round(speaker_similarity(encoder, ref, (wave, rate)), 3)
+                except Exception:
+                    pass
+                if number % 200 == 0:
+                    print(f"similarity {number}/{len(records)}", flush=True)
+        except Exception as failure:
+            print(f"speaker similarity unavailable: {failure}", file=sys.stderr)
+
+    # ---- report.md + report.json
+    report_lines = [
+        "# Corpus v2 round 1 — report", "",
+        f"- clips scored: **{len(records)}**; accepted: **{sum(r['status'] == 'accepted' for r in records)}**",
+        f"- rejection reasons: {dict(reasons.most_common())}",
+        f"- 7003 calibration (pace median): {calibration.get('pace_median')} on {calibration.get('rows')} rows",
+        "- pace target 11–15 phones/s; number-heavy rows are the known slow spot (pilot 8.6–9.7)",
+        "- F0 spread: pilot measured 1.60 st against the proposed 1.7 gate — resolved by listening, not by gate",
+        "", "## By category", *category_table(by_category), "",
+        "## By voice", *voice_table(by_voice, similarity), "",
+        "## Quality dashboard (build)", "",
+        f"- dialect hits: {stats.get('dialect_v1_hits', {})}; drops: {stats.get('drops', {})}",
+        f"- course subjects: {stats.get('course_subjects', {})}",
+    ]
+    (ROOT / "work" / "corpus-v2" / "report.md").write_text("\n".join(report_lines), encoding="utf-8")
+    (ROOT / "work" / "corpus-v2" / "report.json").write_text(json.dumps({
+        "clips": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
+        "reasons": dict(reasons.most_common()), "calibration": calibration,
+        "by_category": {k: {"clips": len(v), "accepted": sum(r["status"] == "accepted" for r in v),
+                            "wer_median": median([r.get("normalized_wer") for r in v]),
+                            "pace_median": median([r.get("phones_per_second") for r in v]),
+                            "mos_median": median([r.get("pred_mos") for r in v])}
+                         for k, v in by_category.items()},
+        "by_voice": {k: {"clips": len(v), "accepted": sum(r["status"] == "accepted" for r in v),
+                         "pace_median": median([r.get("phones_per_second") for r in v]),
+                         "f0_median": median([r.get("f0_median_hz") for r in v])}
+                     for k, v in by_voice.items()},
+        "similarity_median": median(list(similarity.values())), "stats": stats,
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # ---- listening pack
+    pack = ROOT / "work" / "listen-corpus-v2"
+    (pack / "audio").mkdir(parents=True, exist_ok=True)
+    (pack / "highlights").mkdir(parents=True, exist_ok=True)
+    import shutil
+    copied = 0
+    for record in records:
+        source = args.audio_root / record["audio"]
+        if source.exists():
+            shutil.copy(source, pack / record["audio"])
+            copied += 1
+    highlights = highlight_set(records, sorted(by_voice))
+    for record in highlights:
+        source = args.audio_root / record["audio"]
+        if source.exists():
+            shutil.copy(source, pack / "highlights" / Path(record["audio"]).name)
+    with (pack / "score_sheet.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(records[0].keys()))
+        writer.writeheader()
+        writer.writerows(records)
+    rows_html = []
+    for record in highlights:
+        rows_html.append(f"<tr><td>{record['block']}</td><td>{record['category']}</td><td>{record['voice_id']}</td>"
+                         f"<td>{html.escape(record['text'][:80])}</td>"
+                         f"<td><audio controls src='highlights/{Path(record['audio']).name}'></audio></td>"
+                         f"<td>wer {record.get('normalized_wer')} / pace {record.get('phones_per_second')}</td></tr>")
+    (pack / "index.html").write_text(
+        "<!doctype html><meta charset='utf-8'><title>corpus v2 round 1 — highlights</title>"
+        "<style>body{font-family:system-ui;background:#141210;color:#e8e2d6;max-width:1200px;margin:2rem auto}"
+        "table{border-collapse:collapse;width:100%}td{border-top:1px solid #333;padding:6px;font-size:14px}</style>"
+        f"<h1>Corpus v2 round 1 — {len(highlights)} highlights (listen me)</h1>"
+        f"<p>Accepted {sum(r['status'] == 'accepted' for r in records)} of {len(records)} clips. "
+        "Full sheet: score_sheet.csv. 30-term ear-check: see report.md.</p>"
+        "<table>" + "".join(rows_html) + "</table>", encoding="utf-8")
+    print(json.dumps({"clips": len(records), "audio_copied": copied, "highlights": len(highlights),
+                      "similarity_computed": len(similarity)}))
+
+
+if __name__ == "__main__":
+    main()

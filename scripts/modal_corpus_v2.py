@@ -1,0 +1,438 @@
+"""Corpus v2 round 1 on Modal (docs/plan-corpus-v2.md): VoxCPM2 reads every
+sentence twice — once per kept narrator (design seeds 7001 and 7003) — then one
+scorer hears every clip. One seed per (row, voice); a screening failure gets
+one retry (build stage), never blind best-of-2.
+
+    M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
+    python3 scripts/budget.py check E16-cal --cap 0.3
+    modal run --detach scripts/modal_corpus_v2.py --stage calibrate       # A10G, 10 rows x 7003
+    python3 scripts/budget.py check E16-smoke-a --cap 0.5
+    modal run --detach scripts/modal_corpus_v2.py --stage smoke           # A10G, 40 rows x 2 voices
+    python3 scripts/budget.py check E16-smoke-l4 --cap 0.5
+    modal run --detach scripts/modal_corpus_v2.py --stage smoke-l4        # L4 probe, same 40 rows
+    python3 scripts/budget.py check E16-gen --cap 5.0
+    modal run --detach scripts/modal_corpus_v2.py --stage generate --shards 8
+    python3 scripts/budget.py check E16-score --cap 1.5
+    modal run --detach scripts/modal_corpus_v2.py --stage score
+    modal volume get tiny-voca-corpus-v2 / work/corpus-v2/modal/ --force
+
+Teacher facts (read from the pilot, E18): VoxCPM2 ``openbmb/VoxCPM2``
+(Apache-2.0), package from GitHub at 300e426 (PyPI lacks ``seed``). Length is
+not set from text: the model generates patches until it predicts a stop, capped
+at 6 per text token (+10); ``retry_badcase`` redoes a capped clip with seed + 1.
+``normalize=False`` keeps our front end in charge of numbers. The narrator
+references are the committed synthetic voice designs
+(``data/voices/voxcpm2/narrator-seed7001.wav`` and ``-7003.wav``); no real
+person's voice is used. Native rate 48 kHz bf16; clips are written 24 kHz mono
+FLAC PCM_16 at -23 LUFS with edges trimmed to 0.1 s (the original edge silence
+is recorded) and a 0.1 s lead pad (lesson 13).
+"""
+
+import modal
+
+app = modal.App("tiny-voca-ar-corpus-v2")
+store = modal.Volume.from_name("tiny-voca-corpus-v2", create_if_missing=True)
+hf_cache = modal.Volume.from_name("tiny-voca-hf-cache", create_if_missing=True)
+VOLUMES = {"/root/corpus": store, "/root/.cache/huggingface": hf_cache}
+TEXT = "data/text/corpus_v2.jsonl"
+RATE = 24000
+LUFS = -23.0
+SEED = 20261121
+VOICES = {
+    "designed-narrator-7001": "data/voices/voxcpm2/narrator-seed7001.wav",
+    "designed-narrator-7003": "data/voices/voxcpm2/narrator-seed7003.wav",
+}
+CALIBRATION_ROWS = 10
+SMOKE_ROWS = 40
+
+
+def _with_project(image):
+    return (image.add_local_dir("src", "/root/src", ignore=["__pycache__"])
+            .add_local_dir("scripts", "/root/scripts", ignore=["__pycache__"])
+            .add_local_file(TEXT, "/root/" + TEXT)
+            .add_local_file(VOICES["designed-narrator-7001"], "/root/voice-7001.wav")
+            .add_local_file(VOICES["designed-narrator-7003"], "/root/voice-7003.wav"))
+
+
+voxcpm_image = _with_project(modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg", "git").pip_install(
+    "voxcpm @ git+https://github.com/OpenBMB/VoxCPM@300e4260b509066151d623dc9c0aa922cf82232b", "soundfile", "librosa",
+    "pyloudnorm", "scipy", "numpy"))
+score_image = _with_project(modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg", "git").pip_install(
+    "torch~=2.9.0", "torchaudio~=2.9.0", "faster-whisper", "jiwer", "transformers", "librosa", "soundfile", "scipy",
+    "numpy", "pyloudnorm"))
+
+
+def _setup():
+    import sys
+    sys.path[:0] = ["/root/src", "/root/scripts"]
+
+
+def _rows():
+    import json
+    return [json.loads(line) for line in open("/root/" + TEXT, encoding="utf-8") if line.strip()]
+
+
+def _edges(wave, rate):
+    """Speech bounds via the v1 trim: (start_sample, end_sample) of sound."""
+    import librosa
+    import numpy as np
+    from tiny_voca.sound import TOP_DB
+    _, (start, end) = librosa.effects.trim(np.asarray(wave, dtype=np.float32), top_db=TOP_DB)
+    return int(start), int(end)
+
+
+def _finish(wave, rate):
+    """24 kHz mono, -23 LUFS, edges trimmed to 0.1 s, 0.1 s lead pad.
+
+    Returns (wave, native_lufs, edges_dict). The pad guards the first phones
+    (v1 lead silence was 0.00 s and clipped phones were a real risk).
+    """
+    import math
+    import numpy as np
+    import pyloudnorm
+    from scipy.signal import resample_poly
+    wave = np.asarray(wave, dtype=np.float64).reshape(-1)
+    if rate != RATE:
+        factor = math.gcd(rate, RATE)
+        wave = resample_poly(wave, RATE // factor, rate // factor)
+    meter = pyloudnorm.Meter(RATE)
+    native = float(meter.integrated_loudness(wave)) if len(wave) > RATE * 0.4 else float("nan")
+    start, end = _edges(wave, RATE)
+    edges = {"lead_silence_seconds": round(start / RATE, 3), "trail_silence_seconds": round((len(wave) - end) / RATE, 3)}
+    pad = np.zeros(int(RATE * 0.1), dtype=np.float64)
+    wave = np.concatenate([pad, wave[start:end], pad])
+    if np.isfinite(native):
+        speech_meter = pyloudnorm.Meter(RATE)
+        speech = float(speech_meter.integrated_loudness(wave))
+        if np.isfinite(speech):
+            wave = pyloudnorm.normalize.loudness(wave, speech, LUFS)
+    peak = float(np.max(np.abs(wave))) if len(wave) else 0.0
+    if peak > 0.99:
+        wave = wave * (0.99 / peak)
+    return wave.astype(np.float32), (round(native, 2) if np.isfinite(native) else None), edges
+
+
+def _pace(wave, rate, text):
+    import librosa
+    import numpy as np
+    from tiny_voca.sound import TOP_DB
+    from tiny_voca.text import phonemize
+    _, (start, end) = librosa.effects.trim(np.asarray(wave, dtype=np.float32), top_db=TOP_DB)
+    pace = len(phonemize(text).symbols) / (max(end - start, 1) / rate)
+    f0, voiced, _ = librosa.pyin(wave[start:end], fmin=60, fmax=400, sr=rate, frame_length=2048)
+    f0 = f0[voiced & np.isfinite(f0)]
+    return round(float(pace), 2), round(float(np.median(f0)), 1) if len(f0) else None
+
+
+def _clip_record(row, voice_id, seed, wave, native, seconds, edges, extra, prefix="audio"):
+    clip_id = f"{row['id']}_{voice_id}"
+    return {"id": clip_id, "status": "generated", "attempt": 1, "text_id": row["id"], "voice_id": voice_id,
+            "text": row["text"], "teacher_text": row["teacher_text"], "input_form": row["input_form"],
+            "split": row["split"], "category": row["category"], "subject": row.get("subject", ""),
+            "grade": row.get("grade", ""), "has_latin": row["has_latin"], "block": row["block"],
+            "origin": row["origin"], "source_id": row["source_id"], "source_license": row["source_license"],
+            "source_url": row["source_url"], "teacher": "voxcpm2", "teacher_model": "openbmb/VoxCPM2",
+            "reference_audio": f"voices/{voice_id}.wav (synthetic, voice-designed)",
+            "audio": f"{prefix}/{clip_id}.flac", "duration_seconds": round(len(wave) / RATE, 3),
+            "generation_seed": seed, "generation_seconds": round(seconds, 2), "lufs_native": native,
+            "edge_silence_s": edges, **extra}
+
+
+def _model():
+    from voxcpm import VoxCPM
+    settings = {"cfg_value": 2.0, "inference_timesteps": 10, "retry_badcase": True, "retry_badcase_max_times": 3,
+                "retry_badcase_ratio_threshold": 6.0, "normalize": False, "denoise": False}
+    return VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False), settings
+
+
+def _speak(model, settings, text, reference, seed):
+    import time
+    start = time.time()
+    wave = model.generate(text=text, reference_wav_path=reference, seed=seed, **settings)
+    used = int(getattr(model.tts_model, "last_successful_seed", seed))
+    return wave, used, time.time() - start
+
+
+def _load_done(shard):
+    import json, os
+    path = f"/root/corpus/shard-{shard}.jsonl"
+    if not os.path.exists(path):
+        return [], set()
+    rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    return rows, {f"{r['text_id']}|{r['voice_id']}" for r in rows}
+
+
+@app.function(image=voxcpm_image, gpu="A10G", timeout=1800, volumes=VOLUMES)
+def calibrate(limit: int = CALIBRATION_ROWS):
+    """Pace check for the second narrator (7003, measured 17.6 ph/s at design time)."""
+    import json, os, time
+    import soundfile as sf
+    _setup()
+    begun = time.time()
+    os.makedirs("/root/corpus/calibration", exist_ok=True)
+    model, settings = _model()
+    rows = _rows()[:limit]
+    records = []
+    for number, row in enumerate(rows, 1):
+        wave, used, seconds = _speak(model, settings, row["teacher_text"], "/root/voice-7003.wav", SEED)
+        finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+        pace, f0 = _pace(finished, RATE, row["text"])
+        record = _clip_record(row, "designed-narrator-7003", SEED, finished, native, seconds, edges, {
+            "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0,
+            "stage": "calibrate"})
+        sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+        records.append(record)
+        print(f"[cal] {number}/{len(rows)} pace {pace} f0 {f0} {seconds:.1f}s", flush=True)
+    paces = sorted(r["phones_per_second_quick"] for r in records)
+    median = paces[len(paces) // 2] if paces else None
+    result = {"stage": "calibrate", "voice": "designed-narrator-7003", "rows": len(records),
+              "pace_median": median, "pace_flags": {"slow": sum(p < 10 for p in paces), "fast": sum(p > 16 for p in paces)},
+              "seconds": round(time.time() - begun), "records": records}
+    with open("/root/corpus/calibration/run.json", "w", encoding="utf-8") as stream:
+        json.dump(result, stream, ensure_ascii=False, indent=1)
+    store.commit()
+    return result
+
+
+def _smoke_body(limit: int, gpu_label: str):
+    """40 riskiest rows x 2 voices through the full path; measures RTF per GPU."""
+    import json, os, time
+    import soundfile as sf
+    _setup()
+    begun = time.time()
+    folder = f"/root/corpus/smoke-{gpu_label}"
+    os.makedirs(f"{folder}/audio", exist_ok=True)
+    model, settings = _model()
+    rows = _rows()
+    riskiest = [r for r in rows if r["has_latin"]][:15] + [r for r in rows if r["has_digits"]][:15] \
+        + [r for r in rows if r["block"] == "course" and not r["has_latin"]][:10]
+    riskiest = riskiest[:limit]
+    records, gen_seconds = [], 0.0
+    for number, row in enumerate(riskiest, 1):
+        for voice_id in VOICES:
+            wave, used, seconds = _speak(model, settings, row["teacher_text"], f"/root/voice-{voice_id[-4:]}.wav", SEED)
+            gen_seconds += seconds
+            finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+            pace, f0 = _pace(finished, RATE, row["text"])
+            record = _clip_record(row, voice_id, SEED, finished, native, seconds, edges, {
+                "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0,
+                "stage": f"smoke-{gpu_label}"}, prefix=f"smoke-{gpu_label}/audio")
+            sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+            records.append(record)
+            print(f"[smoke-{gpu_label}] {number}/{len(riskiest)} {row['id']} {voice_id} pace {pace} {seconds:.1f}s",
+                  flush=True)
+        if number % 10 == 0:
+            with open(f"{folder}/manifest.jsonl", "w", encoding="utf-8") as stream:
+                stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+            store.commit()
+    audio_seconds = sum(r["duration_seconds"] for r in records)
+    result = {"stage": f"smoke-{gpu_label}", "clips": len(records), "gpu": gpu_label,
+              "rtf": round(gen_seconds / max(audio_seconds, 1), 3),
+              "pace_median_all": sorted(r["phones_per_second_quick"] for r in records)[len(records) // 2],
+              "pace_by_block": {b: [r["phones_per_second_quick"] for r in records if r["block"] == b]
+                                for b in {r["block"] for r in records}},
+              "seconds": round(time.time() - begun)}
+    with open(f"{folder}/run.json", "w", encoding="utf-8") as stream:
+        json.dump(result, stream, ensure_ascii=False, indent=1)
+    store.commit()
+    return result
+
+
+@app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
+def generate_shard(shard: int = 0, shards: int = 8):
+    """Rows dealt ``i % shards``; journal on the volume for resume."""
+    import json, os, time
+    import soundfile as sf
+    _setup()
+    begun = time.time()
+    os.makedirs("/root/corpus/audio", exist_ok=True)
+    model, settings = _model()
+    rows = _rows()
+    mine = rows[shard::shards]
+    done, done_keys = _load_done(shard)
+    journal = open(f"/root/corpus/shard-{shard}.jsonl", "a", encoding="utf-8")
+    for number, row in enumerate(mine, 1):
+        for voice_id, reference in VOICES.items():
+            key = f"{row['id']}|{voice_id}"
+            if key in done_keys:
+                continue
+            path = "/root/" + ("voice-7001.wav" if "7001" in voice_id else "voice-7003.wav")
+            wave, used, seconds = _speak(model, settings, row["teacher_text"], path, SEED)
+            finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+            pace, f0 = _pace(finished, RATE, row["text"])
+            record = _clip_record(row, voice_id, SEED, finished, native, seconds, edges, {
+                "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0})
+            sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+            journal.write(json.dumps(record, ensure_ascii=False) + "\n")
+            done_keys.add(key)
+        if number % 10 == 0:
+            journal.flush()
+            store.commit()
+            print(f"[gen {shard}] {number}/{len(mine)} clips {len(done) + 2 * number} in {time.time() - begun:.0f}s",
+                  flush=True)
+    journal.close()
+    store.commit()
+    return {"shard": shard, "rows": len(mine), "clips_before": len(done), "seconds": round(time.time() - begun)}
+
+
+@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES)
+def score(manifests: str = "shards"):
+    """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
+    import json, os, time
+    import numpy as np
+    import soundfile as sf
+    import torch
+    _setup()
+    from faster_whisper import WhisperModel
+    from jiwer import cer, wer
+    from scipy.signal import resample_poly
+    from build_corpus import DIGIT_KINDS
+    from run_evals import digit_accuracy
+    from tiny_voca.align import PhoneRecognizer
+    from tiny_voca.harakat import vowel_margins
+    from tiny_voca.sound import sound_measures
+    from tiny_voca.text import scoring_text
+    begun = time.time()
+    store.reload()
+    rows = {r["id"]: r for r in _rows()}
+    asr = WhisperModel("large-v3-turbo", device="cuda", compute_type="int8_float16")
+    recognizer = PhoneRecognizer("cuda", local_files_only=False)
+    mos_model = torch.hub.load("tarepan/SpeechMOS:v1.0.0", "utmos22_strong", trust_repo=True).cuda().eval()
+    hf_cache.commit()
+
+    manifests = []
+    if manifests == "shards":
+        manifests = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)]
+    else:
+        manifests = [f"/root/corpus/{manifests}/manifest.jsonl"]
+    records = []
+    seen = set()
+    for path in manifests:
+        if not os.path.exists(path):
+            continue
+        for line in open(path, encoding="utf-8"):
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            key = f"{record['text_id']}|{record['voice_id']}"
+            if key in seen:
+                continue
+            seen.add(key)
+            records.append(record)
+
+    for number, record in enumerate(records, 1):
+        row = rows[record["text_id"]]
+        wave, rate = sf.read(f"/root/corpus/{record['audio']}", dtype="float32")
+        segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
+                                     condition_on_previous_text=False)
+        transcript = " ".join(s.text.strip() for s in segments)
+        error = float(wer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+        chars = float(cer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+        try:
+            margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
+                                    recognizer.blank)
+            floor = -6.5 if row["category"] in DIGIT_KINDS else (-6.5 if row["block"] == "course" else -1.0)
+            doubtful = [list(m) for m in margins if m[2] < floor]
+            vowels = len(margins)
+        except ValueError as failure:
+            doubtful, vowels = [[-1, str(failure), 0.0]], 0
+        digits = digit_accuracy(row["text"], transcript) if row["category"] in DIGIT_KINDS else None
+        heard_text = scoring_text(transcript)
+        hits = []
+        for item in row.get("latin_terms") or []:
+            forms = [scoring_text(item["term"])] + [scoring_text(a) for a in item["aliases"]]
+            heard = sum(heard_text.count(form) for form in forms if form)
+            hits.append({"term": item["term"], "hit": heard > 0, "heard": heard})
+        sound = sound_measures(wave, rate, row["text"])
+        mid_silence = longest_mid_silence(wave, rate)
+        clipped = round(float(np.mean(np.abs(wave) > 0.985)), 5)
+        buzz = median_flatness(wave, rate)
+        pace = sound["phones_per_second"]
+        pace_flag = None if row["has_latin"] else ("slow" if pace < 10 else "fast" if pace > 16 else None)
+        reasons = []
+        if error > 0.15:
+            reasons.append("asr_mismatch")
+        if doubtful:
+            reasons.append("haraka_mismatch")
+        if digits and digits["accuracy"] is not None and digits["accuracy"] < 1.0:
+            reasons.append("digit_mismatch")
+        if pace_flag:
+            reasons.append(f"pace_{pace_flag}")
+        if hits and not all(h["hit"] for h in hits):
+            reasons.append("latin_term_missed")
+        if mid_silence > 0.8:
+            reasons.append("mid_silence")
+        if clipped > 0.001:
+            reasons.append("clipping")
+        if buzz is not None and buzz > 0.45:
+            reasons.append("buzz")
+        record.update({"asr_transcript": transcript, "normalized_wer": round(error, 4), "normalized_cer": round(chars, 4),
+                       "doubtful_vowels": doubtful, "vowels_checked": vowels, "digits": digits,
+                       "digits_correct": digits["correct"] if digits else None,
+                       "digits_total": digits["expected"] if digits else None, "phones_per_second": pace,
+                       "pace_flag": pace_flag, "f0_spread_semitones": sound["f0_spread_semitones"],
+                       "f0_median_hz": sound["f0_median_hz"], "lufs": LUFS,
+                       "edge_silence_s": {"lead": sound["lead_silence_seconds"], "trail": sound["trail_silence_seconds"]},
+                       "mid_silence_s": mid_silence, "clipped_ratio": clipped, "flatness": buzz,
+                       "latin_terms_heard": hits, "latin_term_hits": sum(h["hit"] for h in hits) if hits else None,
+                       "latin_term_total": len(hits) if hits else None,
+                       "pred_mos": round(float(mos_model(torch.from_numpy(resample_poly(wave, 2, 3).astype(np.float32))[None].cuda(), 16000).item()), 3),
+                       "pred_mos_model": "UTMOS22 strong (tarepan/SpeechMOS v1.0.0, MIT)",
+                       "review_reasons": reasons, "status": "review" if reasons else "accepted"})
+        print(f"[score] {number}/{len(records)} {record['id']} wer {error:.3f} cer {chars:.3f} pace {pace} {reasons}",
+              flush=True)
+    with open("/root/corpus/scored_manifest.jsonl", "w", encoding="utf-8") as stream:
+        stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    store.commit()
+    return {"scored": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
+            "seconds": round(time.time() - begun)}
+
+
+def longest_mid_silence(wave, rate):
+    import numpy as np
+    frame = int(rate * 0.02)
+    energy = np.abs(wave[: len(wave) // frame * frame].reshape(-1, frame)).mean(axis=1)
+    quiet = energy < 0.002 * max(energy.max(), 1e-9)
+    longest = run = 0
+    for flag in quiet[1:-1]:
+        run = run + 1 if flag else 0
+        longest = max(longest, run)
+    return round(longest * frame / rate, 2)
+
+
+def median_flatness(wave, rate):
+    import librosa
+    import numpy as np
+    try:
+        flat = librosa.feature.spectral_flatness(y=np.asarray(wave, dtype=np.float32))
+        return round(float(np.median(flat)), 3)
+    except Exception:
+        return None
+
+
+@app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
+def smoke(limit: int = SMOKE_ROWS):
+    return _smoke_body(limit, "A10G")
+
+
+@app.function(image=voxcpm_image, gpu="L4", timeout=3600, volumes=VOLUMES)
+def smoke_l4(limit: int = SMOKE_ROWS):
+    """Same 40 rows on an L4 — the RTF probe that decides the bulk GPU."""
+    return _smoke_body(limit, "L4")
+
+
+@app.local_entrypoint()
+def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards"):
+    if stage == "calibrate":
+        print(calibrate.remote())
+    elif stage == "smoke":
+        print(smoke.remote(limit))
+    elif stage == "smoke-l4":
+        print(smoke_l4.remote(limit))
+    elif stage == "generate":
+        handles = [generate_shard.spawn(k, shards) for k in range(shards)]
+        print({"spawned": shards})
+    elif stage == "score":
+        print(score.remote(manifests))
+    else:
+        raise SystemExit(f"unknown stage {stage}")
