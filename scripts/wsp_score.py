@@ -102,13 +102,13 @@ def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wav
             row["vowels"] = len(margins)
         except ValueError as failure:
             row["doubtful_vowels"], row["vowels"], row["margins_error"] = 0, 0, str(failure)
-        embedding = tools.speaker.embed_utterance(preprocess_wav(wave, source_rate=RATE))
+        embedding = tools.speaker.embed_utterance(preprocess_wav(wave, source_sr=RATE))
         row["embedding"] = [round(float(v), 5) for v in embedding]
         if tools.narrator is not None:
             row["cosine_narrator"] = round(float(embedding @ tools.narrator), 4)
         if base_waves is not None and case["id"] in base_waves:
             base_wave = base_waves[case["id"]]
-            base_embedding = tools.speaker.embed_utterance(preprocess_wav(base_wave, source_rate=RATE))
+            base_embedding = tools.speaker.embed_utterance(preprocess_wav(base_wave, source_sr=RATE))
             row["cosine_base"] = round(float(embedding @ base_embedding), 4)
             row["flux"], row["flux_transitions"] = flux_agreement(base_wave, wave)
         rows.append(row)
