@@ -85,3 +85,14 @@ visibility is Abdullah's call, as with every release.
 **Open choices and defaults taken.** Model = released v0.1.0 (not the pending v2 run). Budget = separate
 2.00 cap, not folded into 35. Repo = `abdullah/tiny-voca-ar-wsp-r1`. Success = intelligibility and voice
 unchanged + size/RTF gain; quality gain is not claimed this round.
+
+## Outcome (recorded after the run, 2026-11-20)
+
+No variant passed R1, so per the frozen stop rule the sweep ended at the first failure and the round published
+**negative results only** to `abdullah/tiny-voca-ar-wsp-r1` (private, tag `wsp-r1`, commit 736c239). Numbers and
+learnings live in the experiments.md E19 row and the repo card; short form: at 2.82× compression (τ = 0.8, mean
+kept rank 23%) TPSVD scored WER 0.1918 and plain SVD 0.1864 against base 0.0687 — R1 (WER +0.02) failed by 6×, and
+the transition metric favoured plain SVD (flux r on transition frames 0.242 vs 0.127), inverting the article's
+claim on this generator. τ ≤ 0.6 collapsed the model (WER ≈ 0.98). The one claim that held: RTF 200× → 414× and
+ONNX 21.4 → 9.7 MB. Cost 1.14 USD of the 2.00 cap. The pre-registered harness (matched ranks, seed floor, stop
+rule) is what turned "the model got worse" into five measured, transferable findings.

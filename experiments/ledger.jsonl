@@ -25,3 +25,4 @@
 {"event": "reserve", "id": "E18", "cap": 1.5, "time": 1795047440}
 {"event": "done", "id": "E18", "gpu": "A10G", "seconds": 2005.0, "cost": 0.6739, "note": "teacher pilot, app wall times (builds included, conservative): A10G 1386 s (VoxCPM2 fail+smoke+full) = 0.466; T4 906 s (score smoke+full) = 0.163; CPU 978 s (Supertonic) = 0.045; booked as A10G-equivalent 2005 s = 0.674", "time": 1795050884}
 {"event": "reserve", "id": "E19-wsp", "cap": 2.0, "time": 1795205624}
+{"event": "done", "id": "E19-wsp", "gpu": "A10G", "seconds": 3380.0, "cost": 1.1361, "note": "WSP round 1: prepare 2 attempts (780 s), score 3 attempts (2400 s, two early crashes journaled), finalize 5 CPU attempts booked as 200 A10G-equiv; results-only publish to abdullah/tiny-voca-ar-wsp-r1 (private, tag wsp-r1)", "time": 1795210046}

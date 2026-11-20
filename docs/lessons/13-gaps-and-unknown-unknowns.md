@@ -84,6 +84,8 @@ These are the risks most likely to surprise you in the second run. Each has a wa
 | A local run stops after one hour | `--max-seconds` default 3,600 | The last log line says why it stopped |
 | The browser serves stale files | The cache `VERSION` in `worker.js` was not bumped | The fingerprint check error in the browser |
 | Text over 32 s in one sentence fails | `max_frames` 3,000 | `UtteranceTooLong`; long course paragraphs need sentence splits |
+| The model has no compression headroom | Weight-space round 1 (E19): SVD at rank 23% tripled WER; at 5× the model collapses — a 4.5M student trained on 11.7 h keeps no spare rank, unlike the 300M+ models the compression article measured | Any future "make it smaller/faster" claim goes through the E19 harness (matched-rank control, red lines), never through one metric |
+| One judge improves while the model breaks | Doubtful vowels fell (1.02% → 0.15%) at the same compression where WER tripled — a degraded render is spectrally cleaner to the vowel judge | The E19 red-line set: WER + per-kind + digits + two speaker cosines + flux, all in the same gate |
 
 ## Part 5: methods that find unknown unknowns
 
