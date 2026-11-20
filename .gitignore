@@ -33,6 +33,7 @@ gui-test-screenshots/
 .impeccable/review/
 .project-map/
 .claude/
+.zcode/
 .DS_Store
 
 # Served build assets rebuilt from the source of truth
