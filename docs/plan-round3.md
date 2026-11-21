@@ -8,7 +8,8 @@ keeps the round-2 block mix. About 15% are rare cases, and the set is chosen to 
 | item | state |
 |---|---|
 | `data/text/corpus_v2_r3.jsonl` | **Not built.** A test build (`work/corpus-v2/r3_test.build_stats.json`) made 367 rows: course 229, utility 92, prose 46. Target is 6,800. |
-| Authored text | `written_r3/question.txt` 41 lines, `written_r3/service.txt` 62 lines. Held: `written_r3_hold/dad.txt` 41 lines. |
+| Authored text | `written_r3/question.txt` 41 lines, `written_r3/service.txt` 62 lines, and the domain batch (2026-11-22, Abdullah's order): `airline.txt`, `banking.txt`, `retail.txt`, `telecom.txt`, 250 lines each = 1,000. Held: `written_r3_hold/dad.txt` 41 lines. |
+| Domain batch checks (2026-11-22) | All four domain files pass locally: fully vocalized (`mark_ratio ≥ 0.5`), 40–160 stripped chars, no digits, no Latin, no dialect words, no 8-word near-duplicates within or across the four files, no eval-set leaks (`evalset.LeakFinder`), front end reads every line with no unknown phones. Punctuation: `؟` 41% (target ≥ 6%), `!` 0 (target ≤ 1%), `،` 0.43 per sentence (target ≤ 1). The build must raise `--cap-per-file` (default 30 picks per file; pass `--cap-per-file 250` or higher). |
 | Score sheet | Still v3.2 (`scripts/score_sheet_v3.json`). v3.3 (ق, ص/ط, speaker and digit-row rules) is not written. |
 | ق line | Listening pack `work/listen-qaf/` is ready (40 blind 7003 clips). **Waiting for Abdullah's ears.** Default: no ق line; the ق-dense rows stay held. |
 | Leak check (L4) | Done: `scripts/leak_check.py`, pre-flight check `evalset.no_near_leak`. |
