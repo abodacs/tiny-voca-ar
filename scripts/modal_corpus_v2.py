@@ -44,11 +44,13 @@ VOICES = {
 }
 CALIBRATION_ROWS = 10
 SMOKE_ROWS = 40
+SCORE_SHEET = "scripts/score_sheet_v2.json"  # frozen gates + pace bands; see freeze_score_sheet_v2.py
 
 
 def _with_project(image):
     return (image.add_local_dir("src", "/root/src", ignore=["__pycache__"])
             .add_local_dir("scripts", "/root/scripts", ignore=["__pycache__"])
+            .add_local_file(SCORE_SHEET, "/root/" + SCORE_SHEET)
             .add_local_file(TEXT, "/root/" + TEXT)
             .add_local_file(VOICES["designed-narrator-7001"], "/root/voice-7001.wav")
             .add_local_file(VOICES["designed-narrator-7003"], "/root/voice-7003.wav"))
@@ -169,7 +171,7 @@ def calibrate(limit: int = CALIBRATION_ROWS):
     import soundfile as sf
     _setup()
     begun = time.time()
-    os.makedirs("/root/corpus/calibration", exist_ok=True)
+    os.makedirs("/root/corpus/calibration/audio", exist_ok=True)
     model, settings = _model()
     rows = _rows()[:limit]
     records = []
@@ -179,7 +181,7 @@ def calibrate(limit: int = CALIBRATION_ROWS):
         pace, f0 = _pace(finished, RATE, row["text"])
         record = _clip_record(row, "designed-narrator-7003", SEED, finished, native, seconds, edges, {
             "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0,
-            "stage": "calibrate"})
+            "stage": "calibrate"}, prefix="calibration/audio")
         sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
         records.append(record)
         print(f"[cal] {number}/{len(rows)} pace {pace} f0 {f0} {seconds:.1f}s", flush=True)
@@ -204,7 +206,10 @@ def _smoke_body(limit: int, gpu_label: str):
     os.makedirs(f"{folder}/audio", exist_ok=True)
     model, settings = _model()
     rows = _rows()
-    riskiest = [r for r in rows if r["has_latin"]][:15] + [r for r in rows if r["has_digits"]][:15] \
+    from build_corpus import DIGIT_KINDS
+    # has_digits is False on every kept row (digit contract spells numbers out) — digit risk
+    # is the DIGIT_KINDS categories, not the dead flag.
+    riskiest = [r for r in rows if r["has_latin"]][:15] + [r for r in rows if r["category"] in DIGIT_KINDS][:15] \
         + [r for r in rows if r["block"] == "course" and not r["has_latin"]][:10]
     riskiest = riskiest[:limit]
     records, gen_seconds = [], 0.0
@@ -225,6 +230,9 @@ def _smoke_body(limit: int, gpu_label: str):
             with open(f"{folder}/manifest.jsonl", "w", encoding="utf-8") as stream:
                 stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
             store.commit()
+    with open(f"{folder}/manifest.jsonl", "w", encoding="utf-8") as stream:
+        stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    store.commit()
     audio_seconds = sum(r["duration_seconds"] for r in records)
     result = {"stage": f"smoke-{gpu_label}", "clips": len(records), "gpu": gpu_label,
               "rtf": round(gen_seconds / max(audio_seconds, 1), 3),
@@ -275,23 +283,99 @@ def generate_shard(shard: int = 0, shards: int = 8):
     return {"shard": shard, "rows": len(mine), "clips_before": len(done), "seconds": round(time.time() - begun)}
 
 
-@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES)
-def score(manifests: str = "shards"):
-    """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
-    import json, os, time
+def _sheet():
+    import json
+    return json.load(open("/root/" + SCORE_SHEET, encoding="utf-8"))
+
+
+def _score_one(record, row, asr, recognizer, mos_model, sheet):
+    """One clip through the frozen score sheet: ASR round-trip, digits, vowels, pace band, artifacts."""
     import numpy as np
     import soundfile as sf
     import torch
-    _setup()
-    from faster_whisper import WhisperModel
     from jiwer import cer, wer
     from scipy.signal import resample_poly
     from build_corpus import DIGIT_KINDS
     from run_evals import digit_accuracy
-    from tiny_voca.align import PhoneRecognizer
     from tiny_voca.harakat import vowel_margins
     from tiny_voca.sound import sound_measures
     from tiny_voca.text import scoring_text
+    wave, rate = sf.read(f"/root/corpus/{record['audio']}", dtype="float32")
+    segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
+                                 condition_on_previous_text=False)
+    transcript = " ".join(s.text.strip() for s in segments)
+    error = float(wer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+    chars = float(cer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+    try:
+        margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
+                                recognizer.blank)
+        floor = -6.5 if row["category"] in DIGIT_KINDS else (-6.5 if row["block"] == "course" else -1.0)
+        doubtful = [list(m) for m in margins if m[2] < floor]
+        vowels = len(margins)
+    except ValueError as failure:
+        doubtful, vowels = [[-1, str(failure), 0.0]], 0
+    digits = digit_accuracy(row["text"], transcript) if row["category"] in DIGIT_KINDS else None
+    heard_text = scoring_text(transcript)
+    hits = []
+    for item in row.get("latin_terms") or []:
+        forms = [scoring_text(item["term"])] + [scoring_text(a) for a in item["aliases"]]
+        heard = sum(heard_text.count(form) for form in forms if form)
+        hits.append({"term": item["term"], "hit": heard > 0, "heard": heard})
+    sound = sound_measures(wave, rate, row["text"])
+    mid_silence = longest_mid_silence(wave, rate)
+    clipped = round(float(np.mean(np.abs(wave) > 0.985)), 5)
+    buzz = median_flatness(wave, rate)
+    pace = sound["phones_per_second"]
+    slow, fast = sheet["pace_bands"].get(row["block"], (10, 16))
+    pace_flag = None if row["has_latin"] else ("slow" if pace < slow else "fast" if pace > fast else None)
+    f0_ref = (sheet.get("f0_ref_hz") or {}).get(record["voice_id"])
+    f0_off = f0_ref is not None and sound["f0_median_hz"] is not None \
+        and abs(sound["f0_median_hz"] - f0_ref) > sheet["f0_tolerance_ratio"] * f0_ref
+    reasons = []
+    if error > sheet["wer_max"]:
+        reasons.append("asr_mismatch")
+    if row["block"] == "course" and chars > sheet["cer_course_flag"]:
+        reasons.append("cer_flag")
+    if doubtful:
+        reasons.append("haraka_mismatch")
+    if digits and digits["accuracy"] is not None and digits["accuracy"] < sheet["digits_min_accuracy"]:
+        reasons.append("digit_mismatch")
+    if pace_flag:
+        reasons.append(f"pace_{pace_flag}")
+    if hits and not all(h["hit"] for h in hits):
+        reasons.append("latin_term_missed")
+    if mid_silence > sheet["mid_silence_max_s"]:
+        reasons.append("mid_silence")
+    if clipped > sheet["clipped_max_ratio"]:
+        reasons.append("clipping")
+    if buzz is not None and buzz > sheet["buzz_max_flatness"]:
+        reasons.append("buzz")
+    if f0_off:
+        reasons.append("f0_off")
+    record.update({"asr_transcript": transcript, "normalized_wer": round(error, 4), "normalized_cer": round(chars, 4),
+                   "doubtful_vowels": doubtful, "vowels_checked": vowels, "digits": digits,
+                   "digits_correct": digits["correct"] if digits else None,
+                   "digits_total": digits["expected"] if digits else None, "phones_per_second": pace,
+                   "pace_flag": pace_flag, "f0_spread_semitones": sound["f0_spread_semitones"],
+                   "f0_median_hz": sound["f0_median_hz"], "lufs": LUFS,
+                   "edge_silence_s": {"lead": sound["lead_silence_seconds"], "trail": sound["trail_silence_seconds"]},
+                   "mid_silence_s": mid_silence, "clipped_ratio": clipped, "flatness": buzz,
+                   "latin_terms_heard": hits, "latin_term_hits": sum(h["hit"] for h in hits) if hits else None,
+                   "latin_term_total": len(hits) if hits else None,
+                   "pred_mos": round(float(mos_model(torch.from_numpy(resample_poly(wave, 2, 3).astype(np.float32))[None].cuda(), 16000).item()), 3),
+                   "pred_mos_model": "UTMOS22 strong (tarepan/SpeechMOS v1.0.0, MIT)",
+                   "review_reasons": reasons, "status": "review" if reasons else "accepted"})
+    return record
+
+
+@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES)
+def score(manifests: str = "shards"):
+    """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
+    import json, os, time
+    import torch
+    _setup()
+    from faster_whisper import WhisperModel
+    from tiny_voca.align import PhoneRecognizer
     begun = time.time()
     store.reload()
     rows = {r["id"]: r for r in _rows()}
@@ -320,66 +404,11 @@ def score(manifests: str = "shards"):
             seen.add(key)
             records.append(record)
 
+    sheet = _sheet()
     for number, record in enumerate(records, 1):
-        row = rows[record["text_id"]]
-        wave, rate = sf.read(f"/root/corpus/{record['audio']}", dtype="float32")
-        segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
-                                     condition_on_previous_text=False)
-        transcript = " ".join(s.text.strip() for s in segments)
-        error = float(wer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
-        chars = float(cer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
-        try:
-            margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
-                                    recognizer.blank)
-            floor = -6.5 if row["category"] in DIGIT_KINDS else (-6.5 if row["block"] == "course" else -1.0)
-            doubtful = [list(m) for m in margins if m[2] < floor]
-            vowels = len(margins)
-        except ValueError as failure:
-            doubtful, vowels = [[-1, str(failure), 0.0]], 0
-        digits = digit_accuracy(row["text"], transcript) if row["category"] in DIGIT_KINDS else None
-        heard_text = scoring_text(transcript)
-        hits = []
-        for item in row.get("latin_terms") or []:
-            forms = [scoring_text(item["term"])] + [scoring_text(a) for a in item["aliases"]]
-            heard = sum(heard_text.count(form) for form in forms if form)
-            hits.append({"term": item["term"], "hit": heard > 0, "heard": heard})
-        sound = sound_measures(wave, rate, row["text"])
-        mid_silence = longest_mid_silence(wave, rate)
-        clipped = round(float(np.mean(np.abs(wave) > 0.985)), 5)
-        buzz = median_flatness(wave, rate)
-        pace = sound["phones_per_second"]
-        pace_flag = None if row["has_latin"] else ("slow" if pace < 10 else "fast" if pace > 16 else None)
-        reasons = []
-        if error > 0.15:
-            reasons.append("asr_mismatch")
-        if doubtful:
-            reasons.append("haraka_mismatch")
-        if digits and digits["accuracy"] is not None and digits["accuracy"] < 1.0:
-            reasons.append("digit_mismatch")
-        if pace_flag:
-            reasons.append(f"pace_{pace_flag}")
-        if hits and not all(h["hit"] for h in hits):
-            reasons.append("latin_term_missed")
-        if mid_silence > 0.8:
-            reasons.append("mid_silence")
-        if clipped > 0.001:
-            reasons.append("clipping")
-        if buzz is not None and buzz > 0.45:
-            reasons.append("buzz")
-        record.update({"asr_transcript": transcript, "normalized_wer": round(error, 4), "normalized_cer": round(chars, 4),
-                       "doubtful_vowels": doubtful, "vowels_checked": vowels, "digits": digits,
-                       "digits_correct": digits["correct"] if digits else None,
-                       "digits_total": digits["expected"] if digits else None, "phones_per_second": pace,
-                       "pace_flag": pace_flag, "f0_spread_semitones": sound["f0_spread_semitones"],
-                       "f0_median_hz": sound["f0_median_hz"], "lufs": LUFS,
-                       "edge_silence_s": {"lead": sound["lead_silence_seconds"], "trail": sound["trail_silence_seconds"]},
-                       "mid_silence_s": mid_silence, "clipped_ratio": clipped, "flatness": buzz,
-                       "latin_terms_heard": hits, "latin_term_hits": sum(h["hit"] for h in hits) if hits else None,
-                       "latin_term_total": len(hits) if hits else None,
-                       "pred_mos": round(float(mos_model(torch.from_numpy(resample_poly(wave, 2, 3).astype(np.float32))[None].cuda(), 16000).item()), 3),
-                       "pred_mos_model": "UTMOS22 strong (tarepan/SpeechMOS v1.0.0, MIT)",
-                       "review_reasons": reasons, "status": "review" if reasons else "accepted"})
-        print(f"[score] {number}/{len(records)} {record['id']} wer {error:.3f} cer {chars:.3f} pace {pace} {reasons}",
+        record = _score_one(record, rows[record["text_id"]], asr, recognizer, mos_model, sheet)
+        print(f"[score] {number}/{len(records)} {record['id']} wer {record['normalized_wer']:.3f} "
+              f"cer {record['normalized_cer']:.3f} pace {record['phones_per_second']} {record['review_reasons']}",
               flush=True)
     with open("/root/corpus/scored_manifest.jsonl", "w", encoding="utf-8") as stream:
         stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
@@ -410,6 +439,53 @@ def median_flatness(wave, rate):
         return None
 
 
+@app.function(image=score_image, gpu="T4", timeout=1800, volumes=VOLUMES)
+def canary(every: int = 50, batch: int = 40):
+    """Rolling bulk canary: every Nth clip across the shard journals, scored on the frozen sheet.
+
+    scripts/poll_bulk_v2.py runs this between generate passes and stops the generate app
+    when it returns ``pause: true`` (pre-registered spike rule: review share or hard artifacts).
+    """
+    import json, os, time
+    import torch
+    _setup()
+    from faster_whisper import WhisperModel
+    from tiny_voca.align import PhoneRecognizer
+    begun = time.time()
+    store.reload()
+    rows = {r["id"]: r for r in _rows()}
+    journal = []
+    for shard in range(8):
+        path = f"/root/corpus/shard-{shard}.jsonl"
+        if os.path.exists(path):
+            journal += [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    picked = journal[::every][-batch:]
+    if not picked:
+        return {"stage": "canary", "journal_clips": 0, "picked": 0, "pause": False,
+                "note": "no journal rows yet"}
+    asr = WhisperModel("large-v3-turbo", device="cuda", compute_type="int8_float16")
+    recognizer = PhoneRecognizer("cuda", local_files_only=False)
+    mos_model = torch.hub.load("tarepan/SpeechMOS:v1.0.0", "utmos22_strong", trust_repo=True).cuda().eval()
+    hf_cache.commit()
+    sheet = _sheet()
+    scored = [_score_one(record, rows[record["text_id"]], asr, recognizer, mos_model, sheet)
+              for record in picked if record["text_id"] in rows]
+    with open("/root/corpus/scored_canary.jsonl", "w", encoding="utf-8") as stream:
+        stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in scored)
+    store.commit()
+    hard = {"mid_silence", "clipping", "buzz"}
+    hard_hits = sum(any(reason in hard for reason in r["review_reasons"]) for r in scored)
+    review_share = round(sum(bool(r["review_reasons"]) for r in scored) / max(len(scored), 1), 3)
+    pause = (review_share > sheet["canary"]["pause_review_share"]
+             or hard_hits >= sheet["canary"]["pause_hard_artifacts"])
+    return {"stage": "canary", "journal_clips": len(journal), "picked": len(scored), "every": every,
+            "review_share": review_share,
+            "reasons": {key: sum(key in r["review_reasons"] for r in scored)
+                        for key in sorted({x for r in scored for x in r["review_reasons"]})},
+            "hard_artifact_clips": hard_hits, "pause": pause,
+            "thresholds": sheet["canary"], "seconds": round(time.time() - begun)}
+
+
 @app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
 def smoke(limit: int = SMOKE_ROWS):
     return _smoke_body(limit, "A10G")
@@ -422,17 +498,20 @@ def smoke_l4(limit: int = SMOKE_ROWS):
 
 
 @app.local_entrypoint()
-def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards"):
+def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards", batch: int = 40,
+         every: int = 50):
     if stage == "calibrate":
         print(calibrate.remote())
     elif stage == "smoke":
-        print(smoke.remote(limit))
+        print(smoke.remote(limit or SMOKE_ROWS))
     elif stage == "smoke-l4":
-        print(smoke_l4.remote(limit))
+        print(smoke_l4.remote(limit or SMOKE_ROWS))
     elif stage == "generate":
         handles = [generate_shard.spawn(k, shards) for k in range(shards)]
         print({"spawned": shards})
     elif stage == "score":
         print(score.remote(manifests))
+    elif stage == "canary":
+        print(canary.remote(every, batch))
     else:
         raise SystemExit(f"unknown stage {stage}")

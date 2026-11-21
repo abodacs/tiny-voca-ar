@@ -126,6 +126,29 @@ class TashkeelCATT:
         return out
 
 
+class TashkeelRawi:
+    """rawi-v3 (``text2tashkeel``, ONNX BiLSTM) — third voter, 2026-11-20.
+
+    Abdullah asked for a byT5 alternative; byT5 measured ~5.8 s/sentence and
+    dominated the consensus stage, rawi measures ~0.07 s. Apache-2.0, pure
+    onnxruntime, and architecturally independent (sequence labeller vs the two
+    seq2seq voters) — the disagreement it adds is the meaningful kind.
+    """
+
+    NAME = "rawi-v3 (text2tashkeel, ONNX BiLSTM)"
+    available = True
+
+    def __init__(self):
+        try:
+            from text2tashkeel import Diacritizer
+            self._diacritizer = Diacritizer("rawi-v3")
+        except Exception:
+            self.available = False
+
+    def __call__(self, texts):
+        return [self._diacritizer.diacritize(t) for t in texts]
+
+
 class TashkeelByT5:
     """``glonor/byt5-arabic-diacritization``: byte-level, batched on CPU.
 
@@ -158,7 +181,9 @@ class TashkeelByT5:
         return out
 
 
-ESPEAK_FIX = {"s̪": "sˤ", "t̪": "tˤ", "χ": "x"}   # espeak's own emphatic spellings
+# espeak-ng's raw Arabic IPA already matches the aligner labels (s̪, t̪, ð,
+# dˤ) once its split spelling is merged (d+ʒ, dental/pharyngeal marks, vowel+ː);
+# only χ needs remapping to the rules-side x (see word_diffs).
 STRESS = set("ˈˌ")
 
 
@@ -206,8 +231,25 @@ class EspeakYardstick:
             for char in token:
                 if char in STRESS or char in ".،؛!?":
                     continue
-                phones.append(ESPEAK_FIX.get(char, char))
-            espeak_words.append(collapse(strip_head_ʔ(phones)))
+                if char == "ː":
+                    # espeak spells a long vowel as vowel + ː (two chars) and a
+                    # doubled consonant as a consonant + ː length mark. The
+                    # rules side emits "aː" as ONE phone and writes doubling as
+                    # CC for collapse() to merge — normalise to that convention.
+                    if phones and phones[-1] in ("a", "i", "u"):
+                        phones[-1] += "ː"
+                    continue
+                if char == "\u032A" and phones:      # espeak splits the dental mark off s/t
+                    phones[-1] += char
+                    continue
+                if char == "\u02E4" and phones:      # … and the pharyngeal mark off d
+                    phones[-1] += char
+                    continue
+                if char == "ʒ" and phones and phones[-1] == "d":
+                    phones[-1] = "dʒ"                # affricate spelled d + ʒ
+                    continue
+                phones.append("x" if char == "χ" else char)
+            espeak_words.append(collapse(phones))
 
         items, _ = pieces(text)
         rule_words = []
@@ -217,6 +259,17 @@ class EspeakYardstick:
             for word in value:                       # word = [(phone, stress), ...]
                 phones = [p for p, _ in word if p in PHONE_SET]
                 rule_words.append(collapse(strip_head_ʔ(aligner_label(p) for p in phones)))
+
+        # The rules front end emits the connected-speech article: hamzat wasl +
+        # helping vowel gone (الْتِكنولوجية → t…). espeak keeps them — strip the
+        # espeak onset whenever the rules word starts with a non-ʔ consonant.
+        # (Words with qatʿ hamza keep ʔ on the rules side, so they never strip.)
+        for index, esp in enumerate(espeak_words):
+            if index >= len(rule_words) or not rule_words[index]:
+                continue
+            if rule_words[index][0] != "ʔ":
+                while esp and esp[0] in ("ʔ", "a", "aː", "i", "iː", "u", "uː"):
+                    esp.pop(0)
 
         bare = bare_words(text)
         diffs = []
@@ -269,7 +322,11 @@ class Consensus:
     def __init__(self, primary=None, secondary=None, tertiary=None):
         self.primary = primary or TashkeelCATT()
         self.secondary = secondary or TashkeelHF()
-        self.tertiary = tertiary or TashkeelByT5()
+        if tertiary is not None:
+            self.tertiary = tertiary
+        else:
+            fallback = TashkeelRawi()
+            self.tertiary = fallback if fallback.available else TashkeelByT5()
 
     def judge(self, bare_sentences, good=0.9, poor=0.5):
         """``{index: {verdict, agreement, disagreements, primary, secondary}}``.

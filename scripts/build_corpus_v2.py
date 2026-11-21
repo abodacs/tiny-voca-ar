@@ -703,7 +703,7 @@ def order_test(candidates, stats):
     return report["verdict"]
 
 
-def pick_course(stats, n=240, cap_per_file=6):
+def pick_course(stats, n=240, cap_per_file=9):
     """Candidates → filters → ensemble diacritization → consensus → selection.
 
     The written-prose rows (news + children's stories, 2026-11-20) ride the
@@ -725,6 +725,7 @@ def pick_course(stats, n=240, cap_per_file=6):
         for index, text in enumerate(sentences):
             candidates.append(dict(
                 id=f"prose2-{category}-{index:03d}", text=text, source_file="written-prose",
+                source_id=f"build_corpus_v2.py:prose:{category}:{index}",
                 origin="written for this project", source_license="Apache-2.0", source_url="",
                 block="prose", category=category, subject="", grade=""))
     stats.note("written_prose_candidates", sum(len(s) for s in WRITTEN_PROSE.values()))
@@ -754,7 +755,10 @@ def pick_course(stats, n=240, cap_per_file=6):
             stats.note("course_drop_duplicate")
             continue
         seen_bare.add(key)
-        pool.append(dict(row, text=text, terms=terms, block="course", category="course"))
+        is_prose = row.get("block") == "prose"     # keep written-prose identity
+        pool.append(dict(row, text=text, terms=terms,
+                         block="prose" if is_prose else "course",
+                         category=row["category"] if is_prose else "course"))
     stats.note("course_pool", len(pool))
 
     if args.skip_diacritize:

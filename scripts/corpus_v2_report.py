@@ -83,6 +83,51 @@ def voice_table(by_voice, similarity):
     return lines
 
 
+def pace_vs_clartts(by_block, baseline=13.5):
+    """Pre-registered proof: pace per block against the ClArTTS 13.5 phones/s baseline."""
+    lines = [f"| block | clips | pace med | Δ vs ClArTTS {baseline} |", "|---|---|---|---|"]
+    for block in sorted(by_block):
+        group = by_block[block]
+        pace = median([r.get("phones_per_second") for r in group])
+        delta = round(pace - baseline, 2) if pace is not None else None
+        lines.append(f"| {block} | {len(group)} | {pace} | {delta:+} |" if delta is not None
+                     else f"| {block} | {len(group)} | {pace} | — |")
+    return lines
+
+
+def latin_term_table(records):
+    """Per-term hit rates — the 30-term ear-check sheet for the highlights listen."""
+    totals = collections.defaultdict(lambda: [0, 0])
+    for record in records:
+        for item in record.get("latin_terms_heard") or []:
+            totals[item["term"]][0] += 1
+            totals[item["term"]][1] += 1 if item["hit"] else 0
+    if not totals:
+        return ["- no Latin-term rows in this manifest"]
+    lines = ["| term | clips | hit share |", "|---|---|---|"]
+    for term in sorted(totals):
+        seen, hit = totals[term]
+        lines.append(f"| {term} | {seen} | {hit / seen:.2f} |")
+    return lines
+
+
+def ledger_cost(accepted):
+    """E16 spend so far (closed + reserved caps) over accepted clips — cost per ACCEPTED clip."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import budget
+        spent, reserved = budget.committed(budget.read(budget.LEDGER))
+        e16 = sum(row.get("cost", 0.0) for row in budget.read(budget.LEDGER)
+                  if row["id"].startswith("E16") and row["event"] == "done")
+        reserved_e16 = sum(row["cap"] for row in budget.read(budget.LEDGER)
+                           if row["id"].startswith("E16") and row["event"] == "reserve")
+        per_clip = round((e16 + reserved_e16) / accepted, 4) if accepted else None
+        return {"e16_spent": round(e16, 4), "e16_reserved": round(reserved_e16, 4),
+                "ledger_spent": spent, "ledger_reserved": reserved, "cost_per_accepted_clip": per_clip}
+    except Exception as failure:
+        return {"error": str(failure)}
+
+
 def highlight_set(records, voices):
     """Stratified 40: course+Latin, digits, both voices, both blocks."""
     picks = []
@@ -116,7 +161,12 @@ def main():
     stats = json.loads(args.stats.read_text(encoding="utf-8")) if args.stats.exists() else {}
     calibration = json.loads(args.calibration.read_text(encoding="utf-8")) if args.calibration.exists() else {}
     by_category, by_voice = summarize(records)
+    by_block = collections.defaultdict(list)
+    for record in records:
+        by_block[record["block"]].append(record)
     reasons = collections.Counter(reason for r in records for reason in r.get("review_reasons", []))
+    accepted_count = sum(r["status"] == "accepted" for r in records)
+    cost = ledger_cost(accepted_count)
 
     similarity = {}
     if not args.skip_similarity:
@@ -147,21 +197,33 @@ def main():
     # ---- report.md + report.json
     report_lines = [
         "# Corpus v2 round 1 — report", "",
-        f"- clips scored: **{len(records)}**; accepted: **{sum(r['status'] == 'accepted' for r in records)}**",
+        f"- clips scored: **{len(records)}**; accepted: **{accepted_count}**",
         f"- rejection reasons: {dict(reasons.most_common())}",
+        f"- cost per accepted clip (E16, closed + reserved): **{cost.get('cost_per_accepted_clip')}** "
+        f"of the $8 projection (E16 spent {cost.get('e16_spent')} + reserved {cost.get('e16_reserved')})",
         f"- 7003 calibration (pace median): {calibration.get('pace_median')} on {calibration.get('rows')} rows",
         "- pace target 11–15 phones/s; number-heavy rows are the known slow spot (pilot 8.6–9.7)",
         "- F0 spread: pilot measured 1.60 st against the proposed 1.7 gate — resolved by listening, not by gate",
         "", "## By category", *category_table(by_category), "",
         "## By voice", *voice_table(by_voice, similarity), "",
+        "## Pace vs ClArTTS 13.5 phones/s", *pace_vs_clartts(by_block), "",
+        "## Latin terms — 30-term ear-check sheet", *latin_term_table(records), "",
         "## Quality dashboard (build)", "",
         f"- dialect hits: {stats.get('dialect_v1_hits', {})}; drops: {stats.get('drops', {})}",
         f"- course subjects: {stats.get('course_subjects', {})}",
     ]
     (ROOT / "work" / "corpus-v2" / "report.md").write_text("\n".join(report_lines), encoding="utf-8")
+    term_totals = collections.defaultdict(lambda: [0, 0])
+    for record in records:
+        for item in record.get("latin_terms_heard") or []:
+            term_totals[item["term"]][0] += 1
+            term_totals[item["term"]][1] += 1 if item["hit"] else 0
     (ROOT / "work" / "corpus-v2" / "report.json").write_text(json.dumps({
-        "clips": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
-        "reasons": dict(reasons.most_common()), "calibration": calibration,
+        "clips": len(records), "accepted": accepted_count,
+        "reasons": dict(reasons.most_common()), "calibration": calibration, "cost": cost,
+        "pace_by_block": {k: median([r.get("phones_per_second") for r in v]) for k, v in by_block.items()},
+        "latin_terms": {term: {"clips": seen, "hit_share": round(hit / seen, 3)}
+                        for term, (seen, hit) in sorted(term_totals.items())},
         "by_category": {k: {"clips": len(v), "accepted": sum(r["status"] == "accepted" for r in v),
                             "wer_median": median([r.get("normalized_wer") for r in v]),
                             "pace_median": median([r.get("phones_per_second") for r in v]),

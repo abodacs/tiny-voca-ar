@@ -26,3 +26,11 @@
 {"event": "done", "id": "E18", "gpu": "A10G", "seconds": 2005.0, "cost": 0.6739, "note": "teacher pilot, app wall times (builds included, conservative): A10G 1386 s (VoxCPM2 fail+smoke+full) = 0.466; T4 906 s (score smoke+full) = 0.163; CPU 978 s (Supertonic) = 0.045; booked as A10G-equivalent 2005 s = 0.674", "time": 1795050884}
 {"event": "reserve", "id": "E19-wsp", "cap": 2.0, "time": 1795205624}
 {"event": "done", "id": "E19-wsp", "gpu": "A10G", "seconds": 3380.0, "cost": 1.1361, "note": "WSP round 1: prepare 2 attempts (780 s), score 3 attempts (2400 s, two early crashes journaled), finalize 5 CPU attempts booked as 200 A10G-equiv; results-only publish to abdullah/tiny-voca-ar-wsp-r1 (private, tag wsp-r1)", "time": 1795210046}
+{"event": "reserve", "id": "E16-cal", "cap": 0.3, "time": 1795216900}
+{"event": "done", "id": "E16-cal", "gpu": "A10G", "seconds": 323.0, "cost": 0.1086, "note": "10 rows x 7003, median 16.05 ph/s (flag: above 16 -> proceed+flag default); includes ~180s failed first attempt (calibrate wrote audio/ dir it never made - fixed to calibration/audio)", "time": 1795217228}
+{"event": "reserve", "id": "E16-smoke-a", "cap": 0.5, "time": 1795217228}
+{"event": "reserve", "id": "E16-smoke-l4", "cap": 0.5, "time": 1795217228}
+{"event": "done", "id": "E16-smoke-a", "gpu": "A10G", "seconds": 397.0, "cost": 0.1334, "note": "prelim smoke (dead has_digits selector -> 25 rows x 2, no digits block); rtf 0.744, pace med 13.85", "time": 1795218412}
+{"event": "done", "id": "E16-smoke-l4", "gpu": "L4", "seconds": 556.0, "cost": 0.1359, "note": "prelim L4 probe: rtf 0.958 > 0.85 rule -> STAY on A10G; cost/clip 0.00272 vs A10G 0.00267", "time": 1795218922}
+{"event": "reserve", "id": "E16-smoke-a2", "cap": 0.5, "time": 1795218922}
+{"event": "reserve", "id": "E16-smoke-a-rerun", "cap": 0.5, "time": 1795220000}

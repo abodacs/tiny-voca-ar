@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "frozen": true,
+ "source": "frozen from smoke-A10G (80 clips, rtf 0.732), pre-bulk (classical/poetry keep the 10-16 defaults: smoke covers latin/digit/course rows only); no post-hoc tuning",
+ "wer_max": 0.15,
+ "cer_course_flag": 0.05,
+ "digits_min_accuracy": 1.0,
+ "mid_silence_max_s": 0.8,
+ "clipped_max_ratio": 0.001,
+ "buzz_max_flatness": 0.45,
+ "f0_tolerance_ratio": 0.2,
+ "pace_bands": {
+  "classical": [
+   10,
+   16
+  ],
+  "course": [
+   10.1,
+   16.5
+  ],
+  "utility": [
+   9.2,
+   16.9
+  ],
+  "prose": [
+   11.5,
+   16.4
+  ],
+  "poetry": [
+   10,
+   16
+  ]
+ },
+ "f0_ref_hz": {
+  "designed-narrator-7001": 119.3,
+  "designed-narrator-7003": 103.6
+ },
+ "canary": {
+  "every": 50,
+  "pause_review_share": 0.3,
+  "pause_hard_artifacts": 3
+ }
+}

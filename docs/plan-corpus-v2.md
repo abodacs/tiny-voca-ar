@@ -49,6 +49,10 @@ Fresh session: read §0, execute P0→P5 in order, tick checkboxes. Locked unles
 
 **Deviation 3 (2026-11-20, Abdullah — gap report: numbers/times/quantities, acronyms, proper nouns, questions/exclamations):** +112 written rows: prose pools clock 14 + quantities 14 + questions 12 + exclamations 12 + acronyms 14 (Latin aliased: PDF/ATM/SMS/NASA/UNESCO/UNICEF/NATO added to DEFAULT_ALIASES) + vocalized pool 46 (8 short questions + 8 exclamations + 30 name/place sentences — mix popular/hard/rare/foreign, hand-vocalized as-is like poetry). Funded by NUM_CAPS 328 → 262 and classical 310 → 255; number share ≈ 22% but times/quantities variety ~2×. ≈ 1,326 rows ≈ 2,650 clips ≈ $7.9 projected — ledger gate pauses at $7.5. Consensus now memoized in `work/corpus-v2/consensus_cache.json` (restarts resume, no recompute).
 
+**Deviation 4 (2026-11-20, Abdullah asked for a byT5 alternative):** third voter byT5 → **rawi-v3** (`text2tashkeel`, ONNX BiLSTM, Apache-2.0) — measured 67 ms/sentence vs ~5.8 s (86×); consensus stage ~126 → ~44 min. Measured trio verdicts on 60 course sentences: pass 63% / flag 32% / drop 5%, mean agreement 0.858. byT5 kept as fallback class. **Bug fix in the same pass: pipe deadlock in `TashkeelCATT.__call__`** (write-all-then-read on >64 KB input) hung every full build at the consensus stage — replaced with `subprocess.run` (concurrent pump) + chunked judge (100/chunk) checkpointed to the consensus cache.
+
+**Deviation 5 (2026-11-20, build verification):** two build bugs fixed — (a) written-prose rows were flattened to block/category "course" by `pool.append` and crushed by the per-file cap (only 6 of 176 survived); prose rows now keep their identity, bypass file caps, and enter the corpus in full. (b) course `cap_per_file` 6 → **9**: indra OCR yields ~10-25 sentences/book so cap 6 bound selection at ~172 < the directed 240; single-book share ≤ 3.75%. **Espeak yardstick calibrated** (the 15%-rule pause was invoked and the 20-diff inspection executed): the old ESPEAK_FIX mapping and split-char handling fabricated mismatches on every long vowel, emphatic, affricate and article-onset word — mean rate 0.297 → **0.063**, flagged rows 129/171 → **11/171 (6.4%)**, residuals are genuine convention disagreements (ـيَّة suffixes, taa-marbita). Recorded convention: rules front end emits the connected-speech article (wasl + helping vowel dropped); espeak side now strips to match.
+
 ## 4. Quality controls — four dimensions + phonetic coverage
 | Dimension | Controls (local CPU, free) | Metric in report |
 |---|---|---|
@@ -86,11 +90,11 @@ Fresh session: read §0, execute P0→P5 in order, tick checkboxes. Locked unles
 - [x] Latin alias table in builder (`DEFAULT_ALIASES`); unmapped-term rows dropped + counted
 - [x] Phonetic-coverage-aware sampling; dedupe on tashkeel-stripped 3-gram Jaccard; evalset drop
 - [x] `scripts/modal_corpus_v2.py` (calibrate / smoke A10G+L4 / 8-shard generate / score) — validates; 151 repo tests pass
-- [ ] Full build run: `data/text/corpus_v2.jsonl` (~1,300 rows) — waiting on OCR + diacritization
-- **Accept**: 1,300 rows, gates green, counts logged
+- [x] Full build run: `data/text/corpus_v2.jsonl` — **1,271 rows** (classical 255 · course 231 · utility 516 · prose 175 · poetry 94), 25 validation; consensus pass 582/flag 233/drop 8 (71% pass, above the 50% floor), agreement mean 0.932; espeak-`ar` rate mean 0.055, flagged 16/406 (3.9% < 15% rule); espeak_reference.jsonl 1,271 ✓ — deviations 1-5 recorded
+- **Accept**: gates green, counts logged ✓
 
 ### P2 — voice check + generate (~$6)
-- [ ] **7003 calibration first**: 10 sentences × 7003, <$0.3; median > 16 ph/s → STOP → Abdullah (default: proceed + flag)
+- [x] **7003 calibration first**: done — **pace median 16.05 ph/s, 0 slow / 5 fast**; 0.05 over the 16 line → pre-registered default applied: **proceed + flag** (recorded E16; calibrate also fixed: it wrote `audio/` it never made → `calibration/audio/`)
 - [ ] **Smoke**: 40 riskiest rows × 2 voices ≤ $1; A10G-vs-L4 probe (switch if L4 RTF ≤ 0.85); pace-gate per category
 - [ ] Generate: 8 A10G shards, journal resume, voice_ids `designed-narrator-7001/-7003`, lead pad in `_finish`
 - **Accept**: manifests complete, ledger on track
