@@ -290,3 +290,43 @@ class GeneratedWordsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoundThreeReadings(unittest.TestCase):
+    """Readings corpus v2 round 3 needs (2026-11-21): amounts with currency WORDS and decimals,
+    date-times, 24-hour times, year ranges, dot-grouped thousands. Each failed on FRONTEND_VERSION 2."""
+
+    def test_currency_word_reads_like_its_sign(self):
+        self.assertEqual(normalize_text("سعره 3.99 دولار").replace("سعره ", ""),
+                         normalize_text("$3.99").strip())
+
+    def test_riyal_with_halalas_counts_the_feminine_halala(self):
+        self.assertEqual(normalize_text("المبلغ 12.50 ريال"), "المبلغ اِثْنَا عَشَر رِيَال وَخَمْسُون هَلَلَة")
+        self.assertEqual(normalize_text("المبلغ 5.03 ريال"), "المبلغ خَمْسَةُ رِيَالَات وَثَلَاث هَلَلَات")
+        self.assertEqual(normalize_text("دفعت 1 ريال"), "دفعت رِيَال وَاحِد")
+
+    def test_accusative_spelling_of_the_currency_is_consumed(self):
+        self.assertEqual(normalize_text("دفعت 20 ريالا"), "دفعت عِشْرُون رِيَال")
+
+    def test_other_currencies_and_subunits(self):
+        self.assertIn("دَرَاهِم", normalize_text("7 درهم"))
+        self.assertIn("وَخَمْسَةُ فُلُوس", normalize_text("2.05 دينار"))
+        self.assertIn("قُرُوش", normalize_text("4.05 جنيه"))
+
+    def test_dot_grouped_thousands_are_one_number(self):
+        self.assertEqual(normalize_text("ب 1.250.000 ريال"), normalize_text("ب 1250000 ريال"))
+        self.assertIn("فَاصِلَة", normalize_text("الوزن 1.250 كيلو"))        # one dot group: a decimal
+
+    def test_datetime_gets_the_hour_word(self):
+        out = normalize_text("الموعد 2026-11-21 14:30")
+        self.assertIn("وَعِشْرِينَ السَّاعَةَ الثَّانِيَة وَالنِّصْف ظُهْرًا", out)
+
+    def test_24_hour_time_gets_its_part_of_day(self):
+        self.assertEqual(normalize_text("الساعة 19:00"), "الساعة السَّابِعَة مَسَاءً")
+        self.assertEqual(normalize_text("الساعة 16:15"), "الساعة الرَّابِعَة وَالرُّبْع عَصْرًا")
+        self.assertEqual(normalize_text("الساعة 00:30"), "الساعة الثَّانِيَةَ عَشْرَة وَالنِّصْف لَيْلًا")
+        self.assertEqual(normalize_text("الساعة 9:15 صباحا"), "الساعة التَّاسِعَة وَالرُّبْع صباحا")   # 12-hour: unchanged
+
+    def test_year_range_with_min_ila_is_genitive(self):
+        self.assertEqual(normalize_text("من 2024 إلى 2026"),
+                         "مِنْ عَامِ أَلْفَيْنِ وَأَرْبَعَةٍ وَعِشْرِينَ إِلَى عَامِ أَلْفَيْنِ وَسِتَّةٍ وَعِشْرِينَ")

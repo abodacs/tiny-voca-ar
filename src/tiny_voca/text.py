@@ -29,7 +29,7 @@ import json
 import re
 import unicodedata
 
-FRONTEND_VERSION = 2
+FRONTEND_VERSION = 3
 FRONTENDS = ("arabic",)
 FRONTEND_VARIABLE = "TINY_VOCA_FRONTEND"
 _frontend = "arabic"
@@ -236,27 +236,83 @@ def _counted(n, one, two, plural):
     return number_words(n) + " " + (plural if 3 <= n % 100 <= 10 else one)
 
 
-def _minutes(n):
+def _counted_feminine(n, one, two, plural):
+    """``n`` (below 100) of a feminine noun: the unit loses its ta marbuta, the ten gains one."""
     if n == 1:
-        return "دَقِيقَة وَاحِدَة"
+        return one + " وَاحِدَة"
     if n == 2:
-        return "دَقِيقَتَان"
+        return two
     if n <= 10:
-        return _FEMININE_UNITS[n] + " دَقَائِق"
+        return _FEMININE_UNITS[n] + " " + plural
     if n <= 19:
-        return _FEMININE_TEENS[n - 11] + " دَقِيقَة"
+        return _FEMININE_TEENS[n - 11] + " " + one
     unit = "ثَمَانٍ" if n % 10 == 8 else _FEMININE_UNITS[n % 10]          # ثَمَانِي only before its noun
     words = _TENS[n // 10] if n % 10 == 0 else unit + _AND + _TENS[n // 10]
-    return words + " دَقِيقَة"
+    return words + " " + one
 
 
-def _spell_time(match):
-    """A clock time on the twelve-hour dial: 3:45 -> الثَّالِثَة وَخَمْس وَأَرْبَعُون دَقِيقَة."""
-    hour, minute = int(match[1]) % 12 or 12, int(match[2])
+def _minutes(n):
+    return _counted_feminine(n, "دَقِيقَة", "دَقِيقَتَان", "دَقَائِق")
+
+
+def _part_of_day(hour24):
+    """Said after a time written on the 24-hour dial, where the 12-hour reading alone is ambiguous."""
+    if hour24 < 4:
+        return "لَيْلًا"
+    if hour24 < 12:
+        return "صَبَاحًا"
+    if hour24 < 15:
+        return "ظُهْرًا"
+    if hour24 < 18:
+        return "عَصْرًا"
+    return "مَسَاءً"
+
+
+def _clock_words(hour24, minute):
+    hour = hour24 % 12 or 12
     tail = {0: "", 15: _AND + "الرُّبْع", 30: _AND + "النِّصْف"}.get(minute)
     if tail is None:
         tail = _AND + _minutes(minute)
-    return " " + _HOURS[hour] + tail + " "
+    words = _HOURS[hour] + tail
+    if hour24 >= 13 or hour24 == 0:            # unambiguously 24-hour: say the part of day (v3)
+        words += " " + _part_of_day(hour24)
+    return words
+
+
+def _spell_time(match):
+    """A clock time read on the twelve-hour dial: 3:45 -> الثَّالِثَة وَخَمْس وَأَرْبَعُون دَقِيقَة;
+    19:00 -> السَّابِعَة مَسَاءً (a 24-hour time keeps its part of day)."""
+    return " " + _clock_words(int(match[1]), int(match[2])) + " "
+
+
+# A currency WORD after the amount (v3): "12.50 ريال". Keys: the bare written forms the word takes.
+_CURRENCY_WORDS = {
+    "ريال": (("رِيَال", "رِيَالَان", "رِيَالَات"), ("هَلَلَة", "هَلَلَتَان", "هَلَلَات"), True),
+    "دولار": (("دُولَار", "دُولَارَان", "دُولَارَات"), ("سِنْت", "سِنْتَان", "سِنْتَات"), False),
+    "يورو": (("يُورُو", None, "يُورُو"), ("سِنْت", "سِنْتَان", "سِنْتَات"), False),
+    "درهم": (("دِرْهَم", "دِرْهَمَان", "دَرَاهِم"), ("فِلْس", "فِلْسَان", "فُلُوس"), False),
+    "دينار": (("دِينَار", "دِينَارَان", "دَنَانِير"), ("فِلْس", "فِلْسَان", "فُلُوس"), False),
+    "جنيه": (("جُنَيْه", "جُنَيْهَان", "جُنَيْهَات"), ("قِرْش", "قِرْشَان", "قُرُوش"), False),
+}
+_CURRENCY_FORMS = {"ريال": "ريال", "ريالا": "ريال", "ريالات": "ريال", "دولار": "دولار", "دولارا": "دولار",
+                   "دولارات": "دولار", "يورو": "يورو", "درهم": "درهم", "درهما": "درهم", "دراهم": "درهم",
+                   "دينار": "دينار", "دينارا": "دينار", "دنانير": "دينار", "جنيه": "جنيه", "جنيها": "جنيه",
+                   "جنيهات": "جنيه"}
+_MONEY_WORD = re.compile(r"(?<![\d.,])(\d+(?:,\d{3})*)(?:\.(\d{1,2}))?\s?(" +
+                         "|".join(sorted(_CURRENCY_FORMS, key=len, reverse=True)) + r")\u064B?(?![\u0621-\u064A])")
+# 1.250.000: two or more dot groups of three digits are thousands separators (one group stays a decimal).
+_DOT_THOUSANDS = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3}){2,})(?![\d.])")
+
+
+def _spell_money_word(match):
+    """12.50 ريال -> اِثْنَا عَشَر رِيَال وَخَمْسُون هَلَلَة (the halala is counted as feminine)."""
+    (one, two, plural), (part, two_parts, parts), feminine_part = _CURRENCY_WORDS[_CURRENCY_FORMS[match[3]]]
+    whole, hundredths = int(match[1].replace(",", "")), int((match[2] or "0").ljust(2, "0"))
+    words = _counted(whole, one, two, plural) if whole or not hundredths else ""
+    if hundredths:
+        count = _counted_feminine if feminine_part else _counted
+        words += (_AND if words else "") + count(hundredths, part, two_parts, parts)
+    return " " + words + " "
 
 
 def _spell_money(match):
@@ -431,6 +487,25 @@ _DMY = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})(?![\d/])"
 # A day-month without a year is only a date when the first number cannot be a month (17/11, never 3/4).
 _DM = re.compile(r"(?<![\d/.])(\d{1,2})\s*/\s*(\d{1,2})(?![\d/])")
 _ISO = re.compile(r"(?<![\d/.])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d/-])")
+_ISO_TIME = re.compile(r"(?<![\d/.])(\d{4})-(\d{1,2})-(\d{1,2})[ T]([01]?\d|2[0-3]):([0-5]\d)(?![\d:])")
+_MIN_ILA_YEARS = re.compile(rf"(?<![\u0621-\u064A]){_letters_with_marks('من')}\s+(\d{{4}})\s+"
+                            rf"({_letters_with_marks('إلى')}|{_letters_with_marks('حتى')})\s+(\d{{4}})(?!\d)")
+
+
+def _spell_iso_time(match):
+    year, month, day = int(match[1]), int(match[2]), int(match[3])
+    if not _valid_date(day, month, year):
+        return match[0]
+    return " " + _date_words(day, month, year) + " السَّاعَةَ " + _clock_words(int(match[4]), int(match[5])) + " "
+
+
+def _spell_min_ila_years(match):
+    """من 2024 إلى 2026 -> مِنْ عَامِ أَلْفَيْنِ وَأَرْبَعَةٍ وَعِشْرِينَ إِلَى عَامِ ... (years in the genitive)."""
+    first, second = int(match[1]), int(match[3])
+    if not 1000 <= first < second <= 2999:
+        return match[0]
+    to = "حَتَّى" if "ح" in match[2] else "إِلَى"
+    return f" مِنْ عَامِ {_year_words(first)} {to} عَامِ {_year_words(second)} "
 
 
 def _spell_iso(match):
@@ -659,10 +734,14 @@ _LATIN_WORD = re.compile(r"[A-Za-z]+")
 def normalize_text(text):
     text = unicodedata.normalize("NFKC", text).translate(_MARKS_TO_ASCII).translate(_FOREIGN).translate(_DIGITS)
     text = _LATIN_WORD.sub(lambda match: LEXICON.get(match[0].lower(), match[0]), text)
+    text = _DOT_THOUSANDS.sub(lambda match: match[1].replace(".", ""), text)
     text = _MONEY.sub(_spell_money, text)
+    text = _MONEY_WORD.sub(_spell_money_word, text)
+    text = _ISO_TIME.sub(_spell_iso_time, text)            # date + time: the hour word joins them (v3)
     text = _TIME.sub(_spell_time, text)
     text = _ISO.sub(_spell_iso, text)                      # dates before phones: 2026-11-17 is not a number run
     text = _YEAR_RANGE.sub(_spell_year_range, text)
+    text = _MIN_ILA_YEARS.sub(_spell_min_ila_years, text)
     text = _DAY_RANGE.sub(_spell_day_range, text)
     text = _DAY_MONTH.sub(_spell_day_month, text)
     text = _MONTH_YEAR.sub(_spell_month_year, text)
