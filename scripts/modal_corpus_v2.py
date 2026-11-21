@@ -90,6 +90,26 @@ score_image = _with_project(modal.Image.debian_slim(python_version="3.11").apt_i
     "numpy", "pyloudnorm"))
 
 
+# Batched teacher (nanovllm-voxcpm, MIT; logic in scripts/teacher_nano.py). Pinned commit; torch 2.7 +
+# the matching prebuilt flash-attn wheel; the build fails on import, before any GPU second is billed.
+NANO_COMMIT = "b839543"
+nano_image = _with_project(modal.Image.from_registry("nvidia/cuda:12.6.3-devel-ubuntu22.04", add_python="3.11")
+    .apt_install("ffmpeg", "git", "libsndfile1")
+    .pip_install("torch==2.7.1", "torchaudio==2.7.1", "numpy", "soundfile", "librosa", "pyloudnorm", "scipy")
+    .pip_install("https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/"
+                 "flash_attn-2.8.3+cu12torch2.7cxx11abiTRUE-cp311-cp311-linux_x86_64.whl")
+    .pip_install(f"nano-vllm-voxcpm @ git+https://github.com/a710128/nanovllm-voxcpm@{NANO_COMMIT}")
+    .run_commands("python -c 'import flash_attn, nanovllm_voxcpm'"))
+# Abdullah, 2026-11-21: Modal runs only when the ledger has the credit. Each stage's cap is checked
+# (budget.py check) before launch AND bounds its function timeout, so a runaway cannot pass the cap.
+NANO_CAPS = {"nano-smoke": 0.25}
+A10G_PER_HOUR = 1.10 * 1.10                     # budget.RATES["A10G"] * OVERHEAD
+
+
+def _timeout_for(cap):
+    return int(cap / A10G_PER_HOUR * 3600)
+
+
 def _setup():
     import sys
     sys.path[:0] = ["/root/src", "/root/scripts"]
@@ -646,6 +666,67 @@ def smoke_l4(limit: int = SMOKE_ROWS):
     return _smoke_body(limit, "L4")
 
 
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-smoke"]), volumes=VOLUMES)
+def nano_smoke(text: str = "data/text/ab_smoke_r2.jsonl", out: str = "nano-smoke", concurrency: int = 32):
+    """The round-2 A/B rows x both voices, Way 2, through the batched engine. Compare with the PyTorch
+    continuation takes of the same rows (ab/): gate yield, pace, label fit, then Abdullah's ears.
+    Score: --stage score --manifests nano-smoke --text <text> --sheet scripts/score_sheet_v3.json"""
+    import asyncio, json, os, time
+    import soundfile as sf
+    _setup()
+    from teacher_nano import NanoTeacher
+    from tiny_voca.text import phonemize
+    begun = time.time()
+    _check_voices({v: "/root/" + ("voice-7001.wav" if "7001" in v else "voice-7003.wav") for v in VOICES})
+    os.makedirs(f"/root/corpus/{out}/audio", exist_ok=True)
+    journal_path = f"/root/corpus/{out}/manifest.jsonl"
+    done = {json.loads(l)["id"] for l in open(journal_path)} if os.path.exists(journal_path) else set()
+    rows = {r["id"]: r for r in _rows(text)}
+    prompt_text = json.load(open("/root/" + VOICES_JSON, encoding="utf-8"))["calibration_text"]
+    requests = [dict(key=f"{r['id']}_{v}", row_id=r["id"], text=r["teacher_text"], voice_id=v, seed=SEED,
+                     n_phones=len(phonemize(r["text"]).ids)) for r in rows.values() for v in VOICES
+                if f"{r['id']}_{v}" not in done]
+    journal = open(journal_path, "a", encoding="utf-8")
+
+    def keep(result):
+        row = rows[result["row_id"]]
+        finished, native, edges = _finish(result["wave"], result["sample_rate"])
+        pace, f0 = _pace(finished, RATE, row["text"])
+        record = _clip_record(row, result["voice_id"], SEED, finished, native, result["generation_seconds"], edges, {
+            "seed_used_after_retries": result["seed_used"], "speed": None, "phones_per_second_quick": pace,
+            "f0_median_hz": f0, "condition": "continuation", "attempts": result["attempts"],
+            "teacher_engine": f"nanovllm-voxcpm@{NANO_COMMIT}"}, prefix=f"{out}/audio")
+        sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+        journal.write(json.dumps(record, ensure_ascii=False) + "\n")
+        journal.flush()
+
+    async def run():
+        teacher = NanoTeacher(max_num_seqs=concurrency)
+        await teacher.start()
+        for v in VOICES:
+            await teacher.add_voice(v, "/root/" + ("voice-7001.wav" if "7001" in v else "voice-7003.wav"), prompt_text)
+        loaded = time.time() - begun
+        await teacher.speak_all(requests, concurrency=concurrency, on_done=keep)
+        await teacher.stop()
+        return loaded
+
+    loaded = asyncio.run(run())
+    journal.close()
+    store.commit()
+    records = [json.loads(l) for l in open(journal_path)]
+    audio = sum(r["duration_seconds"] for r in records)
+    wall = time.time() - begun - loaded
+    return {"clips": len(records), "load_seconds": round(loaded), "generate_seconds": round(wall),
+            "audio_seconds": round(audio), "throughput_rtf": round(wall / max(audio, 1), 3)}
+
+
+def _reserve(run_id, cap):
+    """The ledger must hold ``cap`` free, or nothing is launched (exit 1 from budget.py)."""
+    import subprocess, sys
+    if subprocess.run([sys.executable, "scripts/budget.py", "check", run_id, "--cap", str(cap)]).returncode:
+        raise SystemExit(f"{run_id}: not enough credit for its cap {cap} USD - not launched")
+
+
 @app.local_entrypoint()
 def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards", batch: int = 40,
          every: int = 50, round_k: int = 1, text: str = TEXT, sheet: str = SCORE_SHEET, condition: str = "reference",
@@ -667,6 +748,10 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
         for k in range(shards):
             regenerate_shard.spawn(round_k, k, shards, "scored_manifest.jsonl", text, condition, pairs)
         print({"spawned": shards, "round": round_k})
+    elif stage == "nano-smoke":
+        _reserve("E20-nano-smoke", NANO_CAPS["nano-smoke"])
+        print(nano_smoke.remote(text if text != TEXT else "data/text/ab_smoke_r2.jsonl", out or "nano-smoke"))
+        print("close the reservation: python3 scripts/budget.py done E20-nano-smoke --gpu A10G --seconds <billed>")
     elif stage == "score":
         print(score.remote(manifests, text, sheet))
     elif stage == "canary":
