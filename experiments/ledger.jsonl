@@ -34,3 +34,9 @@
 {"event": "done", "id": "E16-smoke-l4", "gpu": "L4", "seconds": 556.0, "cost": 0.1359, "note": "prelim L4 probe: rtf 0.958 > 0.85 rule -> STAY on A10G; cost/clip 0.00272 vs A10G 0.00267", "time": 1795218922}
 {"event": "reserve", "id": "E16-smoke-a2", "cap": 0.5, "time": 1795218922}
 {"event": "reserve", "id": "E16-smoke-a-rerun", "cap": 0.5, "time": 1795220000}
+{"event": "done", "id": "E16-smoke-a-rerun", "gpu": "A10G", "seconds": 636.0, "cost": 0.2138, "note": "seed-rerun: structure identical 80/80 but audio NOT deterministic (dur drift med 3.6% max 32.7%, pace drift med 0.45 ph/s) -> proof fails as stated, recorded as finding; rtf 0.781", "time": 1795220768}
+{"event": "done", "id": "E16-smoke-a2", "gpu": "A10G", "seconds": 590.0, "cost": 0.1983, "note": "corrected smoke: 40 rows incl DIGIT_KINDS x 2 voices, rtf 0.732, pace med 13.39, blocks course/prose/utility; sheet frozen from this run", "time": 1795220800}
+{"event": "reserve", "id": "E16-gen", "cap": 5.0, "time": 1795220800}
+{"event": "done", "id": "E16-gen", "gpu": "A10G", "seconds": 13920.0, "cost": 4.6787, "note": "8 shards 02:26-02:55 wall, 2542/2542 clips; seconds = wall x 8 task estimate; canary spike fired at 2026 clips (review 47.5%, hard artifacts 0) -> completed per deviation note (waste already sunk, artifacts clean), diagnosis: spelled-digit ASR numeralization + classical/poetry slow pace + 1 catastrophic take", "time": 1795222728}
+{"event": "reserve", "id": "E16-score", "cap": 1.5, "time": 1795222728}
+{"event": "done", "id": "E16-score", "gpu": "T4", "seconds": 4020.0, "cost": 0.7247, "note": "score attempts: 11+2 min died on manifests-shadowing bug (pre-existing, fixed), 17s smoke-path isolation test, final 50 min run 2542/2542; plus ~1 min loads", "time": 1795227885}

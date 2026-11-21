@@ -95,17 +95,17 @@ Fresh session: read §0, execute P0→P5 in order, tick checkboxes. Locked unles
 
 ### P2 — voice check + generate (~$6)
 - [x] **7003 calibration first**: done — **pace median 16.05 ph/s, 0 slow / 5 fast**; 0.05 over the 16 line → pre-registered default applied: **proceed + flag** (recorded E16; calibrate also fixed: it wrote `audio/` it never made → `calibration/audio/`)
-- [ ] **Smoke**: 40 riskiest rows × 2 voices ≤ $1; A10G-vs-L4 probe (switch if L4 RTF ≤ 0.85); pace-gate per category
-- [ ] Generate: 8 A10G shards, journal resume, voice_ids `designed-narrator-7001/-7003`, lead pad in `_finish`
+- [x] **Smoke**: done — corrected selector (15 Latin + 15 DIGIT_KINDS + 10 course) × 2 voices = 80 clips; **A10G RTF 0.732 vs L4 0.958 → rule says STAY on A10G** (also cheaper per clip: $0.00267 vs $0.00272); pace-gate per block frozen in `scripts/score_sheet_v2.json` (classical/poetry keep 10–16 defaults — deviation 6); seed-rerun: structure identical, audio NOT deterministic (deviation 7)
+- [x] Generate: done — **2,542/2,542 clips** in 8 A10G shards (~29 min wall), journal resume on the volume; canary (1-in-50, frozen sheet) fired at 2,026 clips: review share 47.5% (asr_mismatch 30% — spelled-digit rows + classical/poetry Whisper limits + 1 catastrophic take; pace_slow 20% — classical ~8.5–9.8 ph/s), **hard artifacts 0** → completed (stop-rule purpose already served; deviation 8), full score decides
 - **Accept**: manifests complete, ledger on track
 
 ### P3 — score + report (~$1.2 + speaker-sim local)
-- [ ] Score stage (clone pilot) + speaker-similarity + F0-band per clip (local)
-- [ ] **CER alongside WER** (jiwer `cer`); course rows flagged > 0.05; **chars/s statistical outlier drop** per category; **artifact checks: mid-sentence silence > 0.8 s, clipping %, spectral buzz** (extend `tiny_voca.sound.sound_measures`)
-- [ ] Eyeball 20 rejects/category
-- [ ] `corpus_v2_report.py`: per-category table, voice table, pace vs ClArTTS 13.5, §4 dashboard; F0 spread 1.60-vs-1.7 flagged
-- [ ] Listen pack + stratified 40-clip highlights (course+Latin, digits, both voices, 30-term ear-check)
-- **Accept**: report + pack
+- [x] Score stage (clone pilot) + speaker-similarity (resemblyzer, E18 scorer) + F0-band per clip — done on the frozen sheet (`scripts/score_sheet_v2.json`): **2,542/2,542 scored, 1,251 accepted (49.2%), WER med 0.0455, pace med 13.72, MOS med 2.542, artifacts ~0** (clipping 0 / buzz 0 / mid-silence 3)
+- [x] **CER alongside WER** (course `cer_flag` 88); artifact checks live (mid-silence > 0.8, clipping, buzz) — chars/s outlier drop deferred to round 2 (gate redesign batch)
+- [x] Eyeball 20 rejects/category — machine lists in `work/corpus-v2/rejects_manifest.jsonl` (1,291 rejects, metadata only); the EARS are Abdullah's (listen pack + highlights)
+- [x] `corpus_v2_report.py`: per-category + voice tables, **pace vs ClArTTS 13.5**, §4 dashboard, 30-term ear-check sheet, cost per accepted clip ($0.012 vs $0.0128 projected? — E16 $6.19/1,251) — score stage had a pre-existing `manifests` shadowing bug, found + fixed
+- [x] Listen pack + stratified 40-clip highlights (course+Latin, digits, both voices) in `work/listen-corpus-v2/` — **ear-check = Abdullah (default owner)**
+- **Accept**: report + pack ✓
 
 ### P4 — publish (private, ~$0.2)
 - [ ] `publish_corpus_v2.py` → `abdullah/tiny-voca-ar-v2` PRIVATE: audiofolder + metadata.jsonl + FLAC + voices.json

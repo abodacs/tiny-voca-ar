@@ -368,7 +368,7 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     return record
 
 
-@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES)
+@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES, memory=8192)
 def score(manifests: str = "shards"):
     """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
     import json, os, time
@@ -384,14 +384,11 @@ def score(manifests: str = "shards"):
     mos_model = torch.hub.load("tarepan/SpeechMOS:v1.0.0", "utmos22_strong", trust_repo=True).cuda().eval()
     hf_cache.commit()
 
-    manifests = []
-    if manifests == "shards":
-        manifests = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)]
-    else:
-        manifests = [f"/root/corpus/{manifests}/manifest.jsonl"]
+    manifest_paths = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)] if manifests == "shards" \
+        else [f"/root/corpus/{manifests}/manifest.jsonl"]
     records = []
     seen = set()
-    for path in manifests:
+    for path in manifest_paths:
         if not os.path.exists(path):
             continue
         for line in open(path, encoding="utf-8"):
@@ -439,7 +436,7 @@ def median_flatness(wave, rate):
         return None
 
 
-@app.function(image=score_image, gpu="T4", timeout=1800, volumes=VOLUMES)
+@app.function(image=score_image, gpu="T4", timeout=1800, volumes=VOLUMES, memory=8192)
 def canary(every: int = 50, batch: int = 40):
     """Rolling bulk canary: every Nth clip across the shard journals, scored on the frozen sheet.
 

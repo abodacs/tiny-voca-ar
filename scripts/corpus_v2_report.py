@@ -7,8 +7,8 @@
 Produces work/corpus-v2/report.md + report.json and the listening pack
 work/listen-corpus-v2/ (index.html, score_sheet.csv, audio/, highlights/).
 
-Speaker similarity per clip vs its narrator reference runs here, locally (the
-recorded E15 lever; ECAPA on CPU). UTMOS is reported, never gated; the
+Speaker similarity per clip vs its narrator reference runs here, locally
+(resemblyzer, the E18 pilot scorer — baseline narrator cos 0.9017). UTMOS is reported, never gated; the
 consensus/espeak/dialect numbers come from build_stats.json.
 """
 
@@ -26,18 +26,16 @@ F0_BAND = {"designed-narrator-7001": (118.6 * 0.8, 118.6 * 1.2),
            "designed-narrator-7003": (106.9 * 0.8, 106.9 * 1.2)}
 
 
-def speaker_similarity(model, reference_wave, clip_wave):
+def speaker_similarity(encoder, reference_wave, clip_wave):
+    """Cosine similarity on resemblyzer embeddings — same scorer as the E18 pilot (0.9017 baseline)."""
     import numpy as np
-    import torch
+    from resemblyzer import preprocess_wav
+
     def embed(wave, rate):
-        if rate != 16000:
-            from scipy.signal import resample_poly
-            import math
-            g = math.gcd(rate, 16000)
-            wave = resample_poly(wave, 16000 // g, rate // g)
-        return model.encode_batch(torch.from_numpy(np.asarray(wave, dtype=np.float32))[None]).squeeze()
-    a, b = embed(reference_wave[0], reference_wave[1]), embed(clip_wave[0], clip_wave[1])
-    return float(torch.nn.functional.cosine_similarity(a, b, dim=0))
+        return encoder.embed_utterance(preprocess_wav(np.asarray(wave, dtype=np.float32), source_sr=rate))
+
+    a, b = embed(*reference_wave), embed(*clip_wave)
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 
 def median(values):
@@ -172,9 +170,8 @@ def main():
     if not args.skip_similarity:
         try:
             import soundfile as sf
-            from speechbrain.inference.speaker import SpeakerEncoder
-            encoder = SpeakerEncoder.from_hparams(
-                source="speechbrain/speaker-embedding-ecapa-voxceleb", savedir="work/corpus-v2/ecapa")
+            from resemblyzer import VoiceEncoder
+            encoder = VoiceEncoder("cpu")
             refs = {}
             for voice_id in by_voice:
                 path = args.audio_root / "voices" / f"{voice_id}.wav"
