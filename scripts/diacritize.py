@@ -25,16 +25,146 @@ TATWEEL = "\u0640"
 TANWEEN = "\u064B"
 # "مرحباً" (marks on the alef) and "مرحبًا" (marks on the letter) are the same
 # pronunciation; the diacritizers disagree on which one they write.
-_TANWEEN_ON_ALEF = re.compile(r"ا([\u064B-\u0650])")
+# Only tanween fath sits on an alif; the swap keeps the alif. (The old pattern took any
+# vowel after a bare alif and dropped the alif: اِشَادَ became ًِشَادَ - audit 2026-11-21.)
+_TANWEEN_ON_ALEF = re.compile("ا" + TANWEEN)
 
 
 def normalize_marks(text):
     text = unicodedata.normalize("NFKC", text).replace(TATWEEL, "")
-    text = _TANWEEN_ON_ALEF.sub(rf"\1{TANWEEN}", text)
+    text = _TANWEEN_ON_ALEF.sub(TANWEEN + "ا", text)
     # Sukun on the definite-article lam is optional (hamzat wasl); one tool
     # writes it, the other does not. Treat both as the same word.
     text = "\n".join(re.sub(r"^الْ", "ال", w) for w in text.split(" "))
     return re.sub(r"\s+", " ", text).strip()
+
+
+_LETTER = re.compile(r"[ء-غف-يٱ]")
+_MARKS = set(chr(c) for c in range(0x064B, 0x0653)) | {"ٰ"}
+_ALIF_FAMILY = set("اأإآٱ")
+
+
+def transfer_marks(source, diacritized):
+    """``source`` with the marks of ``diacritized`` on its letters, or None.
+
+    A diacritizer may only ADD marks. Its own output loses punctuation (CATT
+    drops ؟ ! , .) and can lose or change letters, so the corpus text is the
+    SOURCE string, letter for letter, with the diacritizer's marks copied on.
+    The one letter change kept is a hamza seat inside the alif family
+    (bare ا -> أ/إ restores a dropped hamza). Any other letter difference
+    (a letter added, lost or swapped) returns None: the output is not a
+    diacritization of the source. Audit 2026-11-21.
+
+    Marks the SOURCE already carries are kept (only ADD): where the voter
+    has no mark the source's fills it; where the voter has a DIFFERENT vowel,
+    or lacks a source shadda, the two readings conflict and None is returned
+    (see mark_conflicts). Before 2026-11-21 the voter silently replaced them
+    (CATT turned Shawqi's vocative قاهرَ into قَاهِرُ). A letter with two
+    source vowels is OCR noise (قَوَاهَُ) and its source marks are ignored.
+    """
+    if diacritized is None:
+        return None
+    theirs = []                                   # [letter, marks]
+    for char in unicodedata.normalize("NFKC", diacritized).replace(TATWEEL, ""):
+        if _LETTER.match(char):
+            theirs.append([char, ""])
+        elif char in _MARKS and theirs:
+            theirs[-1][1] += char
+    mine = _letters_and_marks(_tanween_to_letter(source))
+    if len(mine) != len(theirs):
+        return None
+    if _conflicts(mine, theirs):
+        return None
+    out, k = [], 0
+    for char in unicodedata.normalize("NFKC", source).replace(TATWEEL, ""):
+        if _LETTER.match(char):
+            (letter, marks), own = theirs[k], _clean(mine[k][1])
+            k += 1
+            if letter != char and not (letter in _ALIF_FAMILY and char in _ALIF_FAMILY):
+                return None
+            if char != "ا":           # the seat swap is one-way: bare ا may gain a hamza, a hamza is never lost
+                letter = char
+            if not any(m in _VOWEL_CLASS for m in marks):
+                marks = "".join(m for m in marks if m == _SHADDA) + "".join(m for m in own if m in _VOWEL_CLASS)
+            out.append(letter + marks)
+        elif char not in _MARKS:
+            out.append(char)
+    return normalize_marks("".join(out))
+
+
+_SHADDA = "\u0651"
+_VOWEL_CLASS = set(chr(c) for c in range(0x064B, 0x0651)) | {"\u0652"}   # tanween, short vowels, sukun
+_TANWEEN_AFTER_ALIF = re.compile("([ء-غف-ي])ا([\u064B-\u064D])")
+
+
+def _tanween_to_letter(text):
+    """حقاً -> حقًا: the older convention puts the tanween on the alif."""
+    return _TANWEEN_AFTER_ALIF.sub(r"\1\2ا", unicodedata.normalize("NFKC", text).replace(TATWEEL, ""))
+
+
+def _letters_and_marks(text):
+    pairs = []
+    for char in unicodedata.normalize("NFKC", text).replace(TATWEEL, ""):
+        if _LETTER.match(char):
+            pairs.append([char, ""])
+        elif char in _MARKS and pairs:
+            pairs[-1][1] += char
+    return pairs
+
+
+def _clean(own):
+    """A letter's source marks; two vowels on one letter is OCR noise and counts as none."""
+    return "" if sum(m in _VOWEL_CLASS for m in own) > 1 else own
+
+
+def _conflicts(mine, theirs):
+    """Indices of letters where the source's marks and the voter's disagree."""
+    bad = []
+    for k, ((_, own), (_, marks)) in enumerate(zip(mine, theirs)):
+        own = _clean(own)
+        vowel = [m for m in own if m in _VOWEL_CLASS]
+        voter = [m for m in marks if m in _VOWEL_CLASS]
+        if (vowel and voter and vowel != voter) or (_SHADDA in own and _SHADDA not in marks):
+            bad.append(k)
+    return bad
+
+
+def mark_conflicts(source, diacritized):
+    """Words of ``source`` whose own marks the voter contradicts (for reports and drops)."""
+    if diacritized is None:
+        return []
+    mine = _letters_and_marks(_tanween_to_letter(source))
+    theirs = _letters_and_marks(diacritized)
+    if len(mine) != len(theirs):
+        return []
+    bad, words, k = set(_conflicts(mine, theirs)), [], 0
+    for word in source.split():
+        n = len(_letters_and_marks(_tanween_to_letter(word)))
+        if any(i in bad for i in range(k, k + n)):
+            words.append(word)
+        k += n
+    return words
+
+
+def mark_ratio(text):
+    """Share of letters carrying a mark: >= 0.5 means the author vocalized the line."""
+    pairs = _letters_and_marks(text)
+    return sum(bool(m) for _, m in pairs) / max(len(pairs), 1)
+
+
+def keep_source(source, result):
+    """A consensus result whose texts are re-based on ``source`` (see transfer_marks)."""
+    result = dict(result)
+    raw_primary = result.get("primary")
+    for key in ("primary", "secondary"):
+        if result.get(key) is not None:
+            result[key] = transfer_marks(source, result[key])
+    if result.get("primary") is None:
+        note = "diacritizer changed the letters of the source"
+        if conflicts := mark_conflicts(source, raw_primary):
+            note = "diacritizer contradicts the source's own marks: " + " ".join(conflicts[:6])
+        result.update(verdict="drop", agreement=0.0, note=note)
+    return result
 
 
 def bare_words(text):
@@ -295,6 +425,8 @@ def _phones_of(sentence, collapse_gems=False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from tiny_voca.text import PHONE_SET, pieces
 
+    if sentence is None:
+        return None
     items, _ = pieces(sentence)
     out = []
     for is_punct, value in items:
@@ -334,11 +466,17 @@ class Consensus:
         With a third voter (CATT), agreement counts a word agreed when at
         least two of the three outputs produce the same collapsed phones.
         """
-        first = self.primary(bare_sentences)
-        second = self.secondary(bare_sentences) if getattr(self.secondary, "available", True) else [None] * len(bare_sentences)
-        third = self.tertiary(bare_sentences) if getattr(self.tertiary, "available", False) else None
+        first = [transfer_marks(s, t) for s, t in zip(bare_sentences, self.primary(bare_sentences))]
+        second = [transfer_marks(s, t) for s, t in zip(bare_sentences, self.secondary(bare_sentences))] \
+            if getattr(self.secondary, "available", True) else [None] * len(bare_sentences)
+        third = [transfer_marks(s, t) for s, t in zip(bare_sentences, self.tertiary(bare_sentences))] \
+            if getattr(self.tertiary, "available", False) else None
         out = {}
         for index, (a, b) in enumerate(zip(first, second)):
+            if a is None:
+                out[index] = {"verdict": "drop", "agreement": 0.0, "disagreements": [], "primary": None,
+                              "note": "diacritizer changed the letters of the source"}
+                continue
             if b is None:
                 out[index] = {"verdict": "flag", "agreement": None, "disagreements": [],
                               "primary": a, "note": "second diacritizer unavailable"}
