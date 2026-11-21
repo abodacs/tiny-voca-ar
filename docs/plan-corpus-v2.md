@@ -167,3 +167,38 @@ checklists in place; A1-8/A1-9 go to E17 notes.
 
 Not adopted: real-audio mixing stays out (designed-only narrators keep rights clean; the writeup solves the same
 problem with designed voices). Lessons 2 + 8 now carry build-up flow diagrams of this pipeline (teach style).
+
+## 13. Amendment A2 (2026-11-21): first-principles audit → redesign
+
+The round-1 audit (`scripts/audit_corpus_v2.py`, human calibration on ClArTTS test clips)
+found that the frozen sheet measured the wrong things. The redesign is
+`docs/corpus-quality-design.md` (text contract → voice contract → render + select →
+human-calibrated judges → coverage → targeted ears). It governs round 2. Round-1 audio stays as
+rendered, and its re-gate uses score sheet v3 (`scripts/score_sheet_v3.json`, written from
+the human calibration before gating).
+
+| Round-1 fault | Root cause | Fixed in |
+|---|---|---|
+| alifs deleted (اعلنت → علنت, ~18 rows) | `normalize_marks` regex matched any vowel on a bare alif | `diacritize.py` + test |
+| ؟ ! , . lost in course/prose | CATT drops punctuation; its output was used as the text | `diacritize.transfer_marks`: voters only add marks |
+| label lacks spoken ʔ + vowel (انْ → `n`) | prose authored without hamzas | `WRITTEN_PROSE` (122 sentences) + contract lint |
+| label lacks the kasra of إ (إنْ → `ʔ n`, 87 rows) | front end reads written marks only | `text_contract.explicit_hamza_vowel` (front end v3 later) |
+| nonsense alias (AI → الاستعنائي), kg → kilometre | authoring | `DEFAULT_ALIASES` |
+| digit gate never fired | reference digits read from numerals only | `run_evals.digit_accuracy` (all callers) |
+| numeral runs scored as cardinals | `scoring_text` on an ambiguous transcript | `tiny_voca.text.transcript_errors` (all 6 WER sites) |
+| vowel floor −1.0 flags 57% of human clips | floor calibrated on the wrong domain | kept at v1 (−1.0 / −6.5): Abdullah's ears found most clips only −1.0 rejected are bad; the recogniser fits teacher audio better than human (gap 0.03 vs 0.08) |
+| WER 0.15 fails 26% of human classical clips | a fail does not prove a bad take | kept at 0.15; fails are re-sampled (best-of-N), never waved through — 0.4 let in real slips |
+| babble / dropped words invisible | no label-level judge | `harakat.label_fit` in the scorer |
+| silent skips (publish, scorer) | swallowed errors | both stages fail loudly; P4 path is `work/corpus-v2/modal/vol` |
+
+Round-2 text: `data/text/corpus_v2_r2.jsonl` (1,268 rows, contract hits 0, consensus pass
+636; side files `work/corpus-v2/corpus_v2_r2.*`). New stages: `--stage regenerate --round-k k`
+(failed clips only, seed + k) and `--manifests regen-k` scoring. Paid steps wait for Abdullah.
+
+## 14. Round 2 executed (2026-11-21)
+
+Continuation cloning for both voices (A/B winner + Abdullah's ear), 905 of 1,268 rows (budget kept
+at 37), sheet v3.2, one re-try round: **1,438 / 1,810 clips (79%), 2.26 h**, published PRIVATE as
+`abdullah/tiny-voca-ar-v2` (round 2 only; round 1 withdrawn). Round-2-only copy: Modal volume
+`tiny-voca-corpus-v2-r2` (`/dataset` = the published set, `/records` = scores). Open: phonics 0/16,
+ض softened in both voices, remaining 363 rows unrendered (needs budget), public flip is Abdullah's.

@@ -1,0 +1,62 @@
+{
+ "version": 3.2,
+ "frozen": true,
+ "source": "human ClArTTS test clips (scripts/regate_corpus_v2.py calibrate), set before re-gating",
+ "haraka_floor": {
+  "default": -1.0,
+  "course": -6.5,
+  "digits": -6.5
+ },
+ "haraka_floor_human_5pct": -6.5,
+ "gap_pf_max": 0.2489,
+ "word_fails_max": 3.0,
+ "wer_max": {
+  "default": 0.15
+ },
+ "wer_human_fail_share_classical": 0.263,
+ "cer_course_flag": 0.05,
+ "digits_exact": true,
+ "latin_term_gate": false,
+ "pace_bands": {
+  "classical": [
+   10,
+   16
+  ],
+  "course": [
+   10.1,
+   16.5
+  ],
+  "utility": [
+   9.2,
+   16.9
+  ],
+  "prose": [
+   11.5,
+   16.4
+  ],
+  "poetry": [
+   10,
+   16
+  ]
+ },
+ "mid_silence_max_s": 0.8,
+ "clipped_max_ratio": 0.001,
+ "buzz_max_flatness": 0.45,
+ "f0_tolerance_ratio": 0.2,
+ "f0_ref_hz": {
+  "designed-narrator-7001": 119.3,
+  "designed-narrator-7003": 103.6
+ },
+ "canary": {
+  "every": 50,
+  "pause_review_share": 0.3,
+  "pause_hard_artifacts": 3
+ },
+ "kept_from_v1": "pace bands, artifact lines, f0 band, canary (style and signal gates; no human set for them)",
+ "pace_bands_by_voice": {
+  "designed-narrator-7003": [
+   13.0,
+   20.5
+  ]
+ }
+}

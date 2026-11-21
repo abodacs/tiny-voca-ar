@@ -155,3 +155,109 @@ def decidable_share():
 
 def skeleton(word):
     return strip_tashkeel(word)
+
+
+# ------------------------------------------------------------ label fit
+
+FIT_VOWELS = ("a", "i", "u", "aː", "iː", "uː")
+FIT_EDGE = 8                 # phones counted as the head / tail of a clip
+WORD_FAIL_SHARE = 0.6        # a word fails when this share of its phones (and >= 3) are errors
+
+
+def label_words(text):
+    """Recogniser label names of the phones of ``text`` and the word index of each."""
+    labels, word_of, word = [], [], 0
+    for symbol in phonemize(text).symbols:
+        if symbol in PHONE_SET:
+            labels.append(aligner_label(symbol))
+            word_of.append(word)
+        elif symbol.startswith("<sp") or symbol in {",", ".", "?", "!", ";", ":", "—", "…"}:
+            word += 1
+    return labels, word_of
+
+
+def _log_likelihood(sub, targets):
+    try:
+        import torch
+    except ImportError:
+        return ctc_log_likelihood(sub, targets, 0)
+    frames = sub.shape[0]
+    nll = torch.nn.functional.ctc_loss(torch.from_numpy(np.ascontiguousarray(sub, dtype=np.float32))[:, None, :],
+                                       torch.tensor([targets], dtype=torch.long), torch.tensor([frames]),
+                                       torch.tensor([len(targets)]), blank=0, reduction="sum", zero_infinity=True)
+    return -float(nll)
+
+
+def label_fit(log_probs, text, label_id, blank=0, rivals=()):
+    """Does a recording say the phones of its label? Works on any sentence.
+
+    The word judge (an ASR transcript) cannot see tashkeel and folds hamza
+    seats, and ``vowel_margins`` only compares a written vowel with the other
+    vowels, so a dropped word, a babbled take, or a label that lacks a spoken
+    ʔ + vowel (bare alif read as wasl) pass both. Here the recogniser's
+    log-probs are restricted to the Arabic labels and:
+
+    * ``gap_pf``: (best free path - label) log-likelihood per frame. Near 0
+      when the audio fits its label; large when it fits some other phone string.
+    * edit operations between the greedy free decoding and the label, with
+      ``word_fails``: words whose phones are mostly wrong (>= 3 and >= 60%).
+    * ``rival_gaps``: the same gap for other texts (``[(name, text)]``), to ask
+      which spelling the audio says.
+
+    Thresholds belong to the caller and must come from human recordings
+    (scripts/regate_corpus_v2.py calibrate): the recogniser alone disagrees
+    with a professional reader on about a quarter of the phones.
+    """
+    from rapidfuzz.distance import Levenshtein
+    names = ["<blank>"] + sorted({aligner_label(s) for s in PHONE_SET})
+    cols = [blank] + [label_id(n) for n in names[1:]]
+    index = {n: i for i, n in enumerate(names)}
+    sub = log_probs[:, cols]
+    sub = sub - np.logaddexp.reduce(sub, axis=1, keepdims=True)
+    hyp, previous = [], -1
+    for k in sub.argmax(1):
+        if k != previous and k != 0:
+            hyp.append(names[k])
+        previous = k
+    frames = sub.shape[0]
+    best = float(sub.max(1).sum())
+    ref, word_of = label_words(text)
+    if not ref:
+        raise ValueError("no labels to score")
+    counts = dict(S=0, D=0, I=0, vowel_sub=0, vowel_del=0, vowel_ins=0, cons_sub=0, cons_del=0, cons_ins=0,
+                  glottal_ins=0, glottal_del=0, head_err=0, tail_err=0)
+    confusions, bad_words, n = [], {}, len(ref)
+    for op in Levenshtein.editops(ref, hyp):
+        position = op.src_pos
+        if op.tag == "replace":
+            a, b = ref[position], hyp[op.dest_pos]
+            counts["S"] += 1
+            counts["vowel_sub" if a in FIT_VOWELS else "cons_sub"] += 1
+            confusions.append(f"{a}>{b}")
+        elif op.tag == "delete":
+            a = ref[position]
+            counts["D"] += 1
+            counts["vowel_del" if a in FIT_VOWELS else "cons_del"] += 1
+            counts["glottal_del"] += a == "ʔ"
+            confusions.append(f"{a}>-")
+        else:
+            b = hyp[op.dest_pos]
+            counts["I"] += 1
+            counts["vowel_ins" if b in FIT_VOWELS else "cons_ins"] += 1
+            counts["glottal_ins"] += b == "ʔ"
+            confusions.append(f"->{b}")
+            position = min(position, n - 1)
+        counts["head_err"] += position < FIT_EDGE
+        counts["tail_err"] += position >= n - FIT_EDGE
+        word = str(word_of[position])
+        bad_words[word] = bad_words.get(word, 0) + 1
+    sizes = {}
+    for w in word_of:
+        sizes[str(w)] = sizes.get(str(w), 0) + 1
+    word_fails = sorted(int(w) for w, e in bad_words.items() if e >= 3 and e >= WORD_FAIL_SHARE * sizes[w])
+    gap = (best - _log_likelihood(sub, [index[x] for x in ref])) / frames
+    rival_gaps = {name: round((best - _log_likelihood(sub, [index[x] for x in label_words(t)[0]])) / frames, 4)
+                  for name, t in rivals}
+    return dict(n_ref=n, n_hyp=len(hyp), **counts, per=round((counts["S"] + counts["D"] + counts["I"]) / n, 4),
+                frames=frames, gap_pf=round(gap, 4), word_fails=word_fails, confusions=confusions,
+                bad_words=bad_words, rival_gaps=rival_gaps or None, hyp=" ".join(hyp), ref=" ".join(ref))
