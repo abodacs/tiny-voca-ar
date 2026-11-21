@@ -78,8 +78,8 @@ def checks(wave, rate, words):
 
 
 def word_error_rate(reference, hypothesis):
-    from jiwer import wer
-    return float(wer(scoring_text(reference), scoring_text(hypothesis) or "<empty>"))
+    from tiny_voca.text import transcript_errors
+    return transcript_errors(reference, hypothesis)[0]
 
 
 def load_teacher(device):

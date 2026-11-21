@@ -69,12 +69,11 @@ def flux_agreement(base_wave, wave):
 
 def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wave=None, out_dir=None):
     """Score one model at one seed over ``cases``; returns rows (one dict per case)."""
-    from jiwer import wer
     from scipy.signal import resample_poly
     from run_evals import digit_accuracy
     from tiny_voca.harakat import vowel_margins
     from tiny_voca.infer import speak_text
-    from tiny_voca.text import scoring_text
+    from tiny_voca.text import transcript_errors
     from resemblyzer import preprocess_wav
     import torch
 
@@ -92,7 +91,7 @@ def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wav
                                                condition_on_previous_text=False)
         transcript = " ".join(segment.text.strip() for segment in segments)
         row = {"variant": model._wsp_variant, "seed": seed, "id": case["id"], "kind": case["kind"],
-               "wer": round(float(wer(scoring_text(case["text"]), scoring_text(transcript) or "<empty>")), 4),
+               "wer": round(transcript_errors(case["text"], transcript)[0], 4),
                "audio_seconds": audio, "synthesis_seconds": round(synth, 3)}
         if case["kind"] in ("phone", "order_id"):
             row["digits"] = digit_accuracy(case["text"], transcript)

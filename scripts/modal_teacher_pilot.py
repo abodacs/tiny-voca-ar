@@ -297,14 +297,13 @@ def score(teachers: str = "voxcpm2,supertonic3"):
     import torch
     _setup()
     from faster_whisper import WhisperModel
-    from jiwer import wer
     from scipy.signal import resample_poly
     from build_corpus import DIGIT_KINDS
     from run_evals import digit_accuracy
     from tiny_voca.align import PhoneRecognizer
     from tiny_voca.harakat import vowel_margins
     from tiny_voca.sound import sound_measures
-    from tiny_voca.text import scoring_text
+    from tiny_voca.text import scoring_text, transcript_errors
     begun = time.time()
     pilot.reload()
     rows = {r["id"]: r for r in _rows()}
@@ -335,7 +334,7 @@ def score(teachers: str = "voxcpm2,supertonic3"):
             segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
                                          condition_on_previous_text=False)
             transcript = " ".join(s.text.strip() for s in segments)
-            error = float(wer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+            error = transcript_errors(row["text"], transcript)[0]
             try:
                 margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
                                         recognizer.blank)

@@ -35,7 +35,7 @@ import soundfile as sf
 from tiny_voca.align import PhoneRecognizer
 from tiny_voca.evalset import KINDS, cases
 from tiny_voca.harakat import vowel_margins
-from tiny_voca.text import phonemize, scoring_text
+from tiny_voca.text import phonemize, transcript_errors
 
 RATE = 24000
 
@@ -52,20 +52,28 @@ def _plain(token):
     return token.translate(_STRIP_MARKS).translate(_HAMZA_FORMS)
 
 
+def _digits_in(text):
+    """Digits a text says, in order: numerals as written, digit words as digits."""
+    out = ""
+    for token in text.split():
+        digits = "".join(re.findall(r"[0-9]", token))
+        if digits:
+            out += digits
+            continue
+        plain = _plain(token.strip(".,;:!?()«»-—…،؟"))
+        out += _DIGIT_WORDS.get(plain, _DIGIT_WORDS.get(plain[1:], "") if plain.startswith("و") and len(plain) > 1 else "")
+    return out
+
+
 def digit_accuracy(text, transcript):
     """The share of digits a recogniser heard right. A wrong digit is worse than
     a wrong word: it is reported separately for phone numbers and order ids.
     A recogniser often writes the numeral itself ("050-1234567") where the
-    speech spelled the digits; both spellings are read, in order."""
-    expected = "".join(re.findall(r"[0-9]", text))
-    heard = ""
-    for token in transcript.split():
-        digits = "".join(re.findall(r"[0-9]", token))
-        if digits:
-            heard += digits
-            continue
-        plain = _plain(token.strip(".,;:!?()«»-—…"))
-        heard += _DIGIT_WORDS.get(plain, _DIGIT_WORDS.get(plain[1:], "") if plain.startswith("و") and len(plain) > 1 else "")
+    speech spelled the digits; both spellings are read, in order, on BOTH
+    sides: corpus v2 references spell the digits as words, and reading only
+    numerals there found no digits and turned the gate off (audit 2026-11-21)."""
+    expected = _digits_in(text)
+    heard = _digits_in(transcript)
     matches = sum(block.size for block in difflib.SequenceMatcher(None, expected, heard, autojunk=False)\
                   .get_matching_blocks())
     return {"expected": len(expected), "heard": len(heard), "correct": matches,
@@ -95,7 +103,6 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from check_harakat import model_voice, teacher_voice
     from faster_whisper import WhisperModel
-    from jiwer import wer
     from scipy.signal import resample_poly
     say = teacher_voice(args.references, args.voice, args.device, args.steps) if args.teacher else model_voice(args.checkpoint, args.voice, args.device)
     asr = WhisperModel(args.asr_model, device=args.device, compute_type="int8_float16" if args.device == "cuda" else "int8")
@@ -122,7 +129,7 @@ def main():
             segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
                                          condition_on_previous_text=False)
             transcript = " ".join(segment.text.strip() for segment in segments)
-            error = float(wer(scoring_text(case["text"]), scoring_text(transcript) or "<empty>"))
+            error = transcript_errors(case["text"], transcript)[0]
             try:
                 margins = vowel_margins(recognizer.log_probs(wave, RATE), case["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
                 doubtful, vowels = [list(m) for m in margins if m[2] < args.min_vowel_margin], len(margins)

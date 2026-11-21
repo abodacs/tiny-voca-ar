@@ -776,6 +776,40 @@ def scoring_text(text):
     return re.sub(r"(?<!\S)و (?=\S)", "و", text)             # "و 12" and "واثنا عشر": the conjunction joins its word
 
 
+def _numerals_as_digits(text):
+    return re.sub(r"[0-9]+", lambda m: " " + " ".join(_ONES[int(c)] for c in m[0]) + " ", text)
+
+
+def _latin_as_letter_names(text):
+    return re.sub(r"\b[A-Za-z]{1,4}\b", lambda m: " " + " ".join(_LETTER_NAMES.get(c.upper(), c) for c in m[0]) + " ",
+                  text)
+
+
+def transcript_errors(reference, transcript):
+    """``(wer, cer, reading)`` of a recogniser ``transcript`` against the
+    ``reference`` that was read, both through ``scoring_text``.
+
+    A transcript is ambiguous where the speech was spelled: a recogniser writes
+    "130945" for six digits read one by one, and "rb" or "bdf" for spelled Latin
+    letters. ``scoring_text`` reads a numeral run as one cardinal number, so a
+    right digit string scored as five wrong words (audit 2026-11-21: 57 false
+    rejects in corpus v2). Each spelled reading of the transcript is tried and
+    the closest one is kept, with its name; the reference is never changed.
+    Digits themselves are checked by digit accuracy, not here.
+    """
+    from jiwer import cer, wer
+    ref = scoring_text(reference)
+    best = None
+    for reading, text in (("plain", transcript), ("digits", _numerals_as_digits(transcript)),
+                          ("latin", _latin_as_letter_names(transcript)),
+                          ("digits+latin", _latin_as_letter_names(_numerals_as_digits(transcript)))):
+        hyp = scoring_text(text) or "<empty>"
+        score = (float(wer(ref, hyp)), float(cer(ref, hyp)), reading)
+        if best is None or score[0] < best[0]:
+            best = score
+    return best
+
+
 # ---------------------------------------------------------------- one word
 
 def _units(word):
