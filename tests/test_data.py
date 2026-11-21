@@ -230,6 +230,32 @@ class DataTests(unittest.TestCase):
             self.assertLess(float(stored["prosody"][voiced, 0].abs().median()), 0.1)   # 200 Hz -> log(F0/200) = 0
             self.assertEqual(len(load_acoustic_rows(output, "train", c)), 2)
 
+    def test_train_preparation_rejects_rows_that_leak_an_eval_sentence(self):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        import soundfile as sf
+        from tiny_voca.prepare import prepare_split
+        c = Config()
+        stream = io.BytesIO()
+        sf.write(stream, 0.1 * np.sin(2 * np.pi * 200 * np.arange(12000) / 24000), 24000, format="WAV")
+        # written_v1-0005 held eval case short-3 inside it and reached the v0.1.0 training set.
+        texts = ["نَعَمْ، هَذَا صَحِيحٌ تَمَامًا.", "السَّمَاءُ صَافِيَةٌ الْيَوْمَ."]
+        rows = [{"id": str(i), "text": t, "voice_id": "F2", "audio": {"bytes": stream.getvalue()}} for i, t in enumerate(texts)]
+        for split, accepted in (("train", 1), ("validation", 2)):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "source.parquet"
+                pq.write_table(pa.Table.from_pylist([dict(r, split=split) for r in rows]), source)
+                output = root / "features"
+                output.mkdir()
+                prepare_split(SimpleNamespace(output=output, inputs=[source], split=split, text_column="text",
+                                              speaker_column="voice_id", resume=False), c)
+                self.assertEqual(len(recover(output / f"{split}.jsonl")), accepted)
+                if split == "train":
+                    reasons = [r["reason"] for r in recover(output / "train.rejected.jsonl")]
+                    self.assertEqual(len(reasons), 1)
+                    self.assertIn("leaks eval case short-3 (contained)", reasons[0])
+
 
 if __name__ == "__main__":
     unittest.main()

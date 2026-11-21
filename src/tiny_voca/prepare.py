@@ -20,6 +20,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from .config import Config
+from .evalset import LeakFinder
 from .journal import append, atomic_json, file_hash, json_safe, recover
 
 MIN_FRAMES = 32
@@ -114,6 +115,7 @@ def prepare_split(args, c):
         if not (args.output/entry["path"]).is_file():
             raise ValueError(f"committed feature file is missing: {entry['path']}")
     accepted_count, rejected_count = len(entries), len(rejected)
+    leaks = LeakFinder() if args.split == "train" else None   # no eval sentence in training (lesson L4)
     with manifest.open("a", encoding="utf-8") as accepted_stream, rejects.open("a", encoding="utf-8") as rejected_stream:
         for source_index, source in enumerate(args.inputs):
             for index, row in enumerate(records(source)):
@@ -136,6 +138,9 @@ def prepare_split(args, c):
                     text, speaker = row[args.text_column], row[args.speaker_column]
                     if not isinstance(text, str) or not text.strip():
                         raise ValueError("text must be a nonempty string")
+                    leak = leaks(text) if leaks else []
+                    if leak:
+                        raise ValueError(f"leaks eval case {leak[0][1]['id']} ({leak[0][0]})")
                     if speaker not in c.speakers:
                         raise ValueError(f"unknown speaker {speaker!r}; expected {c.speakers}")
                     provenance = json_safe({k:row[k] for k in ("text_id", "origin", "source_id", "source_license", "source_url", "teacher_model", "reference_audio") if k in row})

@@ -20,6 +20,8 @@ Minimal pairs have their own sets in ``tiny_voca.harakat``: ``GROUPS`` (the
 same letters, other marks) and ``SOUND_GROUPS`` (one consonant or one length).
 """
 
+import re
+
 CASES = (
     ("short", "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ."),
     ("short", "شُكْرًا لَكَ، إِلَى اللِّقَاءِ."),
@@ -81,3 +83,44 @@ def cases():
         counts[kind] = counts.get(kind, 0) + 1
         rows.append({"id": f"{kind}-{counts[kind]}", "kind": kind, "text": text})
     return rows
+
+
+# Leak check (docs/plan-round3.md, lesson L4). A 4.5M model can memorize its training text, so an
+# eval sentence must not reach training whole, inside a longer row, or as a long shared run of words.
+LEAK_RUN_WORDS = 8
+
+
+def _runs(words, n):
+    return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+
+def _run_words(scoring_text, text):
+    # Numerals are left out of the shared-run check: templates share "+966 50" by design, and
+    # read as digit words that prefix alone is 7 words. Exact and contained still see the digits.
+    return scoring_text(re.sub(r"[0-9٠-٩+]+", " ", text)).split()
+
+
+class LeakFinder:
+    """``finder(text)`` -> ``[(check, case), ...]``: one entry per eval sentence that ``text`` leaks,
+    the strictest check that fires ("exact", "contained" or "shared_run"), all after ``scoring_text``.
+    The shared-run check ignores numerals (see ``_run_words``)."""
+
+    def __init__(self, eval_cases=None, n=LEAK_RUN_WORDS):
+        from .text import scoring_text
+        self.scoring_text, self.n, self.evals = scoring_text, n, []
+        for case in cases() if eval_cases is None else eval_cases:
+            words = scoring_text(case["text"]).split()
+            if words:
+                self.evals.append((case, " ".join(words), _runs(_run_words(scoring_text, case["text"]), n)))
+
+    def __call__(self, text):
+        words = self.scoring_text(text).split()
+        joined, runs, found = " ".join(words), _runs(_run_words(self.scoring_text, text), self.n), []
+        for case, eval_joined, eval_runs in self.evals:
+            if joined == eval_joined:
+                found.append(("exact", case))
+            elif f" {eval_joined} " in f" {joined} ":
+                found.append(("contained", case))
+            elif runs & eval_runs:
+                found.append(("shared_run", case))
+        return found

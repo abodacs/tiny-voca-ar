@@ -28,7 +28,7 @@ from pathlib import Path
 import random
 import sys
 
-from tiny_voca.evalset import cases
+from tiny_voca.evalset import LeakFinder
 from tiny_voca.text import needs_tashkeel, normalize_text, phonemize, scoring_text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -168,7 +168,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=20261118)
     args = parser.parse_args()
-    held_out = {scoring_text(case["text"]) for case in cases()}
+    leaks = LeakFinder()                             # exact, contained or shared 8-word run (lesson L4)
     rows, seen, dropped = [], set(), collections.Counter()
 
     def add(identifier, category, text, origin, source_id, licence, url):
@@ -176,7 +176,7 @@ def main():
         if key in seen:
             dropped["duplicate"] += 1
             return
-        if key in held_out:
+        if leaks(text):
             dropped["in_eval_set"] += 1
             return
         if needs_tashkeel(text) or phonemize(text).unknown:
