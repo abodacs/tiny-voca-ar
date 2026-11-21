@@ -15,6 +15,9 @@ one retry (build stage), never blind best-of-2.
     python3 scripts/budget.py check E16-score --cap 1.5
     modal run --detach scripts/modal_corpus_v2.py --stage score
     modal volume get tiny-voca-corpus-v2 / work/corpus-v2/modal/ --force
+    # adaptive best-of-N (docs/corpus-quality-design.md C2): failed clips only, seed + k
+    modal run --detach scripts/modal_corpus_v2.py --stage regenerate --round-k 1 --shards 4
+    modal run --detach scripts/modal_corpus_v2.py --stage score --manifests regen-1
 
 Teacher facts (read from the pilot, E18): VoxCPM2 ``openbmb/VoxCPM2``
 (Apache-2.0), package from GitHub at 300e426 (PyPI lacks ``seed``). Length is
@@ -44,6 +47,28 @@ VOICES = {
 }
 CALIBRATION_ROWS = 10
 SMOKE_ROWS = 40
+# Generation-time sanity: no reading of any block is this slow or fast (human ClArTTS 13.5 ph/s; the
+# 2026-11-21 audit found a 28.6 s babble take at 3.4 ph/s that VoxCPM2's retry_badcase let through).
+PACE_SANITY = (6.0, 24.0)
+# Rule (Abdullah, 2026-11-21): speech audio is never edited, spliced or padded inside - not the narrator
+# samples, not corpus clips. A 7003 sample with silence spliced in at its commas sounded cut; pause and
+# pace come from the voice alone. The committed samples are pinned: a changed file stops every stage.
+VOICE_SHA256 = {
+    "designed-narrator-7001": "7ecf4538445c4aed753ba9d2d3f765eb54758f8010c45316a8d115572c364030",
+    "designed-narrator-7003": "1919833818c1d635fd96579ea0ea296324ef81a45292634fe331364025bffc68",
+}
+
+
+def _check_voices(paths):
+    """``paths``: {voice_id: file}. Raise unless every narrator sample is the pinned original."""
+    import hashlib
+    for voice_id, path in paths.items():
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if digest != VOICE_SHA256[voice_id]:
+            raise SystemExit(f"{voice_id}: {path} is not the pinned original sample (sha256 {digest[:12]}...)")
+
+
+VOICES_JSON = "data/voices/voxcpm2/voices.json"   # design calibration line = both narrators' reference transcript
 SCORE_SHEET = "scripts/score_sheet_v2.json"  # frozen gates + pace bands; see freeze_score_sheet_v2.py
 
 
@@ -51,7 +76,8 @@ def _with_project(image):
     return (image.add_local_dir("src", "/root/src", ignore=["__pycache__"])
             .add_local_dir("scripts", "/root/scripts", ignore=["__pycache__"])
             .add_local_file(SCORE_SHEET, "/root/" + SCORE_SHEET)
-            .add_local_file(TEXT, "/root/" + TEXT)
+            .add_local_dir("data/text", "/root/data/text")
+            .add_local_file(VOICES_JSON, "/root/" + VOICES_JSON)
             .add_local_file(VOICES["designed-narrator-7001"], "/root/voice-7001.wav")
             .add_local_file(VOICES["designed-narrator-7003"], "/root/voice-7003.wav"))
 
@@ -60,7 +86,7 @@ voxcpm_image = _with_project(modal.Image.debian_slim(python_version="3.11").apt_
     "voxcpm @ git+https://github.com/OpenBMB/VoxCPM@300e4260b509066151d623dc9c0aa922cf82232b", "soundfile", "librosa",
     "pyloudnorm", "scipy", "numpy"))
 score_image = _with_project(modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg", "git").pip_install(
-    "torch~=2.9.0", "torchaudio~=2.9.0", "faster-whisper", "jiwer", "transformers", "librosa", "soundfile", "scipy",
+    "torch~=2.9.0", "torchaudio~=2.9.0", "faster-whisper", "jiwer", "rapidfuzz", "transformers", "librosa", "soundfile", "scipy",
     "numpy", "pyloudnorm"))
 
 
@@ -69,9 +95,9 @@ def _setup():
     sys.path[:0] = ["/root/src", "/root/scripts"]
 
 
-def _rows():
+def _rows(text=TEXT):
     import json
-    return [json.loads(line) for line in open("/root/" + TEXT, encoding="utf-8") if line.strip()]
+    return [json.loads(line) for line in open("/root/" + text, encoding="utf-8") if line.strip()]
 
 
 def _edges(wave, rate):
@@ -140,24 +166,36 @@ def _clip_record(row, voice_id, seed, wave, native, seconds, edges, extra, prefi
             "edge_silence_s": edges, **extra}
 
 
+def _container_voices():
+    return {"designed-narrator-7001": "/root/voice-7001.wav", "designed-narrator-7003": "/root/voice-7003.wav"}
+
+
 def _model():
+    _check_voices(_container_voices())
     from voxcpm import VoxCPM
     settings = {"cfg_value": 2.0, "inference_timesteps": 10, "retry_badcase": True, "retry_badcase_max_times": 3,
                 "retry_badcase_ratio_threshold": 6.0, "normalize": False, "denoise": False}
     return VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False), settings
 
 
-def _speak(model, settings, text, reference, seed):
-    import time
+def _speak(model, settings, text, reference, seed, condition="reference"):
+    """``condition``: "reference" = clone from the clip alone (round 1); "continuation" = VoxCPM2
+    ultimate cloning, the same clip as prompt with its exact transcript (A/B winner, both voices,
+    Abdullah's pick 2026-11-21)."""
+    import json, time
+    extra = {}
+    if condition == "continuation":
+        extra = {"prompt_wav_path": reference,
+                 "prompt_text": json.load(open("/root/" + VOICES_JSON, encoding="utf-8"))["calibration_text"]}
     start = time.time()
-    wave = model.generate(text=text, reference_wav_path=reference, seed=seed, **settings)
+    wave = model.generate(text=text, reference_wav_path=reference, seed=seed, **extra, **settings)
     used = int(getattr(model.tts_model, "last_successful_seed", seed))
     return wave, used, time.time() - start
 
 
-def _load_done(shard):
+def _load_done(shard, out=""):
     import json, os
-    path = f"/root/corpus/shard-{shard}.jsonl"
+    path = f"/root/corpus/{out + '/' if out else ''}shard-{shard}.jsonl"
     if not os.path.exists(path):
         return [], set()
     rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
@@ -247,29 +285,38 @@ def _smoke_body(limit: int, gpu_label: str):
 
 
 @app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
-def generate_shard(shard: int = 0, shards: int = 8):
-    """Rows dealt ``i % shards``; journal on the volume for resume."""
+def generate_shard(shard: int = 0, shards: int = 8, text: str = TEXT, condition: str = "reference", out: str = ""):
+    """Rows dealt ``i % shards``; journal on the volume for resume. ``out`` = a sub-folder for a
+    later round (its own journals + audio; round 1 owns the volume root)."""
     import json, os, time
     import soundfile as sf
     _setup()
     begun = time.time()
-    os.makedirs("/root/corpus/audio", exist_ok=True)
+    base = out + "/" if out else ""
+    os.makedirs(f"/root/corpus/{base}audio", exist_ok=True)
     model, settings = _model()
-    rows = _rows()
+    rows = _rows(text)
     mine = rows[shard::shards]
-    done, done_keys = _load_done(shard)
-    journal = open(f"/root/corpus/shard-{shard}.jsonl", "a", encoding="utf-8")
+    done, done_keys = _load_done(shard, out)
+    journal = open(f"/root/corpus/{base}shard-{shard}.jsonl", "a", encoding="utf-8")
     for number, row in enumerate(mine, 1):
         for voice_id, reference in VOICES.items():
             key = f"{row['id']}|{voice_id}"
             if key in done_keys:
                 continue
             path = "/root/" + ("voice-7001.wav" if "7001" in voice_id else "voice-7003.wav")
-            wave, used, seconds = _speak(model, settings, row["teacher_text"], path, SEED)
+            wave, used, seconds = _speak(model, settings, row["teacher_text"], path, SEED, condition)
             finished, native, edges = _finish(wave, model.tts_model.sample_rate)
             pace, f0 = _pace(finished, RATE, row["text"])
+            sane_pace = pace is not None and PACE_SANITY[0] <= pace <= PACE_SANITY[1]
+            if not sane_pace:          # babble or a cut take: one retry on the next seed, never more
+                wave, used, more = _speak(model, settings, row["teacher_text"], path, SEED + 1, condition)
+                seconds += more
+                finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+                pace, f0 = _pace(finished, RATE, row["text"])
             record = _clip_record(row, voice_id, SEED, finished, native, seconds, edges, {
-                "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0})
+                "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0,
+                "pace_sanity_retry": not sane_pace, "condition": condition}, prefix=f"{base}audio")
             sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
             journal.write(json.dumps(record, ensure_ascii=False) + "\n")
             done_keys.add(key)
@@ -283,9 +330,92 @@ def generate_shard(shard: int = 0, shards: int = 8):
     return {"shard": shard, "rows": len(mine), "clips_before": len(done), "seconds": round(time.time() - begun)}
 
 
-def _sheet():
+@app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
+def ab_smoke(text: str = "data/text/ab_smoke_r2.jsonl"):
+    """Narrator A/B (docs/corpus-quality-design.md B): every row x {7001, 7003} x
+    {reference-only, continuation}. Continuation = VoxCPM2 "ultimate cloning": the same clip as
+    reference and as prompt, with its exact transcript (the design calibration line). Score with
+    ``--stage score --manifests ab --text <text> --sheet scripts/score_sheet_v3.json``."""
+    import json, os, time
+    import soundfile as sf
+    _setup()
+    begun = time.time()
+    os.makedirs("/root/corpus/ab/audio", exist_ok=True)
+    model, settings = _model()
+    path = "/root/corpus/ab/manifest.jsonl"
+    done = {json.loads(l)["id"] for l in open(path)} if os.path.exists(path) else set()
+    with open(path, "a", encoding="utf-8") as journal:
+        for row in _rows(text):
+            for voice_id in VOICES:
+                reference = "/root/" + ("voice-7001.wav" if "7001" in voice_id else "voice-7003.wav")
+                for condition in ("reference", "continuation"):
+                    clip_id = f"{row['id']}_{voice_id}_{condition}"
+                    if clip_id in done:
+                        continue
+                    wave, used, seconds = _speak(model, settings, row["teacher_text"], reference, SEED, condition)
+                    finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+                    pace, f0 = _pace(finished, RATE, row["text"])
+                    record = _clip_record(row, voice_id, SEED, finished, native, seconds, edges, {
+                        "seed_used_after_retries": used,
+                        "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0, "condition": condition,
+                        "ab_reason": row.get("ab_reason")}, prefix="ab/audio")
+                    record["id"], record["audio"] = clip_id, f"ab/audio/{clip_id}.flac"
+                    sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+                    journal.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    journal.flush()
+            store.commit()
+    store.commit()
+    return {"seconds": round(time.time() - begun)}
+
+
+@app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
+def regenerate_shard(round_k: int, shard: int = 0, shards: int = 4, scored: str = "scored_manifest.jsonl",
+                     text: str = TEXT, condition: str = "reference", pairs_file: str = ""):
+    """Adaptive best-of-N (docs/corpus-quality-design.md C2): re-render ONLY the clips a
+    scored manifest did not accept, on seed SEED + round_k, into regen-<k>/ with its own
+    journal. Score it with ``--stage score --manifests regen-<k>``; the selection keeps the
+    best candidate per (row, voice) that passes the sheet. Never re-renders accepted clips."""
+    import json, os, time
+    import soundfile as sf
+    _setup()
+    begun = time.time()
+    out = f"/root/corpus/regen-{round_k}"
+    os.makedirs(f"{out}/audio", exist_ok=True)
+    rows = {r["id"]: r for r in _rows(text)}
+    if pairs_file:                  # an explicit, prioritized list chosen locally (assemble_corpus_v2_r2 --retry)
+        failed = [tuple(p) for p in json.load(open("/root/" + pairs_file, encoding="utf-8"))]
+    else:
+        records = [json.loads(line) for line in open(f"/root/corpus/{scored}", encoding="utf-8") if line.strip()]
+        failed = sorted({(r["text_id"], r["voice_id"]) for r in records if r["status"] != "accepted"})
+    mine = failed[shard::shards]
+    path = f"{out}/shard-{shard}.jsonl"
+    done = {f"{json.loads(l)['text_id']}|{json.loads(l)['voice_id']}" for l in open(path)} if os.path.exists(path) else set()
+    model, settings = _model()
+    seed = SEED + round_k
+    with open(path, "a", encoding="utf-8") as journal:
+        for number, (text_id, voice_id) in enumerate(mine, 1):
+            if f"{text_id}|{voice_id}" in done:
+                continue
+            row = rows[text_id]
+            reference = "/root/" + ("voice-7001.wav" if "7001" in voice_id else "voice-7003.wav")
+            wave, used, seconds = _speak(model, settings, row["teacher_text"], reference, seed, condition)
+            finished, native, edges = _finish(wave, model.tts_model.sample_rate)
+            pace, f0 = _pace(finished, RATE, row["text"])
+            record = _clip_record(row, voice_id, seed, finished, native, seconds, edges, {
+                "seed_used_after_retries": used, "speed": None, "phones_per_second_quick": pace, "f0_median_hz": f0,
+                "regen_round": round_k, "condition": condition}, prefix=f"regen-{round_k}/audio")
+            sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
+            journal.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if number % 10 == 0:
+                journal.flush()
+                store.commit()
+    store.commit()
+    return {"round": round_k, "shard": shard, "clips": len(mine), "seconds": round(time.time() - begun)}
+
+
+def _sheet(path=SCORE_SHEET):
     import json
-    return json.load(open("/root/" + SCORE_SHEET, encoding="utf-8"))
+    return json.load(open("/root/" + path, encoding="utf-8"))
 
 
 def _score_one(record, row, asr, recognizer, mos_model, sheet):
@@ -293,27 +423,31 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     import numpy as np
     import soundfile as sf
     import torch
-    from jiwer import cer, wer
     from scipy.signal import resample_poly
     from build_corpus import DIGIT_KINDS
     from run_evals import digit_accuracy
-    from tiny_voca.harakat import vowel_margins
+    from tiny_voca.harakat import label_fit, vowel_margins
     from tiny_voca.sound import sound_measures
-    from tiny_voca.text import scoring_text
+    from tiny_voca.text import scoring_text, transcript_errors
     wave, rate = sf.read(f"/root/corpus/{record['audio']}", dtype="float32")
     segments, _ = asr.transcribe(resample_poly(wave, 2, 3).astype(np.float32), language="ar", beam_size=5,
                                  condition_on_previous_text=False)
     transcript = " ".join(s.text.strip() for s in segments)
-    error = float(wer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
-    chars = float(cer(scoring_text(row["text"]), scoring_text(transcript) or "<empty>"))
+    error, chars, _ = transcript_errors(row["text"], transcript)
+    log_probs = recognizer.log_probs(wave, rate)
+    # Floors live in the sheet. Sheet v1 had none: its floors were these hard-coded ones, kept for replay.
+    floors = sheet.get("haraka_floor") or {"default": -1.0, "course": -6.5, "digits": -6.5}
+    floor = floors["digits"] if row["category"] in DIGIT_KINDS else floors.get(row["block"], floors["default"])
     try:
-        margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
-                                recognizer.blank)
-        floor = -6.5 if row["category"] in DIGIT_KINDS else (-6.5 if row["block"] == "course" else -1.0)
+        margins = vowel_margins(log_probs, row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
         doubtful = [list(m) for m in margins if m[2] < floor]
         vowels = len(margins)
     except ValueError as failure:
         doubtful, vowels = [[-1, str(failure), 0.0]], 0
+    try:
+        fit = label_fit(log_probs, row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
+    except ValueError as failure:
+        fit = {"gap_pf": None, "word_fails": [], "error": str(failure)}
     digits = digit_accuracy(row["text"], transcript) if row["category"] in DIGIT_KINDS else None
     heard_text = scoring_text(transcript)
     hits = []
@@ -326,24 +460,32 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     clipped = round(float(np.mean(np.abs(wave) > 0.985)), 5)
     buzz = median_flatness(wave, rate)
     pace = sound["phones_per_second"]
-    slow, fast = sheet["pace_bands"].get(row["block"], (10, 16))
+    slow, fast = (sheet.get("pace_bands_by_voice") or {}).get(record["voice_id"]) or \
+        sheet["pace_bands"].get(row["block"], (10, 16))
     pace_flag = None if row["has_latin"] else ("slow" if pace < slow else "fast" if pace > fast else None)
     f0_ref = (sheet.get("f0_ref_hz") or {}).get(record["voice_id"])
     f0_off = f0_ref is not None and sound["f0_median_hz"] is not None \
         and abs(sound["f0_median_hz"] - f0_ref) > sheet["f0_tolerance_ratio"] * f0_ref
     reasons = []
-    if error > sheet["wer_max"]:
+    wer_max = sheet["wer_max"] if isinstance(sheet["wer_max"], (int, float)) else \
+        sheet["wer_max"].get(row["block"], sheet["wer_max"]["default"])       # v3: per block, human-calibrated
+    if error > wer_max:
         reasons.append("asr_mismatch")
     if row["block"] == "course" and chars > sheet["cer_course_flag"]:
         reasons.append("cer_flag")
     if doubtful:
         reasons.append("haraka_mismatch")
-    if digits and digits["accuracy"] is not None and digits["accuracy"] < sheet["digits_min_accuracy"]:
+    if digits and digits["accuracy"] is not None and \
+            digits["accuracy"] < sheet.get("digits_min_accuracy", 1.0 if sheet.get("digits_exact") else 0.0):
         reasons.append("digit_mismatch")
     if pace_flag:
         reasons.append(f"pace_{pace_flag}")
-    if hits and not all(h["hit"] for h in hits):
+    if hits and not all(h["hit"] for h in hits) and sheet.get("latin_term_gate", True):
         reasons.append("latin_term_missed")
+    if sheet.get("gap_pf_max") is not None and (fit["gap_pf"] is None or fit["gap_pf"] > sheet["gap_pf_max"]):
+        reasons.append("label_misfit")              # the audio fits some other phone string better
+    if sheet.get("word_fails_max") is not None and len(fit["word_fails"]) > sheet["word_fails_max"]:
+        reasons.append("word_dropped")              # a word mostly missing or garbled
     if mid_silence > sheet["mid_silence_max_s"]:
         reasons.append("mid_silence")
     if clipped > sheet["clipped_max_ratio"]:
@@ -354,6 +496,8 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
         reasons.append("f0_off")
     record.update({"asr_transcript": transcript, "normalized_wer": round(error, 4), "normalized_cer": round(chars, 4),
                    "doubtful_vowels": doubtful, "vowels_checked": vowels, "digits": digits,
+                   "label_fit": {k: fit.get(k) for k in ("gap_pf", "per", "word_fails", "head_err", "tail_err",
+                                                         "glottal_ins", "hyp")},
                    "digits_correct": digits["correct"] if digits else None,
                    "digits_total": digits["expected"] if digits else None, "phones_per_second": pace,
                    "pace_flag": pace_flag, "f0_spread_semitones": sound["f0_spread_semitones"],
@@ -369,7 +513,7 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
 
 
 @app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES, memory=8192)
-def score(manifests: str = "shards"):
+def score(manifests: str = "shards", text: str = TEXT, sheet_path: str = SCORE_SHEET):
     """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
     import json, os, time
     import torch
@@ -378,36 +522,44 @@ def score(manifests: str = "shards"):
     from tiny_voca.align import PhoneRecognizer
     begun = time.time()
     store.reload()
-    rows = {r["id"]: r for r in _rows()}
+    rows = {r["id"]: r for r in _rows(text)}
     asr = WhisperModel("large-v3-turbo", device="cuda", compute_type="int8_float16")
     recognizer = PhoneRecognizer("cuda", local_files_only=False)
     mos_model = torch.hub.load("tarepan/SpeechMOS:v1.0.0", "utmos22_strong", trust_repo=True).cuda().eval()
     hf_cache.commit()
 
-    manifest_paths = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)] if manifests == "shards" \
-        else [f"/root/corpus/{manifests}/manifest.jsonl"]
+    if manifests == "shards":
+        manifest_paths = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)]
+    elif os.path.exists(f"/root/corpus/{manifests}/manifest.jsonl"):
+        manifest_paths = [f"/root/corpus/{manifests}/manifest.jsonl"]
+    else:                             # a regenerate round: its shard journals
+        import glob
+        manifest_paths = sorted(glob.glob(f"/root/corpus/{manifests}/shard-*.jsonl")) or [f"/root/corpus/{manifests}"]
     records = []
     seen = set()
+    missing = [path for path in manifest_paths if not os.path.exists(path)]
+    if missing:                       # a skipped shard used to shrink the scored set without a word
+        raise SystemExit(f"missing manifests: {missing}")
     for path in manifest_paths:
-        if not os.path.exists(path):
-            continue
         for line in open(path, encoding="utf-8"):
             if not line.strip():
                 continue
             record = json.loads(line)
-            key = f"{record['text_id']}|{record['voice_id']}"
+            key = f"{record['text_id']}|{record['voice_id']}|{record.get('condition', '')}"
             if key in seen:
                 continue
             seen.add(key)
             records.append(record)
 
-    sheet = _sheet()
+    sheet = _sheet(sheet_path)
     for number, record in enumerate(records, 1):
         record = _score_one(record, rows[record["text_id"]], asr, recognizer, mos_model, sheet)
         print(f"[score] {number}/{len(records)} {record['id']} wer {record['normalized_wer']:.3f} "
               f"cer {record['normalized_cer']:.3f} pace {record['phones_per_second']} {record['review_reasons']}",
               flush=True)
-    with open("/root/corpus/scored_manifest.jsonl", "w", encoding="utf-8") as stream:
+    # round 1 owns scored_manifest.jsonl; any other manifest set scores next to itself (never overwrite round 1)
+    target = "/root/corpus/scored_manifest.jsonl" if manifests == "shards" else f"/root/corpus/{manifests}/scored.jsonl"
+    with open(target, "w", encoding="utf-8") as stream:
         stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
     store.commit()
     return {"scored": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
@@ -496,7 +648,9 @@ def smoke_l4(limit: int = SMOKE_ROWS):
 
 @app.local_entrypoint()
 def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards", batch: int = 40,
-         every: int = 50):
+         every: int = 50, round_k: int = 1, text: str = TEXT, sheet: str = SCORE_SHEET, condition: str = "reference",
+         out: str = "", pairs: str = ""):
+    _check_voices(VOICES)            # before any GPU second: the samples must be the pinned originals
     if stage == "calibrate":
         print(calibrate.remote())
     elif stage == "smoke":
@@ -504,10 +658,17 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
     elif stage == "smoke-l4":
         print(smoke_l4.remote(limit or SMOKE_ROWS))
     elif stage == "generate":
-        handles = [generate_shard.spawn(k, shards) for k in range(shards)]
-        print({"spawned": shards})
+        for k in range(shards):
+            generate_shard.spawn(k, shards, text, condition, out)
+        print({"spawned": shards, "text": text, "condition": condition, "out": out})
+    elif stage == "ab":
+        print(ab_smoke.remote(text))
+    elif stage == "regenerate":
+        for k in range(shards):
+            regenerate_shard.spawn(round_k, k, shards, "scored_manifest.jsonl", text, condition, pairs)
+        print({"spawned": shards, "round": round_k})
     elif stage == "score":
-        print(score.remote(manifests))
+        print(score.remote(manifests, text, sheet))
     elif stage == "canary":
         print(canary.remote(every, batch))
     else:

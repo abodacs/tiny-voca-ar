@@ -40,3 +40,19 @@
 {"event": "done", "id": "E16-gen", "gpu": "A10G", "seconds": 13920.0, "cost": 4.6787, "note": "8 shards 02:26-02:55 wall, 2542/2542 clips; seconds = wall x 8 task estimate; canary spike fired at 2026 clips (review 47.5%, hard artifacts 0) -> completed per deviation note (waste already sunk, artifacts clean), diagnosis: spelled-digit ASR numeralization + classical/poetry slow pace + 1 catastrophic take", "time": 1795222728}
 {"event": "reserve", "id": "E16-score", "cap": 1.5, "time": 1795222728}
 {"event": "done", "id": "E16-score", "gpu": "T4", "seconds": 4020.0, "cost": 0.7247, "note": "score attempts: 11+2 min died on manifests-shadowing bug (pre-existing, fixed), 17s smoke-path isolation test, final 50 min run 2542/2542; plus ~1 min loads", "time": 1795227885}
+{"event": "reserve", "id": "E16-audit", "cap": 0.3, "time": 1795267687}
+{"event": "done", "id": "E16-audit", "gpu": "T4", "seconds": 1500.0, "cost": 0.2704, "note": "first-principles audit: phones-human 37s + whisper-human 101s + phones 2542 clips 1185s + smoke ~65s + loads; logic scripts/audit_corpus_v2.py, runner scripts/modal_audit_v2.py", "time": 1795269287}
+{"event": "reserve", "id": "E16-relabel", "cap": 0.1, "time": 1795269338}
+{"event": "done", "id": "E16-relabel", "gpu": "T4", "seconds": 120.0, "cost": 0.0216, "note": "relabel stage: 174 clips (unmarked hamza-below) scored original vs repaired label; 31 s + load", "time": 1795269422}
+{"event": "reserve", "id": "E16-contrasts", "cap": 0.35, "time": 1795270071}
+{"event": "done", "id": "E16-contrasts", "gpu": "T4", "seconds": 1500.0, "cost": 0.2704, "note": "contrasts: emphatic/qaf margins, geminate length, initial hamza LLR; human 205 + corpus 2542", "time": 1795270440}
+{"event": "reserve", "id": "E16-ab", "cap": 0.6, "time": 1795270460}
+{"event": "done", "id": "E16-ab", "gpu": "A10G", "seconds": 1100.0, "cost": 0.3697, "note": "A/B smoke 40 rows x {7001,7003} x {reference,continuation}: render 974s A10G + score/contrasts T4 ~10 min (booked at A10G rate, upper bound)", "time": 1795272042}
+{"event": "reserve", "id": "E16-r2", "cap": 4.4, "time": 1795272970}
+{"event": "done", "id": "E16-r2", "gpu": "A10G", "seconds": 780.0, "cost": 0.2622, "note": "round-2 bulk started 17:00, STOPPED 17:02 (6 shards, ~2 min each, model loads): 7003 sample has no comma pauses -> fix reference first; smoke r2 (2 rows) included", "time": 1795273398}
+{"event": "reserve", "id": "E16-r2b", "cap": 4.3, "time": 1795273813}
+{"event": "done", "id": "E16-r2b", "gpu": "A10G", "seconds": 10080.0, "cost": 3.388, "note": "round-2 render: 865 rows x 2 voices continuation cloning, 6 shards 17:10-17:38 wall; 1730/1730 clips", "time": 1795279911}
+{"event": "reserve", "id": "E16-r2score", "cap": 0.6, "time": 1795279911}
+{"event": "done", "id": "E16-r2score", "gpu": "T4", "seconds": 3100.0, "cost": 0.5589, "note": "round-2 score on sheet v3.2 (label_fit, digits, transcript_errors), 1730 clips 17:38-18:29", "time": 1795279911}
+{"event": "reserve", "id": "E16-regen1", "cap": 0.8, "time": 1795279953}
+{"event": "done", "id": "E16-regen1", "gpu": "A10G", "seconds": 2400.0, "cost": 0.8067, "note": "regen round 1: 280 failed clips seed+1 continuation, 3 shards (gen 1299 s + loads/idle, booked 3 x 800 s) + T4 score ~8 min booked at A10G rate (upper bound); +103 accepted", "time": 1795281019}
