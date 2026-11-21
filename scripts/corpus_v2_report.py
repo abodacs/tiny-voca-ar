@@ -117,8 +117,12 @@ def ledger_cost(accepted):
         spent, reserved = budget.committed(budget.read(budget.LEDGER))
         e16 = sum(row.get("cost", 0.0) for row in budget.read(budget.LEDGER)
                   if row["id"].startswith("E16") and row["event"] == "done")
+        open_e16 = set()
+        for row in budget.read(budget.LEDGER):
+            if row["id"].startswith("E16"):
+                open_e16.add(row["id"]) if row["event"] == "reserve" else open_e16.discard(row["id"])
         reserved_e16 = sum(row["cap"] for row in budget.read(budget.LEDGER)
-                           if row["id"].startswith("E16") and row["event"] == "reserve")
+                           if row["event"] == "reserve" and row["id"] in open_e16)
         per_clip = round((e16 + reserved_e16) / accepted, 4) if accepted else None
         return {"e16_spent": round(e16, 4), "e16_reserved": round(reserved_e16, 4),
                 "ledger_spent": spent, "ledger_reserved": reserved, "cost_per_accepted_clip": per_clip}
