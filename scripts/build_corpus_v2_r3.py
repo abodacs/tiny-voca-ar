@@ -1,0 +1,101 @@
+"""Corpus v2 round 3 text: new rows toward the 15 h target (Abdullah, 2026-11-21: "we need at
+least 15 high quality hours"). Sources he picked: v1 utility/templates with NEW values, more
+course rows, new written prose. ClArTTS classical is not used this round.
+
+Everything goes through the same pipeline as round 2 (build_corpus_v2): CATT/flan-t5/rawi
+consensus for unvocalized text, transfer_marks (voters only add marks), the text contract,
+the kasra of إ, labels from the rules front end, eval-set drop, digit contract, near-duplicate
+drop - also against every round-2 row, so nothing is read twice.
+
+    PYTHONPATH=src python3 scripts/build_corpus_v2_r3.py [--templates 2400] [--v1-templates 600]
+      -> data/text/corpus_v2_r3.jsonl  (+ work/corpus-v2/corpus_v2_r3.* side files)
+
+New prose lives in data/text/written_r3/<category>.txt: one bare MSA sentence per line, written
+WITH its hamzas and its punctuation (؟ ! ، .), 40-160 characters, no digits, no Latin letters.
+"""
+
+import argparse
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+
+import build_corpus_v2 as v2                                                    # noqa: E402
+from build_corpus import templated                                             # noqa: E402
+from templates_r3 import PLAN, templated_r3                                     # noqa: E402
+from tiny_voca.text import strip_tashkeel                                       # noqa: E402
+
+R2 = ROOT / "data/text/corpus_v2_r2.jsonl"
+PROSE_DIR = ROOT / "data/text/written_r3"
+SEED = 20261124
+NUMBER_SHARE = 0.25          # number-carrier rows stay about a quarter of the corpus (2026-11-20 rule)
+NUMBER_CATEGORIES = set(v2.NUM_CAPS) | {category for category, *_ in PLAN}
+V1_KINDS = ("phone", "order_id", "otp", "iban")   # v1 kinds round 3 has no own carriers for
+
+
+def written_prose():
+    pools = {}
+    for path in sorted(PROSE_DIR.glob("*.txt")):
+        lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+        pools[path.stem] = [line for line in lines if line and not line.startswith("#")]
+    return pools
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--templates", type=int, default=2400, help="round-3 template rows drawn before caps")
+    parser.add_argument("--v1-templates", type=int, default=600, help="v1 template draws (only phone/order/otp/iban kept)")
+    parser.add_argument("--course", type=int, default=2000, help="course rows wanted (all unused, if fewer)")
+    parser.add_argument("--cap-per-file", type=int, default=30)
+    parser.add_argument("--output", type=Path, default=ROOT / "data/text/corpus_v2_r3.jsonl")
+    args = parser.parse_args()
+    v2.args = argparse.Namespace(output=args.output, skip_diacritize=False)
+
+    stats = v2.Stats()
+    r2 = [json.loads(line) for line in R2.open(encoding="utf-8") if line.strip()]
+    r2_ids = {row["id"] for row in r2}
+    prior = [v2.gram_set(strip_tashkeel(row["text"])) for row in r2]
+
+    utility = []
+    drawn = [(c, t) for c, t in templated(args.v1_templates, seed=SEED) if c in V1_KINDS]
+    drawn += templated_r3(args.templates, seed=SEED)   # decimals, currencies, 24h, Gregorian/Hijri, datetimes, ranges
+    for index, (category, text) in enumerate(drawn):
+        utility.append(dict(id=f"tpl3-{index:05d}", text=text.strip(), category=category,
+                            origin="written for this project (template)",
+                            source_id=f"build_corpus_v2_r3.py:{SEED}:{index}",
+                            source_license="Apache-2.0", source_url="", block="utility"))
+    stats.note("utility_templates", len(utility))
+
+    v2.WRITTEN_PROSE = written_prose()          # round-3 prose rides the course pipeline (consensus + yardstick)
+    stats.note("written_prose_r3", sum(len(v) for v in v2.WRITTEN_PROSE.values()))
+    picked = v2.pick_course(stats, n=args.course, cap_per_file=args.cap_per_file)
+    for row in picked:
+        if row["block"] == "prose":
+            row["id"] = row["id"].replace("prose2-", "prose3-")
+            row["source_id"] = row["source_id"].replace("build_corpus_v2.py:prose", "data/text/written_r3")
+    course = [row for row in picked if row["block"] == "course" and row["id"] not in r2_ids]
+    prose = [row for row in picked if row["block"] == "prose"]
+    stats.note("course_unused", len(course))
+
+    final = v2.assemble((("utility", utility), ("course", course), ("prose", prose)), stats, prior=prior, seed=SEED)
+    # keep number carriers near a quarter of the new rows (seeded)
+    numbers = [row for row in final if row["category"] in NUMBER_CATEGORIES]
+    others = [row for row in final if row["category"] not in NUMBER_CATEGORIES]
+    cap = round(NUMBER_SHARE / (1 - NUMBER_SHARE) * len(others))
+    if len(numbers) > cap:
+        keep = set(id(row) for row in random.Random(SEED).sample(numbers, cap))
+        stats.note("number_share_cap", len(numbers) - cap)
+        final = [row for row in final if row["category"] not in NUMBER_CATEGORIES or id(row) in keep]
+    args.output.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in final), encoding="utf-8")
+    summary = {"rows": len(final), "blocks": dict(__import__("collections").Counter(r["block"] for r in final)),
+               "categories": dict(__import__("collections").Counter(r["category"] for r in final).most_common()),
+               "drops": dict(stats.counts)}
+    v2.side_file("build_stats.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

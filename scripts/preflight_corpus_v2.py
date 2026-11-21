@@ -3,6 +3,7 @@
 Run before any spend; refuses (exit 1) on any failed assert.
 
     python3 scripts/preflight_corpus_v2.py launch   # before calibrate + smoke
+    python3 scripts/preflight_corpus_v2.py launch --text data/text/corpus_v2.jsonl   # another build
     python3 scripts/preflight_corpus_v2.py bulk     # before generate: also calibration,
                                                     #   smoke manifest green, score sheet frozen
 
@@ -27,12 +28,13 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import budget  # noqa: E402
+from leak_check import leaks  # noqa: E402
 from tiny_voca.evalset import cases  # noqa: E402
 from tiny_voca.text import scoring_text  # noqa: E402
 
 RUN = ROOT / "scripts" / "modal_corpus_v2.py"
 OUT = ROOT / "work" / "corpus-v2" / "modal"
-TEXT = ROOT / "data" / "text" / "corpus_v2.jsonl"
+TEXT = ROOT / "data" / "text" / "corpus_v2_r3.jsonl"   # the next build (round 3); --text picks another
 TEACHER_COMMIT = "300e4260b509066151d623dc9c0aa922cf82232b"
 PLAN = {  # stage -> cap, docs/plan-corpus-v2.md P2/P3 + seed-rerun proof
     "launch": {"E16-cal": 0.3, "E16-smoke-a": 0.5, "E16-smoke-l4": 0.5},
@@ -49,8 +51,12 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
 
 
-def main(mode):
+def main(mode, text=TEXT):
     assert mode in PLAN, f"unknown mode {mode}"
+    text = Path(text)
+    if not text.is_file():
+        print(f"FAIL text.exists — {text} not built yet")
+        return 1
     checks = []
 
     # Budget: the whole pre-registered plan must fit, with no stale reservation holding caps.
@@ -86,7 +92,7 @@ def main(mode):
     # Eval-set drop verified on the final text build, and fields the stages need exist.
     held_out = {scoring_text(case["text"]) for case in cases()}
     rows, hits, missing = [], [], set()
-    for line in TEXT.read_text(encoding="utf-8").splitlines():
+    for line in text.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
@@ -95,9 +101,14 @@ def main(mode):
             hits.append(row["id"])
         missing |= {"has_latin", "has_digits", "block", "teacher_text", "category"} - set(row)
     checks.append(check("evalset.drop_verified", not hits, f"{len(rows)} rows, hits: {hits[:5]}" if hits else f"{len(rows)} rows clean"))
+    # Lesson L4 (docs/plan-round3.md): an eval sentence inside a longer row, or a shared 8-word run.
+    near = [h for h in leaks(rows) if h["check"] != "exact"]
+    checks.append(check("evalset.no_near_leak", not near,
+                        f"{len(near)} hits: {[(h['id'], h['check'], h['eval_id']) for h in near[:5]]}"
+                        if near else f"{len(rows)} rows clean"))
     checks.append(check("rows.fields_present", not missing, f"missing {sorted(missing)}" if missing else "all rows"))
     checks.append(check("rows.count", len(rows) >= 1270, f"{len(rows)} rows"))
-    text_hash = sha256(TEXT)
+    text_hash = sha256(text)
 
     if mode == "bulk":
         # Calibration verdict: recorded, never silent (proceed+flag is the pre-registered default).
@@ -157,4 +168,9 @@ def main(mode):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "launch"))
+    import argparse
+    parser = argparse.ArgumentParser(description="corpus-v2 pre-flight asserts")
+    parser.add_argument("mode", nargs="?", default="launch", choices=sorted(PLAN))
+    parser.add_argument("--text", type=Path, default=TEXT, help=f"corpus text build (default {TEXT.relative_to(ROOT)})")
+    options = parser.parse_args()
+    sys.exit(main(options.mode, options.text))
