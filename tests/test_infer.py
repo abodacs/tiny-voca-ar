@@ -146,28 +146,28 @@ class LongTextTests(unittest.TestCase):
     def test_sentences_are_read_one_by_one_and_joined(self):
         network = model()
         text = "The first one is here. The second, a longer one, follows! Third?"
-        wave, spoken = speak_text(network, text, "F2", peak=None)
-        parts = [speak(network, sentence, "F2", seed=seed)[0] for seed, sentence in enumerate(sentences(text))]
+        wave, spoken = speak_text(network, text, "7001", peak=None)
+        parts = [speak(network, sentence, "7001", seed=seed)[0] for seed, sentence in enumerate(sentences(text))]
         self.assertEqual(len(spoken), 3)
         torch.testing.assert_close(wave, torch.cat(parts), rtol=0, atol=0)
         self.assertEqual([len(p) for p in spoken], [len(phonemize(sentence)) for sentence in sentences(text)])
         # One sentence is what speak() gives.
-        alone, phones, _ = speak(network, "Just one sentence.", "M2", speed=1.2)
-        wave, spoken = speak_text(network, "Just one sentence.", "M2", speed=1.2, peak=None)
+        alone, phones, _ = speak(network, "Just one sentence.", "7003", speed=1.2)
+        wave, spoken = speak_text(network, "Just one sentence.", "7003", speed=1.2, peak=None)
         torch.testing.assert_close(wave, alone, rtol=0, atol=0)
         self.assertEqual(spoken, [phones])
 
     def test_a_text_without_a_final_mark_is_spoken_with_a_full_stop(self):
         network = model()
-        wave, spoken = speak_text(network, "The first one is here. The second follows", "F2", peak=None)
+        wave, spoken = speak_text(network, "The first one is here. The second follows", "7001", peak=None)
         self.assertEqual([phones.symbols[-2] for phones in spoken], [".", "."])
-        whole, _, _ = speak(network, "The second follows.", "F2", seed=1)
+        whole, _, _ = speak(network, "The second follows.", "7001", seed=1)
         torch.testing.assert_close(wave[-len(whole):], whole, rtol=0, atol=0)           # as if the mark had been typed
-        self.assertNotIn(".", speak(network, "The second follows", "F2")[1].symbols)       # speak() adds nothing
+        self.assertNotIn(".", speak(network, "The second follows", "7001")[1].symbols)       # speak() adds nothing
         # Only the end of the text gets it: the pieces of a sentence that is cut do not.
         network = model(max_tokens=52)
         text = "one two three four five six, seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen"
-        _, spoken = speak_text(network, text, "F2")
+        _, spoken = speak_text(network, text, "7001")
         self.assertEqual(len(spoken), 3)
         self.assertEqual([phones.symbols.count(".") for phones in spoken], [0, 0, 1])
         self.assertEqual(spoken[-1].symbols[-2], ".")
@@ -176,8 +176,8 @@ class LongTextTests(unittest.TestCase):
         network = model(max_tokens=52)                       # 40 tokens for one call
         text = "one two three four five six, seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen."
         with self.assertRaisesRegex(ValueError, "too long"):
-            speak(network, text, "F2")
-        wave, spoken = speak_text(network, text, "F2")
+            speak(network, text, "7001")
+        wave, spoken = speak_text(network, text, "7001")
         self.assertEqual(len(spoken), 3)                     # the comma, then the long half in two
         self.assertTrue(all(len(phones) <= 40 for phones in spoken))
         self.assertEqual(sum(phones.symbols.count("aː") for phones in spoken), 17)        # every word is said
@@ -187,39 +187,39 @@ class LongTextTests(unittest.TestCase):
         network = model(frames=20)                           # 400 frames for one call: 20 tokens
         text = "one two three four five six seven eight nine ten."
         with self.assertRaises(UtteranceTooLong):
-            speak(network, text, "F2")
-        wave, spoken = speak_text(network, text, "F2")
+            speak(network, text, "7001")
+        wave, spoken = speak_text(network, text, "7001")
         self.assertEqual(len(spoken), 4)
         self.assertEqual(sum(phones.symbols.count("aː") for phones in spoken), 10)
         self.assertLessEqual(max(len(phones) for phones in spoken) * 20, network.config.max_frames)
         with self.assertRaisesRegex(ValueError, "speed"):    # other errors are not hidden by the splitting
-            speak_text(network, text, "F2", speed=0)
+            speak_text(network, text, "7001", speed=0)
 
     def test_nothing_to_pronounce(self):
         network = model()
-        wave, spoken = speak_text(network, "Good one. XD", "F2")
+        wave, spoken = speak_text(network, "Good one. XD", "7001")
         self.assertEqual(len(spoken), 1)                     # "XD" is skipped, the rest is read
-        wave, spoken = speak_text(network, "こんにちは. Good one. XD. Then two more.", "F2")
+        wave, spoken = speak_text(network, "こんにちは. Good one. XD. Then two more.", "7001")
         self.assertEqual(len(spoken), 2)                     # also first and in the middle, and another script
-        alone, _ = speak_text(network, "Good one. Then two more.", "F2")
+        alone, _ = speak_text(network, "Good one. Then two more.", "7001")
         torch.testing.assert_close(wave, alone, rtol=0, atol=0)                # as if the skipped ones were not there
         for text in ("XD", "!!! ...", "", "こんにちは、世界。", "XD. こんにちは. XD"):
             with self.assertRaisesRegex(NothingToPronounce, "nothing in the text could be read: tiny-voca-ar only reads Arabic"):
-                speak_text(network, text, "F2")
+                speak_text(network, text, "7001")
         with self.assertRaises(ValueError):                  # as before: one exception type for callers
-            speak_text(network, "XD", "F2")
+            speak_text(network, "XD", "7001")
         with self.assertRaisesRegex(ValueError, "one word is too long"):
-            speak_text(model(max_tokens=14), "a1b2c3d4e5", "F2")       # nowhere to cut
+            speak_text(model(max_tokens=14), "a1b2c3d4e5", "7001")       # nowhere to cut
 
     def test_the_audio_is_kept_below_full_scale(self):
         network = model()
         loud = lambda *arguments: (torch.tensor([0.2, -1.077, 0.6]), {})
         with patch.object(infer, "_voice", loud):
-            wave, _ = speak_text(network, "One. Two.", "F2")
+            wave, _ = speak_text(network, "One. Two.", "7001")
             self.assertAlmostEqual(float(wave.abs().max()), PEAK, places=6)
             self.assertEqual(len(wave), 6)
             torch.testing.assert_close(wave[:3], wave[3:])                  # one factor for the whole text
-            raw, _ = speak_text(network, "One. Two.", "F2", peak=None)
+            raw, _ = speak_text(network, "One. Two.", "7001", peak=None)
             self.assertAlmostEqual(float(raw.abs().max()), 1.077, places=6)
 
     def test_the_command_reads_long_text_from_a_file(self):
@@ -238,7 +238,7 @@ class LongTextTests(unittest.TestCase):
             self.assertEqual(len(lines), 4)                  # three utterances and the summary
             self.assertIn("in 3 utterances", lines[-1])
             audio, rate = sf.read(root / "out/story.wav")
-            expected, _ = speak_text(network, "The first one is here. The second follows! Third?", "F2")
+            expected, _ = speak_text(network, "The first one is here. The second follows! Third?", "7001")
             self.assertEqual((rate, len(audio)), (network.config.sample_rate, len(expected)))
             self.assertLessEqual(float(abs(audio).max()), PEAK + 1e-6)
 
@@ -260,3 +260,17 @@ class LongTextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@patch.object(infer, "phonemize", phonemize)
+class VoiceTests(unittest.TestCase):
+    """Voices come from the checkpoint (lesson 11, G7)."""
+
+    def test_default_voice_is_the_first_trained_one(self):
+        self.assertEqual(infer.default_voice(model()), "7001")
+        v1 = TinyVoca(dataclasses.replace(small_config(), speakers=("F2", "M2"))).eval()
+        self.assertEqual(infer.default_voice(v1), "M2")          # v0.1.0: F2 was never trained on Arabic
+
+    def test_an_unknown_voice_is_refused_by_name(self):
+        with self.assertRaisesRegex(ValueError, r"unknown voice 'F2'.*7001"):
+            speak(model(), "The first one is here.", "F2")

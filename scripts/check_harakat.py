@@ -1,9 +1,9 @@
 """Harakat gate: say every minimal-pair word and check the audio follows the marks.
 
     # Gate H2, the teacher (run with the teacher's Python):
-    PYTHONPATH=src python scripts/check_harakat.py --teacher --references work/voices --voice F2 --output work/h2
+    PYTHONPATH=src python scripts/check_harakat.py --teacher --references work/voices --voice 7001 --output work/h2
     # Gate H3, the trained model:
-    PYTHONPATH=src python scripts/check_harakat.py --checkpoint runs/NAME/inference.pt --voice F2 --output work/h3
+    PYTHONPATH=src python scripts/check_harakat.py --checkpoint runs/NAME/inference.pt --voice 7001 --output work/h3
 
 Each word of ``tiny_voca.harakat.GROUPS`` is spoken inside a carrier sentence.
 The phoneme recogniser used for alignment then scores the audio against the
@@ -64,7 +64,7 @@ def main():
     source.add_argument("--teacher", action="store_true")
     source.add_argument("--checkpoint", type=Path)
     parser.add_argument("--references", type=Path, help="With --teacher: directory with voices.json")
-    parser.add_argument("--voice", default="F2")
+    parser.add_argument("--voice", required=True, help="Voice id (7001 or 7003 for corpus v2; M2 for v0.1.0); the release pace gate reads it")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--steps", type=int, default=32)

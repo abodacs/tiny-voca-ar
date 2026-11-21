@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 from pathlib import Path
 import re
 import torch
@@ -102,11 +103,20 @@ def limit_peak(wave, peak=PEAK):
     return wave * (peak / loudest) if loudest > peak else wave
 
 
+def default_voice(model):
+    """The voice used when none is named. The v0.1.0 checkpoint ("F2", "M2") was trained on Arabic
+    in M2 only, so F2 there is untrained noise (lesson 11, G7); any other checkpoint: its first voice."""
+    speakers = tuple(model.config.speakers)
+    return "M2" if speakers == ("F2", "M2") else speakers[0]
+
+
 def _voice(model, phones, voice, speed, pitch_shift, seed, pitch_range):
     """Phonemes -> (float waveform tensor, details): one call of the model."""
     device = next(model.parameters()).device
     tokens = torch.tensor([phones.ids], device=device)
     stress = torch.tensor([phones.stress], device=device)
+    if voice not in model.config.speakers:
+        raise ValueError(f"unknown voice {voice!r}; this checkpoint has {list(model.config.speakers)}")
     speaker = torch.tensor([model.config.speakers.index(voice)], device=device)
     audio, lengths, details = model.synthesize(tokens, stress, torch.tensor([len(phones)], device=device), speaker, speed, pitch_shift, seed, pitch_range)
     if not torch.isfinite(audio).all():
@@ -175,7 +185,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--text", help="Text of any length; it is read sentence by sentence")
     source.add_argument("--text-file", type=Path, help="Read the text from a file (UTF-8)")
-    parser.add_argument("--voice", choices=("F2", "M2"), default="F2")
+    parser.add_argument("--voice", help="One of the checkpoint's voices (default: its first trained voice)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--speed", type=float, default=1)
     parser.add_argument("--pitch-shift", type=float, default=0, help="Added to log F0 (0.058 is about one semitone)")
@@ -192,8 +202,11 @@ def main():
         match_frontend(args.checkpoint)
     model = load_model(args.checkpoint, args.device, check_frontend=not args.allow_frontend_mismatch)
     text = args.text if args.text is not None else args.text_file.read_text(encoding="utf-8")
+    voice = args.voice or default_voice(model)
+    if voice not in model.config.speakers:
+        parser.error(f"--voice {voice!r}: this checkpoint has {list(model.config.speakers)}")
     try:
-        raw, spoken = speak_text(model, text, args.voice, args.speed, args.pitch_shift, pitch_range=args.pitch_range, peak=None)
+        raw, spoken = speak_text(model, text, voice, args.speed, args.pitch_shift, pitch_range=args.pitch_range, peak=None)
     except NothingToPronounce:
         parser.exit(1, f"{ARABIC_ONLY}. Nothing in the text could be read, so no file was written.\n")
     wave = limit_peak(raw)
@@ -202,6 +215,9 @@ def main():
     sf.write(args.output, wave.numpy(), model.config.sample_rate, subtype="FLOAT")
     for phones in spoken:
         print(" ".join(phones.symbols))
+    skipped = [word for phones in spoken for word in phones.unknown]
+    if skipped:   # never silent (lesson 11, G6): these words are not in the audio
+        print(f"WARNING: {len(skipped)} word(s) could not be read and were skipped: {' '.join(skipped)}", file=sys.stderr)
     loudest = float(raw.abs().max())
     scaled = f", scaled down to {PEAK}" if wave is not raw else ""
     print(f"Saved {len(wave)/model.config.sample_rate:.2f}s in {len(spoken)} utterance{'s' if len(spoken) != 1 else ''}; peak={loudest:.4f}{scaled}")

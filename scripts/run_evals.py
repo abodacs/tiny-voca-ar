@@ -1,9 +1,9 @@
 """Read the fixed eval set with a teacher or a checkpoint and score every kind of text.
 
     # the teacher (run with the teacher's Python):
-    PYTHONPATH=src python scripts/run_evals.py --teacher --references work/voices --voice F2 --output work/evals/silma
+    PYTHONPATH=src python scripts/run_evals.py --teacher --references work/voices --voice 7001 --output work/evals/silma
     # a trained model:
-    PYTHONPATH=src python scripts/run_evals.py --checkpoint runs/NAME/inference.pt --voice F2 --output work/evals/NAME
+    PYTHONPATH=src python scripts/run_evals.py --checkpoint runs/NAME/inference.pt --voice 7001 --output work/evals/NAME
 
 For each case of ``tiny_voca.evalset``: the audio (<output>/<id>.flac, for
 listening), Whisper's word error rate against the text, the vowels a phoneme
@@ -87,7 +87,7 @@ def main():
     source.add_argument("--teacher", action="store_true")
     source.add_argument("--checkpoint", type=Path)
     parser.add_argument("--references", type=Path, help="With --teacher: directory with voices.json")
-    parser.add_argument("--voice", default="F2")
+    parser.add_argument("--voice", required=True, help="Voice id (7001 or 7003 for corpus v2; M2 for v0.1.0); the release pace gate reads it")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--steps", type=int, default=32)

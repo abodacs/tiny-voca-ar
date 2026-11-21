@@ -19,7 +19,10 @@ class Config:
     n_mels: int = 80
     f0_min: float = 50.0
     f0_max: float = 600.0
-    speakers: tuple[str, ...] = ("F2", "M2")
+    # Voice slots, named by the corpus-v2 narrator ids (both male, VoxCPM2 voice-designed; dataset card
+    # docs/dataset-card/release-v2.md). The v0.1.0 checkpoint keeps its own ("F2", "M2") in its config;
+    # a fine-tune from it relabels the slots in order (F2 -> 7001, M2 -> 7003), see train.py.
+    speakers: tuple[str, ...] = ("7001", "7003")
     # Phoneme tokens from tiny_voca.text.SYMBOLS (Arabic front end, version 1).
     vocab_size: int = 79
     # Text encoder and frame-level transformer.

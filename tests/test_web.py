@@ -440,7 +440,9 @@ class PageTests(Times):
         # M2's place among the model's voices.
         self.assertEqual(self.facts["voices"], [{"value": "0", "name": "F2", "checked": False},
                                                 {"value": "1", "name": "M2", "checked": True}])
-        self.assertEqual(Config().speakers, ("F2", "M2"))
+        # The page serves the released v0.1.0 model; its own config names the voices (Config()'s default is
+        # now the corpus-v2 narrators, which a v2 release brings with its own config).
+        self.assertEqual(json.loads((PUBLIC / "assets" / "config.json").read_text())["voices"], ["F2", "M2"])
         self.assertEqual(self.facts["messages"]["asked"]["voice"], 1)    # what an untouched page asks the worker for
 
     def test_a_text_it_cannot_read_gets_the_plain_message(self):

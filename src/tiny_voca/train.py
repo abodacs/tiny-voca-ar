@@ -315,7 +315,7 @@ def main():
     parser.add_argument("--teacher-final", type=float, default=0.0, help="Share of utterances still conditioned on recorded prosody "
                         "after the ramp (0 = the decoder sees only what it gets at inference)")
     parser.add_argument("--subset", type=int, help="Train on the first N utterances (balanced by voice): memorisation check")
-    parser.add_argument("--validation-size", type=int, default=32)
+    parser.add_argument("--validation-size", type=int, default=122, help="Validation clips scored (lesson 13: 32 of 122 gave noisy curves)")
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--keep-every", type=int, default=10000, help="Keep a numbered checkpoint at this interval and at the GAN boundary")
     parser.add_argument("--log-every", type=int, default=10)
@@ -398,8 +398,15 @@ def main():
         if same_data and (state["frontend"] != frontend_fingerprint() or state["annotation"] != train.annotation):
             raise ValueError("checkpoint was trained with a different front end or annotation run "
                              "(branch with --init-from and --new-data to fine-tune on new annotations)")
-        if state["config"] != c.to_dict():
-            raise ValueError("checkpoint was trained with a different model configuration")
+        saved, current = dict(state["config"]), c.to_dict()
+        if saved != current:
+            # A branch onto new data may rename the voice slots (v0.1.0 "F2", "M2" -> the corpus-v2
+            # narrators), never add or drop one: the embedding rows are taken over in order.
+            old, new = list(saved.pop("speakers")), list(current.pop("speakers"))
+            if same_data or len(old) != len(new) or saved != current:
+                raise ValueError("checkpoint was trained with a different model configuration")
+            return dict(zip(old, new))
+        return None
     if args.resume:
         state = torch.load(args.resume, map_location=args.device, weights_only=True)
         compatible(state, "resumed")
@@ -419,7 +426,7 @@ def main():
         state = torch.load(args.init_from, map_location=args.device, weights_only=True)
         # The symbol inventory is fixed (vocabulary size is part of the configuration),
         # so a checkpoint can be fine-tuned on another annotation run or front end.
-        compatible(state, "branched", same_data=not args.new_data)
+        relabelled = compatible(state, "branched", same_data=not args.new_data)
         step = state["step"]
         loaded = load_compatible(system, state["system"])
         # Critics that have already been trained are taken over, otherwise a branch
@@ -435,6 +442,9 @@ def main():
         recipe["branched_from"] = {"step": step, "recipe": state["recipe"], "datasets": state["datasets"], "loaded": loaded}
         if args.new_data:
             recipe["branched_from"].update(frontend=state["frontend"], annotation=state["annotation"])
+        if relabelled:
+            recipe["branched_from"]["voice_slots"] = relabelled
+            print(json.dumps({"voice_slots_relabelled": relabelled}), flush=True)
     if step >= args.steps:
         raise ValueError("checkpoint already reached requested total steps")
     args.output.mkdir(parents=True, exist_ok=True)

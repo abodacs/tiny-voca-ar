@@ -23,6 +23,7 @@ from helpers import small_config, write_annotations
 # Fingerprint stored in every feature manifest written by the byte-token preparation
 # on the real corpus (n4ze3m/tiny-voca @ 93dfa15b). Those files remain usable.
 REAL_LEGACY_FEATURES = "8b1517b100ff83bbd732952b23880cef2d6e761e3f8e996aa0e9d5373e095ee1"
+V1 = replace(Config(), speakers=("F2", "M2"))   # the v0.1.0 voice slots; its feature files carry them
 
 
 class DataTests(unittest.TestCase):
@@ -31,8 +32,11 @@ class DataTests(unittest.TestCase):
         torch.set_num_threads(1)
 
     def test_existing_acoustic_features_stay_compatible_while_tokens_are_versioned_separately(self):
-        c = Config()
+        c = V1
         self.assertEqual(c.legacy_feature_fingerprint, REAL_LEGACY_FEATURES)
+        # Renaming the voice slots (v0.1.0 F2/M2 -> the corpus-v2 narrators) keeps the feature files readable:
+        # they store the slot number, and slots keep their order.
+        self.assertEqual(Config().acoustic_fingerprint, V1.acoustic_fingerprint)
         changed = replace(c, channels=128, dropout=0.2, acoustic_layers=3, cep_causal=64)
         self.assertEqual(c.acoustic_fingerprint, changed.acoustic_fingerprint)      # model changes reuse features
         self.assertNotEqual(c.fingerprint, changed.fingerprint)
@@ -95,12 +99,12 @@ class DataTests(unittest.TestCase):
                 AnnotatedDataset(legacy, c)
             # The annotation step itself accepts those feature files (audio only) and current ones.
             (Path(directory) / "train.preparation.json").write_text(json.dumps({"complete": True}))
-            rows = [{"id": "a", "features": REAL_LEGACY_FEATURES, "speaker": "F2"}, {"id": "b", "acoustic": Config().acoustic_fingerprint, "speaker": "M2"}]
+            rows = [{"id": "a", "features": REAL_LEGACY_FEATURES, "speaker": "F2"}, {"id": "b", "acoustic": V1.acoustic_fingerprint, "speaker": "M2"}]
             legacy.write_text("".join(json.dumps(r) + "\n" for r in rows))
-            self.assertEqual(len(load_acoustic_rows(Path(directory), "train", Config())), 2)
+            self.assertEqual(len(load_acoustic_rows(Path(directory), "train", V1)), 2)
             legacy.write_text(json.dumps({"id": "a", "features": "something-else", "speaker": "F2"}) + "\n")
             with self.assertRaisesRegex(ValueError, "compatible audio/DSP"):
-                load_acoustic_rows(Path(directory), "train", Config())
+                load_acoustic_rows(Path(directory), "train", V1)
 
     def test_unicode_separators_are_not_record_boundaries_and_journals_recover(self):
         c = small_config()
@@ -133,9 +137,9 @@ class DataTests(unittest.TestCase):
         self.assertEqual([restored.next() for _ in range(25)], following)
 
     def test_balanced_selection_and_leakage_report(self):
-        rows = [{"speaker": "F2"}] * 8 + [{"speaker": "M2"}] * 8
+        rows = [{"speaker": "7001"}] * 8 + [{"speaker": "7003"}] * 8
         indices = balanced_indices(SimpleNamespace(rows=rows), 4)
-        self.assertEqual([rows[i]["speaker"] for i in indices], ["F2", "M2", "F2", "M2"])
+        self.assertEqual([rows[i]["speaker"] for i in indices], ["7001", "7003", "7001", "7003"])
         train = SimpleNamespace(rows=[{"id": "a_F2", "text_hash": "same", "text": "Hello."}])
         validation = SimpleNamespace(rows=[{"id": "a_M2", "text_hash": "same", "text": "Hello."}])
         with self.assertRaisesRegex(ValueError, "a_M2.*a_F2"):
@@ -181,7 +185,7 @@ class DataTests(unittest.TestCase):
             stream = io.BytesIO()
             sf.write(stream, 0.1 * np.sin(2 * np.pi * 200 * time), rate, format="WAV")
             return {"bytes": stream.getvalue()}
-        rows = [{"id": str(i), "text": "Hello.", "voice_id": "F2", "audio": audio(24000), "reference_audio": b"reference bytes",
+        rows = [{"id": str(i), "text": "Hello.", "voice_id": "7001", "audio": audio(24000), "reference_audio": b"reference bytes",
                  "source_license": "test-synthetic"} for i in range(5)]
         rows[2]["text"] = None
         rows[3]["audio"] = None
@@ -240,7 +244,7 @@ class DataTests(unittest.TestCase):
         sf.write(stream, 0.1 * np.sin(2 * np.pi * 200 * np.arange(12000) / 24000), 24000, format="WAV")
         # written_v1-0005 held eval case short-3 inside it and reached the v0.1.0 training set.
         texts = ["نَعَمْ، هَذَا صَحِيحٌ تَمَامًا.", "السَّمَاءُ صَافِيَةٌ الْيَوْمَ."]
-        rows = [{"id": str(i), "text": t, "voice_id": "F2", "audio": {"bytes": stream.getvalue()}} for i, t in enumerate(texts)]
+        rows = [{"id": str(i), "text": t, "voice_id": "7001", "audio": {"bytes": stream.getvalue()}} for i, t in enumerate(texts)]
         for split, accepted in (("train", 1), ("validation", 2)):
             with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
