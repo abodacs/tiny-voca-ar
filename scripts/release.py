@@ -1,7 +1,8 @@
 """Gate, stage and upload the model release (E7). Private only; public is Abdullah's call.
 
     PYTHONPATH=src python3 scripts/release.py stage --run work/release/runs/v1 --evals work/evals/student-v1 \
-        --teacher-evals work/evals/silma-asc48 --h3 work/h3-v1 --h2 work/h2-asc48 --corpus work/release/corpus_stats.json
+        --teacher-evals work/evals/silma-asc48 --h3 work/h3-v1 --h2 work/h2-asc48 --corpus work/release/corpus_stats.json \
+        --sound work/release/sound_report.json
     PYTHONPATH=src python3 scripts/release.py upload --repo abdullah/tiny-voca-ar --tag v0.1.0
 
 ``stage`` reads the evidence, checks the gates and writes build/hf-model/.
@@ -9,7 +10,11 @@ It exits 1 (and writes nothing) when a gate fails:
 
 * digits: every digit of the eval set's phone and order-id cases heard back right (100%);
 * H3: the minimal pairs read by the student pass at 98% or more;
-* word error rate of the student within 2 points of the teacher on the same eval set.
+* word error rate of the student within 2 points of the teacher on the same eval set;
+* sound (lesson 11, G5; measures from ``scripts/sound_report.py`` with ``--eval student=... --eval teacher=...``):
+  median pace inside the voice's band (``PACE_BANDS``), pitch movement at least 80% of the teacher's,
+  speech level within 3 dB of the teacher's, a lead silence of at least 0.05 s (v1 started at sample 0);
+* Latin terms: no eval word is skipped except the one the eval set leaves out of the lexicon on purpose.
 
 The judge numbers (both judges, Whisper, digits) go into the model card as
 measured, beside the teacher's on the same sentences. ``upload`` creates the
@@ -72,12 +77,40 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def gates(student, teacher, h3):
+# Median phones per second over the eval set. E15 set 11 to 15 (human ASC 11.6, ClArTTS 13.5). 7003 is a fast
+# reader kept by intent with its own band (score sheet v3.2, Abdullah 2026-11-21).
+PACE_BANDS = {"default": (11.0, 15.0), "7003": (13.0, 20.5)}
+F0_SPREAD_SHARE, LEVEL_DB, LEAD_SECONDS = 0.8, 3.0, 0.05
+DELIBERATELY_UNKNOWN = {("code_switch-4", "Xiaomi")}   # evalset: the last code_switch word is not in the lexicon
+
+
+def unread_words(folder):
+    return {(row["id"], word) for row in load_jsonl(folder / "results.jsonl") for word in row.get("unread", [])}
+
+
+def sound_checks(sound, voice, unread):
+    student, teacher = sound["student"]["summary"], sound["teacher"]["summary"]
+    low, high = PACE_BANDS.get(voice, PACE_BANDS["default"])
+    pace, spread, level = student["phones_per_second"], student["f0_spread_semitones"], student["speech_rms_dbfs"]
+    extra = sorted(unread - DELIBERATELY_UNKNOWN)
+    return [(f"pace {low}-{high} phones/s (voice {voice})", low <= pace <= high, f"student {pace}, teacher {teacher['phones_per_second']}"),
+            (f"pitch movement >= {F0_SPREAD_SHARE:.0%} of the teacher's", spread >= F0_SPREAD_SHARE * teacher["f0_spread_semitones"],
+             f"student {spread} vs teacher {teacher['f0_spread_semitones']} semitones"),
+            (f"speech level within {LEVEL_DB} dB of the teacher", abs(level - teacher["speech_rms_dbfs"]) <= LEVEL_DB,
+             f"student {level} vs teacher {teacher['speech_rms_dbfs']} dBFS"),
+            (f"lead silence >= {LEAD_SECONDS} s", student["lead_silence_seconds"] >= LEAD_SECONDS,
+             f"median {student['lead_silence_seconds']} s"),
+            ("no Latin term skipped", not extra, f"skipped: {extra}" if extra else "only the deliberate unknown")]
+
+
+def gates(student, teacher, h3, sound=(), voice="", unread=frozenset()):
     checks = [("digits 100% on phone and order-id cases", student["digit_accuracy"] == 1.0,
                f"{student['digits_correct']}/{student['digits_expected']}"),
               ("H3 minimal pairs >= 98%", (h3["share"] or 0) >= 0.98, f"{h3['passed']}/{h3['passed'] + h3['failed']}"),
               ("WER within 2 points of the teacher", student["mean_wer"] <= teacher["mean_wer"] + 0.02,
                f"student {student['mean_wer']} vs teacher {teacher['mean_wer']}")]
+    if sound:
+        checks += sound_checks(sound, voice, unread)
     for name, ok, detail in checks:
         print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
     return all(ok for _, ok, _ in checks), checks
@@ -96,7 +129,13 @@ def stage(args):
     student, teacher = eval_numbers(args.evals), eval_numbers(args.teacher_evals)
     h3, h2 = harakat_numbers(args.h3), harakat_numbers(args.h2)
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
-    ok, checks = gates(student, teacher, h3)
+    sound = json.loads(args.sound.read_text(encoding="utf-8"))
+    missing = {"student", "teacher"} - set(sound)
+    if missing:
+        print(f"REFUSED: {args.sound} has no {sorted(missing)} run (sound_report.py --eval student=... --eval teacher=...)")
+        return 1
+    voice = json.loads((args.evals / "summary.json").read_text(encoding="utf-8"))["voice"]
+    ok, checks = gates(student, teacher, h3, sound, voice, unread_words(args.evals))
     if not ok and not args.allow_failed_gates:
         print("REFUSED: a gate failed; nothing staged, nothing uploaded.")
         return 1
@@ -123,12 +162,14 @@ def stage(args):
     model = load_model(BUILD / "tiny-voca-ar.pt")
     parameters = sum(p.numel() for p in model.parameters())
     import soundfile as sf
-    from tiny_voca.infer import speak_text
+    from tiny_voca.infer import default_voice, speak_text
     rows = []
-    for name, text in SMOKE:
-        wave, _ = speak_text(model, text, voice="M2")
-        sf.write(BUILD / "samples" / f"M2-{name}.wav", wave.numpy(), 24000, subtype="PCM_16")
-        rows.append(f"| {text} | <audio controls src=\"https://huggingface.co/{args.repo}/resolve/main/samples/M2-{name}.wav\"></audio> |")
+    voices = [default_voice(model)] + [v for v in model.config.speakers if v != default_voice(model) and v != "F2"]
+    for voice_name in voices:                            # v0.1.0's F2 slot was never trained on Arabic: no samples
+        for name, text in SMOKE:
+            wave, _ = speak_text(model, text, voice=voice_name)
+            sf.write(BUILD / "samples" / f"{voice_name}-{name}.wav", wave.numpy(), 24000, subtype="PCM_16")
+            rows.append(f"| {voice_name} | {text} | <audio controls src=\"https://huggingface.co/{args.repo}/resolve/main/samples/{voice_name}-{name}.wav\"></audio> |")
     shutil.copy(ROOT / "LICENSE", BUILD / "LICENSE")
     shutil.copy(ROOT / "docs" / "model-card" / "NOTICE.md", BUILD / "NOTICE.md")
     gate_rows = "\n".join(f"| {name} | {'pass' if passed else '**fail**'} | {detail} |" for name, passed, detail in checks)
@@ -176,7 +217,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     s = commands.add_parser("stage")
-    for name in ("run", "evals", "teacher_evals", "h3", "h2", "corpus"):
+    for name in ("run", "evals", "teacher_evals", "h3", "h2", "corpus", "sound"):
         s.add_argument("--" + name.replace("_", "-"), type=Path, required=True)
     s.add_argument("--repo", default="abdullah/tiny-voca-ar")
     s.add_argument("--tag", default="v0.1.0")

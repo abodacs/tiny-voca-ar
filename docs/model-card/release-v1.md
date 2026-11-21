@@ -54,8 +54,8 @@ SHA256:
 
 ## Samples
 
-| Text | M2 |
-|---|---|
+| Voice | Text | Audio |
+|---|---|---|
 {{SAMPLE_ROWS}}
 
 The samples are male (`M2`) only; the `F2` slot is untrained. They were generated at release time from the
