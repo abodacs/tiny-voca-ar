@@ -159,3 +159,4 @@ listeners the pack and an open field, "what sounds wrong?". Group the answers. A
 ## Where to go next
 
 - Lesson 10 turns each bad number into a cause and a fix.
+- The [metrics reference](metrics.md) gives the formula, unit and blind spots of each score on this page.

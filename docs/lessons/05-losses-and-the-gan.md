@@ -196,3 +196,4 @@ The critics make each step about 3 times slower: 7.75 steps per second before st
 
 - Lesson 6 lists every flag in one table.
 - Lesson 7 reads every chart of the v1 run.
+- The [metrics reference](metrics.md) explains each training monitor and evaluation score in detail.

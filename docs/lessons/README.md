@@ -11,6 +11,8 @@ sentences, one idea per paragraph, one name for each concept. Each lesson starts
 
 - Read the lessons in order the first time. Each one builds on the one before.
 - Keep the [glossary](glossary.md) open. Each term has one meaning.
+- Keep the [metrics reference](metrics.md) open during a run. It explains how every training and evaluation number is
+  computed, which direction is good, and what can fool it.
 - Open the code next to the lesson. File paths are given for every claim.
 - Lessons 6, 7 and 10 are also references. Come back to them during a run.
 - Read lessons 11 and 13 again before every paid run.

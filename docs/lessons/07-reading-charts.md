@@ -232,3 +232,4 @@ Each row is the mean of `--log-every 10` steps. Rows at a save also have the `va
 
 - Lesson 8 explains the data and the alignment plot.
 - Lesson 10 maps each red flag to a cause and a fix.
+- The [metrics reference](metrics.md) explains how each field is computed, and what can fool it.
