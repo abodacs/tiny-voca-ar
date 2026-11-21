@@ -14,6 +14,7 @@ sentences, one idea per paragraph, one name for each concept. Each lesson starts
 - Open the code next to the lesson. File paths are given for every claim.
 - Lessons 6, 7 and 10 are also references. Come back to them during a run.
 - Read lessons 11 and 13 again before every paid run.
+- Lessons 14 to 16 cover voice agents, the field around TTS. Read them before you build or judge an agent.
 
 ## The lessons
 
@@ -44,6 +45,14 @@ sentences, one idea per paragraph, one name for each concept. Each lesson starts
 | 11 | [Runbook for the second training run](11-second-training-runbook.md) | Make the four decisions, close the code gaps, run and stop |
 | 12 | [Explaining your training](12-explaining-your-training.md) | Explain the project, a chart and a run to others |
 | 13 | [Gaps, blind spots and unknown unknowns](13-gaps-and-unknown-unknowns.md) | Name the open risks and find new ones |
+
+### The wider field: voice agents
+
+| # | Lesson | You can then |
+|---|---|---|
+| 14 | [Voice agents and where TTS sits](14-voice-agents.md) | Draw both agent architectures and place this repo on the map |
+| 15 | [The conversation loop](15-the-conversation-loop.md) | Name every stage of one spoken turn, and how each breaks |
+| 16 | [Evaluating a voice agent](16-evaluating-a-voice-agent.md) | Read an agent eval report and design a small Arabic one |
 
 ## The charts
 
