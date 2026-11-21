@@ -25,17 +25,23 @@ Stage 4 exports the model. The model becomes a file that runs in a browser.
 
 ## Stage 1: make the audio (the teacher)
 
-Command:
+The teacher is VoxCPM2 (`openbmb/VoxCPM2`). It reads every sentence in two male voices, 7001 and 7003. It runs
+on Modal. (The teacher of v0.1.0 was SILMA TTS, with `scripts/generate_audio.py`. Do not use that script for new
+data.)
+
+Commands, in this order (`docs/plan-round3.md` gives the full checklist):
 
 ```
-PYTHONPATH=src .venvs/teacher/bin/python scripts/generate_audio.py \
-  --scripts data/text/pilot.tsv --root work/pilot --references work/voices
+python3 scripts/preflight_corpus_v2.py launch      # reads data/text/corpus_v2_r3.jsonl; refuses on any failed check
+modal run --detach scripts/modal_corpus_v2.py --stage smoke
+modal run --detach scripts/modal_corpus_v2.py --stage generate --shards 8
+modal run --detach scripts/modal_corpus_v2.py --stage score
 ```
 
 What it does:
-1. It reads one sentence from `data/text/pilot.tsv`.
-2. It converts numbers and dates to words. Phone numbers become digit groups.
-3. The teacher (SILMA TTS) speaks the sentence into a WAV file.
+1. It reads one sentence of the corpus text. The text is fully diacritized before this stage.
+2. The text contract spells out numbers and dates. Phone numbers become digit groups.
+3. The teacher speaks the sentence in each voice. A 0.1 s silence is added before the speech.
 4. Whisper listens to the WAV and writes down what it hears.
 5. A phoneme recogniser checks each vowel against the written tashkeel.
 6. A clip that fails a check is made again with a new seed. A clip that fails
@@ -84,17 +90,31 @@ What they do:
 3. The result is `work/pilot/annotations/train.jsonl`. This file pairs audio
    frames with phonemes.
 
+The features and annotations for Modal go to Volume `tiny-voca-corpus`. Corpus v1 is in the folder
+`annotations`. Put corpus v2 in a new folder, for example `annotations-v2`. Do not write over `annotations`.
+Note: `scripts/modal_corpus.py` writes only to `annotations`. A corpus-v2 stage that writes to a new folder does
+not exist yet.
+
 Then train. Training runs in three phases: warmup, main, adversarial. The
-adversarial phase needs the most memory. On Modal, one command does all of it:
+adversarial phase needs the most memory. On Modal, one command does all of it.
+The next run (E17) is a fine-tune from v0.1.0:
 
 ```
 PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.py \
-  --train work/pilot/annotations/train.jsonl \
-  --validation work/pilot/annotations/validation.jsonl
+  --name v2 --annotations annotations-v2 --init-from v1/last.pt --new-data \
+  --steps 100000 --cap 3 --budget-id E17
 ```
 
-The command reserves 10 USD in the budget ledger before it launches. It
-refuses to launch if the total spend would pass 25 USD.
+- `--name` must be new. The command refuses a name that already has `last.pt`, unless you give `--resume`.
+- `--init-from` is a path on Volume `tiny-voca-runs`. The container cannot read the laptop.
+- `--new-data` lets the run use new annotations. It also renames the voice slots in order: `F2` becomes 7001,
+  `M2` becomes 7003.
+- Validation scores 122 clips by default. A v0.1.0 resume needs `--validation-size 32`, because the recipe
+  must not change.
+- `--learning-rate`, `--weights` and `--gan-start` go to the trainer when you give them.
+
+The command reserves `--cap` USD in the budget ledger before it launches. It
+refuses to launch if the total spend would pass the ledger limit (`scripts/budget.py`).
 
 Training writes a checkpoint every 1,000 steps to Modal Volume
 `tiny-voca-runs`. A checkpoint is a full copy of the model numbers.
@@ -102,7 +122,8 @@ Training writes a checkpoint every 1,000 steps to Modal Volume
 If training stops, continue it:
 
 ```
-PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.py --resume
+PATH=/home/abdullah/miniconda3/bin:$PATH modal run --detach scripts/modal_train.py --name v2 --resume \
+  --annotations annotations-v2 --cap 1 --budget-id E17b
 ```
 
 Watch the log:
@@ -145,7 +166,24 @@ cd web/public && python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000`. Type diacritized Arabic. Press play. The model
-speaks.
+speaks. The page serves the v0.1.0 model. A new model needs new assets and a new `VERSION` in
+`web/public/worker.js`.
+
+## Stage 5: check the release gates
+
+Measure each voice. Then run the gates:
+
+```
+scripts/eval_student.sh work/release/runs/v2/inference.pt v2-7001 7001
+PYTHONPATH=src python3 scripts/sound_report.py --eval student=work/evals/student-v2-7001 \
+  --eval teacher=<teacher eval folder, same voice> --output work/release/sound_report.json
+PYTHONPATH=src python3 scripts/release.py stage --run work/release/runs/v2 --evals work/evals/student-v2-7001 \
+  --teacher-evals <teacher eval folder> --h3 work/h3-v2-7001 --h2 <teacher h2 folder> \
+  --corpus <corpus stats> --sound work/release/sound_report.json
+```
+
+The release stops when a gate fails. The gates are: digits, H3, word error rate, pace, pitch movement, level,
+lead silence, and skipped Latin terms. Voice 7003 has its own pace band (13 to 20.5 phones/s).
 
 ## What can go wrong
 
@@ -161,7 +199,8 @@ speaks.
 ## Words with one meaning each
 
 - **Model**: the 4.5M-parameter program you train.
-- **Teacher**: SILMA TTS. It makes audio. It never trains.
+- **Teacher**: VoxCPM2 for corpus v2 (SILMA TTS for v0.1.0). It makes audio. It never trains.
+- **Voice**: a slot in the model. The next model has two male voices, 7001 and 7003.
 - **Front end**: the rules that turn Arabic text into phonemes.
 - **Checkpoint**: a saved copy of the model numbers.
 - **Journal**: the file that records each finished clip.
@@ -170,10 +209,11 @@ speaks.
 
 ## Facts about this repo
 
-- The model trains from scratch. It does not load any pre-trained weights.
-- SILMA cannot be "continued" into this model. The two programs have
-  different designs. SILMA makes data. This repo's model learns from that
+- v0.1.0 trained from scratch. It does not load any pre-trained weights. The next model starts from v0.1.0.
+- A teacher cannot be "continued" into this model. The programs have
+  different designs. The teacher makes data. This repo's model learns from that
   data.
 - Training uses only Apache-licence-clean audio. `docs/experiments.md`
   records why (row E9).
-- Nothing is published to Hugging Face yet. Abdullah starts publication.
+- v0.1.0 is on Hugging Face, private (`abdullah/tiny-voca-ar`). The corpus-v2 dataset is private too
+  (`abdullah/tiny-voca-ar-v2`). Only Abdullah makes a repository public.

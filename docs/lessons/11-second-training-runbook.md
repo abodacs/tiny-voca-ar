@@ -108,6 +108,10 @@ These are real gaps in the repo today. Each one would break or spoil the run.
 
 G1 to G4 block a fine-tune on Modal. G5 to G7 block a safe release. G8 only saves money.
 
+**Status, 2026-11-21:** G1 to G7 are closed (lesson 13, Part 3, gives the detail). G3 has one part left: no Modal
+stage writes corpus-v2 features and annotations to a new folder yet. G8 is open. The voice slots are now `7001`
+and `7003`, the two male corpus-v2 narrators, so read `F2` and `M2` below as the v0.1.0 names.
+
 ## Pre-flight checklist
 
 Do every item. Write the result next to it.

@@ -36,35 +36,43 @@ Each lesson was checked against the code after the first draft. These gaps were 
 These came from reading the v1 charts and sound report for this course (`scripts/plot_metrics.py`, lesson 7). The
 retro names edge silence only as a blind spot, and it does not name the others.
 
-| Finding | Evidence | Why it matters | What to do |
-|---|---|---|---|
-| Gradient clipping is active on almost every step | `grad_norm` above 10 on 98.9% to 100% of steps | The clip is not a spike guard in this recipe | A/B a higher `--grad-clip` (50 or 100) at a few thousand steps |
-| The pause predictor overfits | Train pause accuracy near 100%, validation down from 0.963 to 0.930 | Wrong or missing pauses on new text | Stop earlier; check pauses by ear |
-| The critics win more and more | Critic loss 0.75 to 0.15; balance point 0.5 | Supports "vocoded colour" as a cause of robotic sound | Listen; consider waveform-head work later |
-| After the GAN start, teacher-forced mel never returns to its pre-GAN value | 0.368 at step 8,000, 0.437 at the end | Mel distance is not a quality score after step 8,000 | Judge with sound measures and listening |
-| Speech starts at sample 0 in teacher and student clips | Lead silence 0.00 s against 0.09 s for the human | Possible cut first phones and clicks | Pad 0.1 s before `prepare`; check the pilot teachers |
-| Validation scores only 32 of 122 clips | `--validation-size 32` | Noisy validation curves | `--validation-size 122` for the next run |
+Status checked against the code on 2026-11-21.
+
+| Finding | Evidence | Why it matters | What to do | Status |
+|---|---|---|---|---|
+| Gradient clipping is active on almost every step | `grad_norm` above 10 on 98.9% to 100% of steps | The clip is not a spike guard in this recipe | A/B a higher `--grad-clip` (50 or 100) at a few thousand steps | Open: default still 10.0, no A/B yet |
+| The pause predictor overfits | Train pause accuracy near 100%, validation down from 0.963 to 0.930 | Wrong or missing pauses on new text | Stop earlier; check pauses by ear | Watch in the next run's charts |
+| The critics win more and more | Critic loss 0.75 to 0.15; balance point 0.5 | Supports "vocoded colour" as a cause of robotic sound | Listen; consider waveform-head work later | Watch in the next run's charts |
+| After the GAN start, teacher-forced mel never returns to its pre-GAN value | 0.368 at step 8,000, 0.437 at the end | Mel distance is not a quality score after step 8,000 | Judge with sound measures and listening | Handled: the release now gates sound measures |
+| Speech starts at sample 0 in teacher and student clips | Lead silence 0.00 s against 0.09 s for the human | Possible cut first phones and clicks | Pad 0.1 s before `prepare`; check the pilot teachers | **Closed**: corpus v2 adds a 0.1 s lead pad; the release gates lead silence ≥ 0.05 s |
+| Validation scores only 32 of 122 clips | `--validation-size 32` | Noisy validation curves | `--validation-size 122` for the next run | **Closed**: default is 122 |
 
 ## Part 3: open gaps in the repo
 
-| Gap | Where | Lesson |
-|---|---|---|
-| `modal_train.py` cannot fine-tune (no `--init-from` pass-through), resumes by name, and has fixed annotation paths | `scripts/modal_train.py` | 11 (G1 to G4) |
-| No sound gates in the release | `scripts/release.py` | 9, 11 |
-| `phonemize()` drops Latin text without an error | `src/tiny_voca/text.py` | 8, 11 |
-| `--voice` defaults to the untrained `F2` | `src/tiny_voca/infer.py` | 3, 6 |
-| The pilot sentence builder does not drop eval-set sentences. `build_corpus.py` does. | `scripts/build_teacher_pilot.py` | below |
-| `docs/model.md` still describes the upstream English model (Qwen3-TTS teacher, LibriTTS, 104,737 steps) | `docs/model.md` | below |
-| `docs/training.md` says the teacher is SILMA and that nothing is on Hugging Face. Both are out of date. | `docs/training.md` | below |
-| No CI. The test command is only in the README. | `.github/` | retro 4.5 |
-| H4 (native listening) has never run | `docs/experiments.md` | 9 |
+Status checked against the code on 2026-11-21.
+
+| Gap | Where | Lesson | Status |
+|---|---|---|---|
+| `modal_train.py` cannot fine-tune (no `--init-from` pass-through), resumes by name, and has fixed annotation paths | `scripts/modal_train.py` | 11 (G1 to G4) | **Closed**: `--init-from` (a runs-volume path), `--new-data`, `--annotations`, `--learning-rate`, `--weights`, `--gan-start`, `--validation-size`; a used name is refused without `--resume`. Still open: no Modal stage writes corpus-v2 features to a new annotations folder. |
+| No sound gates in the release | `scripts/release.py` | 9, 11 | **Closed**: pace per voice, pitch movement, level, lead silence, skipped Latin terms (`--sound`). v0.1.0 would fail pace and lead silence. |
+| `phonemize()` drops Latin text without an error | `src/tiny_voca/text.py` | 8, 11 | **Closed for users**: `infer.py` prints a warning naming every skipped word; the release gates skipped terms. |
+| `--voice` defaults to the untrained `F2` | `src/tiny_voca/infer.py` | 3, 6 | **Closed**: voices come from the checkpoint; the default is the first trained one. The voice slots are now the two male narrators `7001` and `7003`. |
+| The pilot sentence builder does not drop eval-set sentences. `build_corpus.py` does. | `scripts/build_teacher_pilot.py` | below | **Closed**: `tiny_voca.prepare` rejects any train row that leaks an eval sentence, whatever built it |
+| `docs/model.md` still describes the upstream English model (Qwen3-TTS teacher, LibriTTS, 104,737 steps) | `docs/model.md` | below | **Closed**: rewritten for v0.1.0 and corpus v2 |
+| `docs/training.md` says the teacher is SILMA and that nothing is on Hugging Face. Both are out of date. | `docs/training.md` | below | **Closed**: VoxCPM2, the fine-tune command, the release gates |
+| No CI. The test command is only in the README. | `.github/` | retro 4.5 | Open |
+| H4 (native listening) has never run | `docs/experiments.md` | 9 | Open |
 
 ### Eval-set leakage into a new corpus
 
-`check_leakage()` in `train.py` compares train with **validation** only. It does not know the eval set. The eval set is
-protected only because `scripts/build_corpus.py` drops sentences that are in `tiny_voca.evalset`. If corpus v2 is built
-with another script, an eval sentence can enter training. Then the eval numbers look better than the truth. Before the
-second run, build corpus v2 through `build_corpus.py`, or add the same drop to the new builder.
+`check_leakage()` in `train.py` compares train with **validation** only. It does not know the eval set. The eval set
+was protected only because `scripts/build_corpus.py` dropped sentences that are in `tiny_voca.evalset`, and only
+exact matches.
+
+**Fixed 2026-11-21.** `tiny_voca.evalset.LeakFinder` finds an eval sentence that is exact, inside a longer row, or
+sharing an 8-word run (numerals ignored). Both builders drop such rows, `tiny_voca.prepare` rejects them from the
+train split, and `scripts/leak_check.py` lists them. The first scan found one real leak: `written_v1-0005` holds
+eval case `short-3` and was in v0.1.0's training set.
 
 ## Part 4: unknown unknowns for the second run
 
@@ -75,7 +83,7 @@ These are the risks most likely to surprise you in the second run. Each has a wa
 | v1 skills get lost (**forgetting**) | Corpus v2 has a new mix. Kinds with few clips can get worse. | Evaluate per kind (phone, date, order id). Compare with v1 per kind, not only the mean. |
 | The new teacher's pace is not uniform | Pace can vary by sentence length, by Latin terms, or by chunking | Plot phones/s against sentence length for the pilot clips |
 | The new teacher reads tashkeel differently | Supertonic's text handling is unknown (bare or diacritized) | The tashkeel A/B in the pilot; judge 1 and judge 2 on the clips |
-| The voice slot carries the old voice | `M2` starts as the ASC timbre | Listen at the first evaluation; speaker similarity to the designed voice |
+| The voice slot carries the old voice | A fine-tune maps `F2` -> `7001` and `M2` -> `7003`; `M2` starts as the ASC timbre, `F2` as noise | Listen at the first evaluation; speaker similarity to each narrator sample |
 | The critics expect the old voice | They are loaded from v1 | `discriminator` and `adversarial` in the first 2,000 steps |
 | A licence restriction travels into the student | OpenRAIL-M "Derivative of the Model" clause | Read the licence before training, not before upload |
 | Whisper's errors shape the corpus | Screening rejects words Whisper does not know (course terms, Latin) | Read 20 rejected clips per category. Count teacher errors against Whisper errors. |

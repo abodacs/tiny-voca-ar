@@ -3,6 +3,18 @@
 Abdullah, 2026-11-21: reach **15 final hours**. Round 3 adds hard sentences only, all of them correct. The core
 keeps the round-2 block mix. About 15% are rare cases, and the set is chosen to fill measured gaps and blind spots.
 
+## Status (2026-11-21, evening)
+
+| item | state |
+|---|---|
+| `data/text/corpus_v2_r3.jsonl` | **Not built.** A test build (`work/corpus-v2/r3_test.build_stats.json`) made 367 rows: course 229, utility 92, prose 46. Target is 6,800. |
+| Authored text | `written_r3/question.txt` 41 lines, `written_r3/service.txt` 62 lines. Held: `written_r3_hold/dad.txt` 41 lines. |
+| Score sheet | Still v3.2 (`scripts/score_sheet_v3.json`). v3.3 (ق, ص/ط, speaker and digit-row rules) is not written. |
+| ق line | Listening pack `work/listen-qaf/` is ready (40 blind 7003 clips). **Waiting for Abdullah's ears.** Default: no ق line; the ق-dense rows stay held. |
+| Leak check (L4) | Done: `scripts/leak_check.py`, pre-flight check `evalset.no_near_leak`. |
+| Budget | 36.85 of 37 USD spent, 0.15 free. Checklist step 1 needs 0.25, so **every paid step is refused** until Abdullah raises the budget. |
+| Release gates | `scripts/release.py` now gates pace, pitch movement, level, lead silence and Latin terms (E15, in progress). |
+
 ## Size
 
 - Published so far: 1.97 h (1,297 clips).
@@ -103,6 +115,7 @@ What has to be true before step 6 (all free, local):
   into score sheet v3.3.
 - The L3 digit-row WER normalization and the L4 containment and near-duplicate checks are in place
   (see "Lessons from the ABBL benchmark paper").
+- Each gate of score sheet v3.3 has failed its own bad clip (see "Measurement rules for round 3", rule 1).
 
 ## Lessons from the ABBL benchmark paper (2026-11-21)
 
@@ -170,6 +183,28 @@ ABBL notes that 11 of its 22 categories have fewer than 10 questions, which is t
     sentence. Shadda-only pairs stay `undecidable` for the recogniser and go to listening.
   - The rare cases in this plan get the same rule: a rare case with fewer than 10 accepted clips is reported,
     not gated.
+
+## Measurement rules for round 3 (from `docs/lessons/metrics.md`, 2026-11-21)
+
+The metrics review of v1 and the corpus rounds gives five rules. Each one applies to the gates and reports of
+round 3.
+
+1. **Every gate must be able to fail.** Before the bulk render, feed each gate of score sheet v3.3 one clip that
+   must fail: a wrong digit, a dropped word, a wrong vowel, a fast take, a wrong voice. A gate that passes its bad
+   clip is a bug. (Round 1's digit gate never fired.)
+2. **No change is accepted on one number.** A gate change (a new floor, a new line) is reported with its effect on
+   all gates and on the listening pack. (In E19 doubtful vowels improved while WER tripled.)
+3. **Gate at the clip level with clip-level floors.** Vowel, label-fit and speaker lines are set per clip, from the
+   share of human clips they reject. A per-vowel rate does not set a per-clip line: 1.5% doubtful vowels is 56.6% of
+   human clips with at least one.
+4. **Report the mean and the median.** Acceptance, WER and pace are reported per voice and per block as both. A
+   median of 0 can hide a bad tail.
+5. **Name the RTF convention.** Teacher figures are generation time / audio time (lower is faster). The batched
+   engine smoke (step 1) reports the same convention, so it compares with round 2's 0.82.
+
+One finding is about the text. In v1, validation `pause_accuracy` fell from 0.961 (step 8,000) to 0.930 while
+training reached 0.998. The model memorised where its training sentences pause. Round 3's targets for `؟`, `،` and
+`!` already add pause variety. **Default:** keep those targets; do not add more comma-heavy rows to fix it.
 
 ## Audit results so far (round-2 audio, local CPU, `work/corpus-v2/audit-r2/`)
 
