@@ -34,7 +34,7 @@ import soundfile as sf
 
 from tiny_voca.align import PhoneRecognizer
 from tiny_voca.evalset import KINDS, cases
-from tiny_voca.harakat import vowel_margins
+from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR, vowel_margins
 from tiny_voca.text import phonemize, transcript_errors
 
 RATE = 24000
@@ -81,6 +81,33 @@ def digit_accuracy(text, transcript):
             "sequence": expected, "transcribed": heard}
 
 
+def log_trackio(summary, args):
+    """Log best-effort, but never silently: the verdict goes into summary.json.
+
+    A tracking failure must not fail the eval, but 'logging skipped' on stdout
+    is gone when the shell log is gone. Persisting the status beside the numbers
+    is the always-on signal that a run really reached its tracker.
+    """
+    try:
+        import trackio
+    except ImportError:
+        return {"status": "unavailable", "detail": "trackio is not installed; summary.json is the record"}
+    try:
+        trackio.init(project="tiny-voca-ar-evals", space_id=args.trackio_space or None,
+                     config={"source": summary["source"], "voice": summary["voice"], "kinds": args.kinds,
+                             "asr_model": args.asr_model, "min_vowel_margin": args.min_vowel_margin})
+        flat = {}
+        for kind, row in summary["kinds"].items():
+            for key, value in row.items():
+                if isinstance(value, (int, float)):
+                    flat[f"{kind}_{key}"] = value
+        trackio.log(flat)
+        trackio.finish()
+    except Exception as failure:
+        return {"status": "failed", "detail": f"{type(failure).__name__}: {failure}"}
+    return {"status": "logged", "target": args.trackio_space or "local"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -92,7 +119,7 @@ def main():
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--steps", type=int, default=32)
     parser.add_argument("--asr-model", default="large-v3-turbo")
-    parser.add_argument("--min-vowel-margin", type=float, default=-1.0)
+    parser.add_argument("--min-vowel-margin", type=float, default=DEFAULT_VOWEL_FLOOR)
     parser.add_argument("--kinds", nargs="+", default=list(KINDS), choices=KINDS)
     parser.add_argument("--seed", type=int, default=11)
     parser.add_argument("--trackio-space", default="abdullah/tiny-voca-ar-tracker",
@@ -160,25 +187,14 @@ def main():
                 "digit_accuracy": (round(float(np.mean([row["digits"]["accuracy"] for row in group])), 4)
                                   if "digits" in group[0] and group[0]["digits"]["accuracy"] is not None else None),
                 "times_real_time": round(audio / max(sum(row["synthesis_seconds"] for row in group), 1e-6), 1)}
+    summary["trackio_logging"] = log_trackio(summary, args)
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1), flush=True)
-    try:
-        import trackio
-        trackio.init(project="tiny-voca-ar-evals", space_id=args.trackio_space or None,
-                     config={"source": summary["source"], "voice": summary["voice"], "kinds": args.kinds,
-                             "asr_model": args.asr_model, "min_vowel_margin": args.min_vowel_margin})
-        flat = {}
-        for kind, row in summary["kinds"].items():
-            for key, value in row.items():
-                if isinstance(value, (int, float)):
-                    flat[f"{kind}_{key}"] = value
-        trackio.log(flat)
-        trackio.finish()
+    if summary["trackio_logging"]["status"] == "logged":
         print(f"logged to trackio: {args.trackio_space or 'local'}", flush=True)
-    except ImportError:
-        print("trackio is not installed here; the summary is in summary.json", flush=True)
-    except Exception as failure:
-        print(f"trackio logging skipped: {failure}", flush=True)
+    else:
+        print(f"WARNING: trackio logging {summary['trackio_logging']['status']}: "
+              f"{summary['trackio_logging']['detail']}", flush=True)
 
 
 if __name__ == "__main__":

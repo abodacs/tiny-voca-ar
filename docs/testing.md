@@ -1,16 +1,33 @@
 # Testing for free: CPU and browser
 
 Everything here runs on a laptop with no GPU and costs nothing. Sections 1 and 2 work today. Sections 3 to 5 need
-a trained checkpoint, which does not exist yet (see [experiments.md](experiments.md)).
+a trained checkpoint (v0.1.0 is released, see [experiments.md](experiments.md)).
 
 ## 1. The code
 
 ```bash
-pip install -e .
+pip install -e . scipy jiwer librosa
 PYTHONPATH=src:tests python -m unittest discover -s tests
 ```
 
-About 90 tests, under a minute. The tests of the browser worker need `node` and are skipped without it.
+About 200 tests, under a minute. The tests of the browser worker need `node` and are skipped without it. The suite
+includes the known-bad gate fixtures (`tests/known_bad/gate_cases.json`) and the release-gate file check.
+
+## 1b. Quality gates on every push
+
+`.github/workflows/quality.yml` runs the suite plus both text gates on the 13 vocalized round-3 files. Run the same
+gates locally before pushing (the two bare utility files `question.txt` and `service.txt` predate them):
+
+```bash
+mapfile -t FILES < <(find data/text/written_r3 -maxdepth 1 -name '*.txt' \
+  ! -name 'question.txt' ! -name 'service.txt' | sort)
+python scripts/check_written_r3.py "${FILES[@]}"
+python scripts/scan_text_quality.py --strict "${FILES[@]}"
+```
+
+`scan_text_quality.py` without `--strict` is a report and always exits 0; `--strict` fails on typo/haraka hits.
+Release thresholds live in `scripts/release_gates.json`, not in `scripts/release.py`; corpus thresholds live in
+`scripts/score_sheet_v3.json`. A gate change must add or update a known-bad fixture in `tests/known_bad/`.
 
 ## 2. Harakat, without any model
 

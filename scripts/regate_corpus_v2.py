@@ -18,6 +18,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR, DIGIT_VOWEL_FLOOR
+
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "work/corpus-v2/audit"
 MANIFEST = ROOT / "work/corpus-v2/modal/scored_manifest.jsonl"
@@ -83,7 +85,7 @@ def sheet_v3(cal):
         # Ears 2026-11-21 (Abdullah, work/listen-corpus-v2-audit): most clips that ONLY the -1.0 floor
         # rejected are bad. The recogniser fits teacher audio far better than human audio (gap median
         # 0.03 vs 0.08), so a human-calibrated floor is too lenient on the teacher. Floors stay v1.
-        "haraka_floor": {"default": -1.0, "course": -6.5, "digits": -6.5},
+        "haraka_floor": {"default": DEFAULT_VOWEL_FLOOR, "course": DIGIT_VOWEL_FLOOR, "digits": DIGIT_VOWEL_FLOOR},
         "haraka_floor_human_5pct": floor,
         "gap_pf_max": cal["gap_pf"]["99"],
         "word_fails_max": cal["word_fails"]["99"],

@@ -16,6 +16,13 @@ import numpy as np
 from .align import aligner_label
 from .text import PHONE_SET, phonemize, strip_tashkeel
 
+# Default vowel-margin floors. One definition for every generator, scorer and
+# evaluator: score sheets may override them per block, but code must not carry
+# a second literal. wsp_score.py used to hard-code -1.0 and silently ignore the
+# shared value, so two judges could disagree without anyone changing a sheet.
+DEFAULT_VOWEL_FLOOR = -1.0
+DIGIT_VOWEL_FLOOR = -6.5
+
 # Each group: the same letters, different marks. Checked by tests/test_harakat.py.
 GROUPS = (
     ("كَتَبَ", "كُتِبَ", "كُتُبٌ", "كَتَّبَ"),

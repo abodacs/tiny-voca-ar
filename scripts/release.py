@@ -12,7 +12,7 @@ It exits 1 (and writes nothing) when a gate fails:
 * H3: the minimal pairs read by the student pass at 98% or more;
 * word error rate of the student within 2 points of the teacher on the same eval set;
 * sound (lesson 11, G5; measures from ``scripts/sound_report.py`` with ``--eval student=... --eval teacher=...``):
-  median pace inside the voice's band (``PACE_BANDS``), pitch movement at least 80% of the teacher's,
+  median pace inside the voice's band (``scripts/release_gates.json``), pitch movement at least 80% of the teacher's,
   speech level within 3 dB of the teacher's, a lead silence of at least 0.05 s (v1 started at sample 0);
 * Latin terms: no eval word is skipped except the one the eval set leaves out of the lexicon on purpose.
 
@@ -77,40 +77,60 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-# Median phones per second over the eval set. E15 set 11 to 15 (human ASC 11.6, ClArTTS 13.5). 7003 is a fast
-# reader kept by intent with its own band (score sheet v3.2, Abdullah 2026-11-21).
-PACE_BANDS = {"default": (11.0, 15.0), "7003": (13.0, 20.5)}
-F0_SPREAD_SHARE, LEVEL_DB, LEAD_SECONDS = 0.8, 3.0, 0.05
-DELIBERATELY_UNKNOWN = {("code_switch-4", "Xiaomi")}   # evalset: the last code_switch word is not in the lexicon
+GATES_FILE = ROOT / "scripts" / "release_gates.json"
+REQUIRED_GATES = ("digits_exact", "h3_min_share", "wer_margin", "pace_bands", "f0_spread_share",
+                  "level_db", "lead_seconds", "deliberately_unknown")
+
+
+def release_config(path=None):
+    """The one frozen source for release thresholds. A missing line fails loud.
+
+    These used to be Python literals in this file while the corpus gates read a
+    sheet. Two sources for 'what counts as good' drift apart silently, so a
+    release now refuses to run if its gate file is absent or incomplete.
+    """
+    source = Path(path) if path else GATES_FILE
+    cfg = json.loads(source.read_text(encoding="utf-8"))
+    missing = [key for key in REQUIRED_GATES if key not in cfg]
+    if missing:
+        raise ValueError(f"{source}: release gate file is missing {missing}")
+    if "default" not in cfg["pace_bands"]:
+        raise ValueError(f"{source}: pace_bands needs a 'default' entry")
+    return cfg
 
 
 def unread_words(folder):
     return {(row["id"], word) for row in load_jsonl(folder / "results.jsonl") for word in row.get("unread", [])}
 
 
-def sound_checks(sound, voice, unread):
+def sound_checks(sound, voice, unread, cfg):
     student, teacher = sound["student"]["summary"], sound["teacher"]["summary"]
-    low, high = PACE_BANDS.get(voice, PACE_BANDS["default"])
+    low, high = cfg["pace_bands"].get(voice, cfg["pace_bands"]["default"])
     pace, spread, level = student["phones_per_second"], student["f0_spread_semitones"], student["speech_rms_dbfs"]
-    extra = sorted(unread - DELIBERATELY_UNKNOWN)
+    share = cfg["f0_spread_share"]
+    extra = sorted(unread - {tuple(pair) for pair in cfg["deliberately_unknown"]})
     return [(f"pace {low}-{high} phones/s (voice {voice})", low <= pace <= high, f"student {pace}, teacher {teacher['phones_per_second']}"),
-            (f"pitch movement >= {F0_SPREAD_SHARE:.0%} of the teacher's", spread >= F0_SPREAD_SHARE * teacher["f0_spread_semitones"],
+            (f"pitch movement >= {share:.0%} of the teacher's", spread >= share * teacher["f0_spread_semitones"],
              f"student {spread} vs teacher {teacher['f0_spread_semitones']} semitones"),
-            (f"speech level within {LEVEL_DB} dB of the teacher", abs(level - teacher["speech_rms_dbfs"]) <= LEVEL_DB,
+            (f"speech level within {cfg['level_db']} dB of the teacher", abs(level - teacher["speech_rms_dbfs"]) <= cfg["level_db"],
              f"student {level} vs teacher {teacher['speech_rms_dbfs']} dBFS"),
-            (f"lead silence >= {LEAD_SECONDS} s", student["lead_silence_seconds"] >= LEAD_SECONDS,
+            (f"lead silence >= {cfg['lead_seconds']} s", student["lead_silence_seconds"] >= cfg["lead_seconds"],
              f"median {student['lead_silence_seconds']} s"),
             ("no Latin term skipped", not extra, f"skipped: {extra}" if extra else "only the deliberate unknown")]
 
 
-def gates(student, teacher, h3, sound=(), voice="", unread=frozenset()):
+def gates(student, teacher, h3, sound=(), voice="", unread=frozenset(), cfg=None):
+    cfg = cfg if cfg is not None else release_config()
+    if not cfg["digits_exact"]:
+        raise ValueError("release gates require digits_exact=true; weakening it needs a new registered experiment")
     checks = [("digits 100% on phone and order-id cases", student["digit_accuracy"] == 1.0,
                f"{student['digits_correct']}/{student['digits_expected']}"),
-              ("H3 minimal pairs >= 98%", (h3["share"] or 0) >= 0.98, f"{h3['passed']}/{h3['passed'] + h3['failed']}"),
-              ("WER within 2 points of the teacher", student["mean_wer"] <= teacher["mean_wer"] + 0.02,
+              (f"H3 minimal pairs >= {cfg['h3_min_share']:.0%}", (h3["share"] or 0) >= cfg["h3_min_share"],
+               f"{h3['passed']}/{h3['passed'] + h3['failed']}"),
+              (f"WER within {cfg['wer_margin']} of the teacher", student["mean_wer"] <= teacher["mean_wer"] + cfg["wer_margin"],
                f"student {student['mean_wer']} vs teacher {teacher['mean_wer']}")]
     if sound:
-        checks += sound_checks(sound, voice, unread)
+        checks += sound_checks(sound, voice, unread, cfg)
     for name, ok, detail in checks:
         print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
     return all(ok for _, ok, _ in checks), checks
@@ -135,7 +155,7 @@ def stage(args):
         print(f"REFUSED: {args.sound} has no {sorted(missing)} run (sound_report.py --eval student=... --eval teacher=...)")
         return 1
     voice = json.loads((args.evals / "summary.json").read_text(encoding="utf-8"))["voice"]
-    ok, checks = gates(student, teacher, h3, sound, voice, unread_words(args.evals))
+    ok, checks = gates(student, teacher, h3, sound, voice, unread_words(args.evals), cfg=release_config())
     if not ok and not args.allow_failed_gates:
         print("REFUSED: a gate failed; nothing staged, nothing uploaded.")
         return 1
@@ -192,12 +212,54 @@ def stage(args):
     (BUILD / "README.md").write_text(card(context), encoding="utf-8")
     evidence = {"student": student, "teacher": teacher, "h3": h3, "h2": h2, "corpus": corpus,
                 "gates": [{"gate": n, "passed": p, "detail": d} for n, p, d in checks]}
+    if args.allow_failed_gates:
+        evidence["gate_override"] = True
     (BUILD / "evaluation.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"staged {BUILD}: {parameters:,} parameters, step {state['step']}, wheel {wheel}")
+    if args.allow_failed_gates:
+        print("STAGED FOR INSPECTION ONLY: upload() refuses a build staged with --allow-failed-gates.")
     return 0
 
 
+def preflight_upload(build=None):
+    """Stop a bad build at upload, not at stage.
+
+    The verdict has to travel with the build in evaluation.json: upload() is a
+    separate command, run later or by someone who never saw the stage output.
+    Missing verdicts, a stage override and missing artifacts all stop the Hub
+    call. This is the cheapest always-on signal for "did a gate really pass?".
+    """
+    build = BUILD if build is None else Path(build)
+    if not build.is_dir():
+        return [f"no staged build at {build} (run stage first)"]
+    problems = []
+    for name in ("README.md", "evaluation.json", "onnx/model.onnx", "tiny-voca-ar.pt", "config.json"):
+        if not (build / name).is_file():
+            problems.append(f"missing staged artifact: {name}")
+    evidence_path = build / "evaluation.json"
+    if evidence_path.is_file():
+        try:
+            evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as failure:
+            problems.append(f"cannot read gate verdict: {failure}")
+        else:
+            if evidence.get("gate_override"):
+                problems.append("staged with --allow-failed-gates (inspection only, not uploadable)")
+            gates = evidence.get("gates")
+            if not gates:
+                problems.append("evaluation.json has no gate verdicts")
+            for gate in gates or []:
+                if not gate.get("passed"):
+                    problems.append(f"gate failed: {gate.get('gate', '?')} ({gate.get('detail', '')})")
+    return problems
+
+
 def upload(args):
+    problems = preflight_upload()
+    if problems:
+        for problem in problems:
+            print("REFUSED: " + problem, flush=True)
+        raise SystemExit("nothing uploaded: the staged build failed its upload preflight")
     from huggingface_hub import HfApi
     api = HfApi()
     if not (BUILD / "README.md").exists():

@@ -1,0 +1,128 @@
+{
+  "note": "Decision-level known-bad fixtures for score sheet v3.2. Each bad case must be rejected by exactly the named gate; good cases must pass. Audio-level ears (H4) are still separate.",
+  "good": [
+    {
+      "name": "clean_classical",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [-0.1, -0.2], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "fast_7003_is_in_its_own_band",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 18.0, "voice_id": "designed-narrator-7003", "f0_median_hz": 103.6,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    }
+  ],
+  "bad": [
+    {
+      "name": "wrong_digit", "expect": "digit_mismatch",
+      "features": {"block": "utility", "category": "order_id", "digit_row": true, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [-0.1], "digits_accuracy": 0.5,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "dropped_word", "expect": "word_dropped",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": ["a", "b", "c", "d"],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "wrong_vowel", "expect": "haraka_mismatch",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [-2.0], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "fast_take", "expect": "pace_fast",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 22.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "wrong_voice", "expect": "f0_off",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 150.0,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "asr_mismatch", "expect": "asr_mismatch",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.3, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "label_misfit", "expect": "label_misfit",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.4, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "mid_silence", "expect": "mid_silence",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 1.2, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "clipping", "expect": "clipping",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.02, "flatness": 0.2}
+    },
+    {
+      "name": "buzz", "expect": "buzz",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.7}
+    },
+    {
+      "name": "cer_flag", "expect": "cer_flag",
+      "features": {"block": "course", "category": "course", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.09, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "slow_take", "expect": "pace_slow",
+      "features": {"block": "classical", "category": "speech", "digit_row": false, "has_latin": false,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 6.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    },
+    {
+      "name": "latin_term_missed", "expect": "latin_term_missed",
+      "sheet_override": {"latin_term_gate": true},
+      "features": {"block": "prose", "category": "prose", "digit_row": false, "has_latin": true,
+        "wer": 0.02, "cer": 0.0, "margins": [], "digits_accuracy": null,
+        "pace": 13.0, "voice_id": "designed-narrator-7001", "f0_median_hz": 119.3,
+        "latin_hits": [true, false], "gap_pf": 0.05, "word_fails": [],
+        "mid_silence_s": 0.1, "clipped_ratio": 0.0, "flatness": 0.2}
+    }
+  ]
+}

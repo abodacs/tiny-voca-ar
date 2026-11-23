@@ -25,6 +25,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR
+
 # Buckwalter transliteration as used by the Arabic Speech Corpus ("^" is its
 # second code for ث, "`" the dagger alif).
 BUCKWALTER = {"'": "ء", ">": "أ", "&": "ؤ", "<": "إ", "}": "ئ", "|": "آ", "A": "ا", "b": "ب", "p": "ة", "t": "ت",
@@ -45,7 +47,7 @@ def main():
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--clips", type=int, default=100)
     parser.add_argument("--asr-model", default="large-v3-turbo")
-    parser.add_argument("--min-vowel-margin", type=float, default=-1.0)
+    parser.add_argument("--min-vowel-margin", type=float, default=DEFAULT_VOWEL_FLOOR)
     parser.add_argument("--skip-common-voice", action="store_true")
     args = parser.parse_args()
     from datasets import load_dataset

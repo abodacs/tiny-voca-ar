@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "frozen": true,
+  "source": "E6/E15 and docs/plan-round3.md measurement rules, 2026-11-23. Release gates are separate from the corpus score sheet: they gate a model build, not a rendered clip.",
+  "digits_exact": true,
+  "h3_min_share": 0.98,
+  "wer_margin": 0.02,
+  "pace_bands": {
+    "default": [11.0, 15.0],
+    "7003": [13.0, 20.5]
+  },
+  "f0_spread_share": 0.8,
+  "level_db": 3.0,
+  "lead_seconds": 0.05,
+  "deliberately_unknown": [["code_switch-4", "Xiaomi"]]
+}

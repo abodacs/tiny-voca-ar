@@ -446,6 +446,7 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     from scipy.signal import resample_poly
     from build_corpus import DIGIT_KINDS
     from run_evals import digit_accuracy
+    from tiny_voca.gate_decisions import review_reasons
     from tiny_voca.harakat import label_fit, vowel_margins
     from tiny_voca.sound import sound_measures
     from tiny_voca.text import scoring_text, transcript_errors
@@ -455,15 +456,10 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     transcript = " ".join(s.text.strip() for s in segments)
     error, chars, _ = transcript_errors(row["text"], transcript)
     log_probs = recognizer.log_probs(wave, rate)
-    # Floors live in the sheet. Sheet v1 had none: its floors were these hard-coded ones, kept for replay.
-    floors = sheet.get("haraka_floor") or {"default": -1.0, "course": -6.5, "digits": -6.5}
-    floor = floors["digits"] if row["category"] in DIGIT_KINDS else floors.get(row["block"], floors["default"])
     try:
-        margins = vowel_margins(log_probs, row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
-        doubtful = [list(m) for m in margins if m[2] < floor]
-        vowels = len(margins)
+        margins = [list(m) for m in vowel_margins(log_probs, row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)]
     except ValueError as failure:
-        doubtful, vowels = [[-1, str(failure), 0.0]], 0
+        margins = [[-1, str(failure), 0.0]]
     try:
         fit = label_fit(log_probs, row["text"], recognizer.vocabulary.__getitem__, recognizer.blank)
     except ValueError as failure:
@@ -480,42 +476,17 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     clipped = round(float(np.mean(np.abs(wave) > 0.985)), 5)
     buzz = median_flatness(wave, rate)
     pace = sound["phones_per_second"]
-    slow, fast = (sheet.get("pace_bands_by_voice") or {}).get(record["voice_id"]) or \
-        sheet["pace_bands"].get(row["block"], (10, 16))
-    pace_flag = None if row["has_latin"] else ("slow" if pace < slow else "fast" if pace > fast else None)
-    f0_ref = (sheet.get("f0_ref_hz") or {}).get(record["voice_id"])
-    f0_off = f0_ref is not None and sound["f0_median_hz"] is not None \
-        and abs(sound["f0_median_hz"] - f0_ref) > sheet["f0_tolerance_ratio"] * f0_ref
-    reasons = []
-    wer_max = sheet["wer_max"] if isinstance(sheet["wer_max"], (int, float)) else \
-        sheet["wer_max"].get(row["block"], sheet["wer_max"]["default"])       # v3: per block, human-calibrated
-    if error > wer_max:
-        reasons.append("asr_mismatch")
-    if row["block"] == "course" and chars > sheet["cer_course_flag"]:
-        reasons.append("cer_flag")
-    if doubtful:
-        reasons.append("haraka_mismatch")
-    if digits and digits["accuracy"] is not None and \
-            digits["accuracy"] < sheet.get("digits_min_accuracy", 1.0 if sheet.get("digits_exact") else 0.0):
-        reasons.append("digit_mismatch")
-    if pace_flag:
-        reasons.append(f"pace_{pace_flag}")
-    if hits and not all(h["hit"] for h in hits) and sheet.get("latin_term_gate", True):
-        reasons.append("latin_term_missed")
-    if sheet.get("gap_pf_max") is not None and (fit["gap_pf"] is None or fit["gap_pf"] > sheet["gap_pf_max"]):
-        reasons.append("label_misfit")              # the audio fits some other phone string better
-    if sheet.get("word_fails_max") is not None and len(fit["word_fails"]) > sheet["word_fails_max"]:
-        reasons.append("word_dropped")              # a word mostly missing or garbled
-    if mid_silence > sheet["mid_silence_max_s"]:
-        reasons.append("mid_silence")
-    if clipped > sheet["clipped_max_ratio"]:
-        reasons.append("clipping")
-    if buzz is not None and buzz > sheet["buzz_max_flatness"]:
-        reasons.append("buzz")
-    if f0_off:
-        reasons.append("f0_off")
+    features = {
+        "block": row["block"], "category": row["category"], "digit_row": row["category"] in DIGIT_KINDS,
+        "has_latin": row["has_latin"], "wer": error, "cer": chars, "margins": margins,
+        "digits_accuracy": digits["accuracy"] if digits else None,
+        "pace": pace, "voice_id": record["voice_id"], "f0_median_hz": sound["f0_median_hz"],
+        "latin_hits": [h["hit"] for h in hits], "gap_pf": fit["gap_pf"], "word_fails": fit["word_fails"],
+        "mid_silence_s": mid_silence, "clipped_ratio": clipped, "flatness": buzz,
+    }
+    reasons, doubtful, pace_flag = review_reasons(features, sheet)
     record.update({"asr_transcript": transcript, "normalized_wer": round(error, 4), "normalized_cer": round(chars, 4),
-                   "doubtful_vowels": doubtful, "vowels_checked": vowels, "digits": digits,
+                   "doubtful_vowels": doubtful, "vowels_checked": len(margins), "digits": digits,
                    "label_fit": {k: fit.get(k) for k in ("gap_pf", "per", "word_fails", "head_err", "tail_err",
                                                          "glottal_ins", "hyp")},
                    "digits_correct": digits["correct"] if digits else None,

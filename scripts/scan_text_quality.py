@@ -12,10 +12,13 @@ This scan covers what those gates miss:
   non-letter, and the article + sun letter missing its shadda (الْرِمَلِ class);
 - skeleton stamps: الممَدّ/المُتَتَالِي family density (the known polish item).
 
-Report only — nothing is fixed here. Fixes go through line-index edits, then the
-hard gates re-run.
+Report only by default — nothing is fixed here, and the exit status is always 0.
+Fixes go through line-index edits, then the hard gates re-run. ``--strict`` turns
+the hard classes (typo, haraka) into a gate: exit 1 on any hit. Informational
+classes (hamzat wasl, endings, stamps) never fail it.
 
     python3 scripts/scan_text_quality.py data/text/written_r3/*.txt data/text/written_r3_hold/*.txt
+    python3 scripts/scan_text_quality.py --strict data/text/written_r3/*.txt   # CI gate
 """
 
 import re
@@ -162,11 +165,17 @@ def stamps(files):
             print(f"  {path.name}: الممتد {n}/{len(lines)} lines, المتتالي {m}/{len(lines)}")
 
 
+HARD_CLASSES = ("typo", "typo:control", "typo:latin_punct", "haraka")
+
+
 def main(argv):
-    files = [(Path(p), read_lines(p)) for p in argv]
+    strict = "--strict" in argv
+    files = [(Path(p), read_lines(p)) for p in argv if p != "--strict"]
     if not files:
         print(__doc__)
         return 2
+    print("REPORT ONLY — exit status is always 0; pass --strict to gate typo/haraka hits."
+          if not strict else "STRICT — typo/haraka hits will fail this run.")
     total_hits = Counter()
     print("== typos + haraka ==")
     for path, lines in files:
@@ -186,6 +195,10 @@ def main(argv):
     print("\n== skeleton stamps ==")
     stamps(files)
     print("\ntotals:", dict(total_hits))
+    hard = {cls: count for cls, count in total_hits.items() if cls in HARD_CLASSES}
+    if strict and hard:
+        print("FAIL: strict mode found hard hits:", dict(hard))
+        return 1
     return 0
 
 

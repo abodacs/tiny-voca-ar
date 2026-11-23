@@ -301,7 +301,7 @@ def score(teachers: str = "voxcpm2,supertonic3"):
     from build_corpus import DIGIT_KINDS
     from run_evals import digit_accuracy
     from tiny_voca.align import PhoneRecognizer
-    from tiny_voca.harakat import vowel_margins
+    from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR, DIGIT_VOWEL_FLOOR, vowel_margins
     from tiny_voca.sound import sound_measures
     from tiny_voca.text import scoring_text, transcript_errors
     begun = time.time()
@@ -338,7 +338,7 @@ def score(teachers: str = "voxcpm2,supertonic3"):
             try:
                 margins = vowel_margins(recognizer.log_probs(wave, rate), row["text"], recognizer.vocabulary.__getitem__,
                                         recognizer.blank)
-                floor = -6.5 if row["category"] in DIGIT_KINDS else -1.0
+                floor = DIGIT_VOWEL_FLOOR if row["category"] in DIGIT_KINDS else DEFAULT_VOWEL_FLOOR
                 doubtful = [list(m) for m in margins if m[2] < floor]
                 vowels = len(margins)
             except ValueError as failure:

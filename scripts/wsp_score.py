@@ -71,7 +71,7 @@ def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wav
     """Score one model at one seed over ``cases``; returns rows (one dict per case)."""
     from scipy.signal import resample_poly
     from run_evals import digit_accuracy
-    from tiny_voca.harakat import vowel_margins
+    from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR, vowel_margins
     from tiny_voca.infer import speak_text
     from tiny_voca.text import transcript_errors
     from resemblyzer import preprocess_wav
@@ -98,7 +98,7 @@ def score_model(model, cases, seed, device, tools, base_waves=None, narrator_wav
         try:
             margins = vowel_margins(tools.recognizer.log_probs(wave, RATE), case["text"],
                                     tools.recognizer.vocabulary.__getitem__, tools.recognizer.blank)
-            row["doubtful_vowels"] = sum(1 for m in margins if m[2] < -1.0)
+            row["doubtful_vowels"] = sum(1 for m in margins if m[2] < DEFAULT_VOWEL_FLOOR)
             row["vowels"] = len(margins)
         except ValueError as failure:
             row["doubtful_vowels"], row["vowels"], row["margins_error"] = 0, 0, str(failure)

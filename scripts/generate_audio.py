@@ -34,6 +34,7 @@ import types
 import numpy as np
 import soundfile as sf
 
+from tiny_voca.harakat import DEFAULT_VOWEL_FLOOR, DIGIT_VOWEL_FLOOR
 from tiny_voca.text import needs_tashkeel, normalize_text, phonemize, scoring_text
 
 MODEL = "silma-ai/silma-tts"
@@ -114,10 +115,10 @@ def main():
     parser.add_argument("--seed", type=int, default=20261115)
     parser.add_argument("--asr-model", default="large-v3-turbo")
     parser.add_argument("--max-wer", type=float, default=0.15)
-    parser.add_argument("--min-vowel-margin", type=float, default=-1.0,
+    parser.add_argument("--min-vowel-margin", type=float, default=DEFAULT_VOWEL_FLOOR,
                         help="Reject a clip when a written vowel scores this far below another vowel (measured: -1 caught 3 of 3 "
                              "misread harakat and flagged 3 of 89 good clips)")
-    parser.add_argument("--digit-vowel-margin", type=float, default=-6.5,
+    parser.add_argument("--digit-vowel-margin", type=float, default=DIGIT_VOWEL_FLOOR,
                         help="The same floor for clips of phone numbers and order ids: their digit words make the vowel judge "
                              "fire to -5.9 on audio whose digits are all correct (pilot, 2026-11-17), so the floor is lower there")
     parser.add_argument("--digit-accuracy-floor", type=float, default=1.0,
