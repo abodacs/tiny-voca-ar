@@ -236,3 +236,16 @@ training reached 0.998. The model memorised where its training sentences pause. 
 - **Endings (fit):** the last two phones fit worse than a shortened label in 6.9% (7001) / 14.1% (7003), against
   19% for the human. That is no evidence of a lost final syllable. Spaced punctuation looks slightly better, but
   those are number rows (confounded), so the text does not change.
+
+## Possible enhancement: voice-pack smoothing (not scheduled)
+
+Abdullah, 2026-11-23 — a possible prosody upgrade from **voice-pack smoothing**. Reported effects to evaluate, not
+current gates and not part of round 3:
+
+- **Wider pitch contour**, without warble.
+- **Longer comma pauses: 80 → 165 ms.**
+- **Slightly slower pace.**
+- **Cleaner short sentences.**
+
+Default: record as a candidate only. No text, gate or budget change until an A/B plus Abdullah's ears prove it; the
+round-3 pause targets and the "do not add comma-heavy rows" rule above still stand.

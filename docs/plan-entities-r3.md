@@ -92,8 +92,8 @@ Reading choices made in v4 (for review by ear):
 - A pausal ta marbuta is never written ةْ in gold: the front end reads ةْ as t.
 
 Effect on data: `FRONTEND_VERSION` is now 4, so the front-end fingerprint changes. Annotations and checkpoints
-made with v3 are refused until they are rebuilt. Only rows with digits, symbols or Latin letters change: 541
-of the 9,386 texts.
+made with v3 are refused until they are rebuilt. Only rows with digits, symbols or Latin letters change: 916
+of the 17,233 texts.
 
 ## Unresolved (default in brackets)
 
