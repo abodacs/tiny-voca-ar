@@ -153,11 +153,11 @@ class UtteranceTests(unittest.TestCase):
                                  (3000, "ثَلَاثَةُ آلَاف"), (15000, "خَمْسَةَ عَشَر أَلْف"), (2026, "أَلْفَان وَسِتَّة وَعِشْرُون"),
                                  (1000000, "مِلْيُون"), (5000000, "خَمْسَةُ مَلَايِين")):
             self.assertEqual(number_words(number), expected, number)
-        self.assertEqual(said("عِنْدِي 3 كُتُبٍ"), said("عِنْدِي ثَلَاثَة كُتُبٍ"))
+        self.assertEqual(said("عِنْدِي 3 كُتُبٍ"), said("عِنْدِي ثَلَاثَةُ كُتُبٍ"))
         self.assertEqual(said("عِنْدِي ٣ كُتُبٍ"), said("عِنْدِي 3 كُتُبٍ"))
-        self.assertEqual(said("1,250"), said("أَلْف وَمِئَتَان وَخَمْسُون"))
-        self.assertEqual(said("3.5"), said("ثَلَاثَة فَاصِلَة خَمْسَة"))
-        self.assertEqual(said("50%"), said("خَمْسُون بِالْمِئَة"))
+        self.assertEqual(said("1,250"), said("أَلْفٌ وَمِئَتَانِ وَخَمْسُونَ"))
+        self.assertEqual(said("3.5"), said("ثَلَاثَةٌ فَاصِلَةُ خَمْسَةٍ"))
+        self.assertEqual(said("50%"), said("خَمْسُونَ بِالْمِئَةِ"))
         with self.assertRaises(ValueError):
             number_words(10 ** 12)
 

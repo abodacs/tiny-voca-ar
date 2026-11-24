@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
 
 from tiny_voca.evalset import LeakFinder, cases                                  # noqa: E402
-from tiny_voca.text import _LETTER_NAMES, needs_tashkeel, normalize_text, phonemize, scoring_text, strip_tashkeel  # noqa: E402
+from tiny_voca.text import _ENGLISH_DIGITS, _LETTER_NAMES, needs_tashkeel, normalize_text, phonemize, scoring_text, strip_tashkeel  # noqa: E402
 from build_corpus import DIGIT_KINDS, templated                                  # noqa: E402
 from run_evals import digit_accuracy                                             # noqa: E402
 from diacritize import (Consensus, EspeakYardstick, bare_words, keep_source, mark_conflicts,  # noqa: E402
@@ -416,19 +416,28 @@ def coverage_key(phones):
 
 
 # Latin letter names said in Arabic (PDF = بِي دِي إِف): دي there is the letter D, not the Egyptian "this".
-LETTER_NAME_WORDS = frozenset(strip_tashkeel(name) for name in _LETTER_NAMES.values())
+LETTER_NAME_WORDS = frozenset(strip_tashkeel(name) for name in _LETTER_NAMES.values()) | \
+    frozenset(strip_tashkeel(digit) for digit in _ENGLISH_DIGITS)                       # ثري دي: 3D
 
 
-def dialect_words(words):
+# Dialect words whose MSA homograph the vocalization tells apart: دُوَلٌ (countries) is not دُول ("these").
+MSA_VOCALIZED = {"دول": "وَ"}
+
+
+def dialect_words(words, vocalized=None):
     """The colloquial words in a list of bare words, except a letter name spelled
-    between other letter names (دي in بي دي إف)."""
+    between other letter names (دي in بي دي إف) and an MSA homograph its marks show (دُوَلٍ)."""
     hits = []
     for index, word in enumerate(words):
         if word not in DIALECT_WORDS:
             continue
-        neighbours = words[max(index - 1, 0):index] + words[index + 1:index + 2]
-        if word in LETTER_NAME_WORDS and any(n in LETTER_NAME_WORDS for n in neighbours):
+        if vocalized and word in MSA_VOCALIZED and MSA_VOCALIZED[word] in vocalized[index]:
             continue
+        neighbours = words[max(index - 1, 0):index] + words[index + 1:index + 2]
+        if word in LETTER_NAME_WORDS and (any(n in LETTER_NAME_WORDS for n in neighbours)
+                                          or (index and "فيتامين" in (words[index - 1], words[index - 1][1:],
+                                                                      words[index - 1].removeprefix("ال")))):
+            continue                                   # بي دي إف, فيتامين دي: the letter D
         hits.append(word)
     return hits
 

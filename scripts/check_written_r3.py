@@ -35,7 +35,7 @@ sys.path[:0] = [str(ROOT / "src"), str(Path(__file__).resolve().parent)]
 
 import diacritize  # noqa: E402
 import text_contract  # noqa: E402
-from build_corpus_v2 import DIALECT_LETTERS, DIALECT_WORDS  # noqa: E402
+from build_corpus_v2 import DIALECT_LETTERS, dialect_words  # noqa: E402
 from tiny_voca.evalset import LeakFinder  # noqa: E402
 from tiny_voca.text import phonemize, scoring_text, strip_tashkeel  # noqa: E402
 
@@ -77,7 +77,8 @@ def check_file(path, lines, finder):
                            ("double_punct", DOUBLE_MARK), ("article_lam_shadda", ARTICLE_LAM_SHADDA)):
             if rule.search(text):
                 issues.append((number, name, rule.search(text).group()))
-        dialect = [w for w in strip_tashkeel(text).split() if w.strip("،,.؟?!:;") in DIALECT_WORDS]
+        dialect = dialect_words([w.strip("،,.؟?!:;") for w in strip_tashkeel(text).split()],
+                                [w.strip("،,.؟?!:;") for w in text.split()])
         if dialect:
             issues.append((number, "dialect_word", " ".join(dialect)))
         if any(letter in text for letter in DIALECT_LETTERS):
