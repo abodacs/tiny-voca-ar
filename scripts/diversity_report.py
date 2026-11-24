@@ -192,7 +192,7 @@ def report(rows):
             openers[" ".join(key[:2])] += 1
         if meta.get("addressee") == "f" or FEMININE.search(text) or FEMININE.search(bare):
             address["feminine"] += 1
-        elif meta.get("addressee") == "s" or SINGULAR.search(text):
+        elif meta.get("addressee") == "s" or SINGULAR.search(bare):
             address["singular"] += 1
         q += "؟" in text or "?" in text
         bang += "!" in text
