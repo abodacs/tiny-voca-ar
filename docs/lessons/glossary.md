@@ -69,7 +69,7 @@ rest of the course does not.
 | **Token** | One symbol in the model's input: a phoneme, a pause mark, or `<bos>` and `<eos>`. [3] |
 | **Transcript** | The text an ASR writes for a clip. Screening and WER compare it with the source text. [8, 9] |
 | **Validation** | Clips kept out of training to measure overfitting. [4] |
-| **Voice slot** | One of the two voice names in the config, `F2` or `M2`. Only `M2` is trained in v1. [11] |
+| **Voice slot** | One of the voice names in the checkpoint config. v0.1.0 used `F2` and `M2`, but trained only `M2`. The current config uses `7001` and `7003`. [11] |
 | **Voicing** | Whether the vocal folds vibrate in a frame. [1] |
 | **WER** | Word error rate of Whisper's transcript against the text. Blind to harakat. [9] |
 | **Warm-up** | The first 1,000 steps, where the LR rises from 0. [4] |
@@ -83,7 +83,7 @@ Lessons 14 to 16 explain these terms. Where this project touches a term, the ent
 | Term | Meaning |
 |---|---|
 | **Native speech-to-speech (S2S)** | A model that takes speech as input and makes speech as output, with no text step. [14] |
-| **Cascaded architecture** | A voice pipeline with separate speech-to-text, language-model, and text-to-speech stages. The opposite of an end-to-end model like the student. [14] |
+| **Cascaded architecture** | A voice pipeline with separate speech-to-text, language-model, and text-to-speech stages. Each stage has readable inputs and outputs. [14] |
 | **Language model (LLM)** | A model that predicts the next token. Modern TTS teachers often build on one. [14, 15] |
 | **Streaming** | Processing input or delivering output in chunks, as soon as each chunk is ready. [14] |
 

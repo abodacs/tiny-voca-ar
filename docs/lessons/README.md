@@ -1,7 +1,7 @@
 # TTS training course for tiny-voca-ar
 
 This course takes you from beginner to intermediate in TTS training, with this repo as the only example. Every
-number comes from the v1 run (`work/release/runs/v1`), the retro, or the code. The aim is the second training run:
+number comes from a recorded run, the retro, or the code. The aim is the second training run:
 you can plan it, watch it, read its charts, find its glitches and explain it.
 
 The lessons use Simplified Technical English (ASD-STE100 style) and the Google developer documentation style: short
@@ -14,6 +14,10 @@ sentences, one idea per paragraph, one name for each concept. Each lesson starts
 - Keep the [metrics reference](metrics.md) open during a run. It explains how every training and evaluation number is
   computed, which direction is good, and what can fool it.
 - Open the code next to the lesson. File paths are given for every claim.
+- Read the concepts section at the end of each lesson for the ideas to keep.
+- Use the full Modern Standard Arabic translation at the end of each lesson. It follows the English text, including
+  tables and diagram labels, and keeps code, flags and metric names in Latin script. The Arabic concepts appear as
+  cards with English headings and short Arabic explanations.
 - Lessons 6, 7 and 10 are also references. Come back to them during a run.
 - Read lessons 11 and 13 again before every paid run.
 - Lessons 14 to 16 cover voice agents, the field around TTS. Read them before you build or judge an agent.

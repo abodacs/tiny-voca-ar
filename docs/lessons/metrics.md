@@ -151,9 +151,9 @@ The table gives v1 values at steps 1,000, 8,000 and 79,955. "Val" is validation.
 - **v1 val ratio:** 0.951, 0.963, 0.984. **v1 val error:** 0.060, 0.042, 0.048.
 - **How they differ:** the ratio shows a bias (always too fast or always too slow). The error shows the size of the
   mistakes, in both directions. A ratio of 1.0 with an error of 0.10 means "right on average, but 10% off per clip".
-- **Can fool you:** both compare with the **teacher's** length. v1 matched the teacher's length well (0.984) and still
-  spoke 45% slower than a human narrator, because the teacher was slow. A training monitor can only tell you that the
-  student copies the teacher. Lesson 9's pace measure compares with humans.
+- **Can fool you:** both compare with the **teacher's** length. v1 matched the teacher's length well (0.984). Its pace was
+  still about 26% lower than the human narrator's. The teacher's roughly 45%-longer duration explains the gap. A
+  training monitor can only tell you that the student copies the teacher. Lesson 9's pace measure compares with humans.
 
 #### `duration` (validation)
 
@@ -359,7 +359,8 @@ Lesson 9 gives the noise rules for the 43-sentence eval set. Four more rules:
 2. **The single-metric inversion.** In E19, doubtful vowels improved (1.02% to 0.15%) while WER tripled. A model that
    mumbles gives the vowel judge less to doubt. Never accept a change on one number.
 3. **Copying the teacher looks perfect.** Training monitors compare with the teacher. v1 matched the teacher's length
-   (0.984) and was still 45% slower than a human. Some numbers must compare with humans.
+   (0.984). Its pace was still about 26% lower than a human narrator's. The teacher's roughly 45%-longer duration
+   explains the gap. Some numbers must compare with humans.
 4. **No gate on sound.** v0.1.0 passed every gate (digits, H3, WER) and still sounded slow. None of its gates could fail
    on pace. Every property you care about needs a number that can fail.
 5. **Human calibration bounds noise. It does not set the line.** A vowel floor of -6.5 matched human recordings, and
