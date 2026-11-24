@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parent)]
 
 from tiny_voca.evalset import LeakFinder, cases                                  # noqa: E402
-from tiny_voca.text import needs_tashkeel, normalize_text, phonemize, scoring_text, strip_tashkeel  # noqa: E402
+from tiny_voca.text import _LETTER_NAMES, needs_tashkeel, normalize_text, phonemize, scoring_text, strip_tashkeel  # noqa: E402
 from build_corpus import DIGIT_KINDS, templated                                  # noqa: E402
 from run_evals import digit_accuracy                                             # noqa: E402
 from diacritize import (Consensus, EspeakYardstick, bare_words, keep_source, mark_conflicts,  # noqa: E402
@@ -415,10 +415,27 @@ def coverage_key(phones):
     return {tuple(phones[i:i + 3]) for i in range(len(phones) - 2)}
 
 
+# Latin letter names said in Arabic (PDF = بِي دِي إِف): دي there is the letter D, not the Egyptian "this".
+LETTER_NAME_WORDS = frozenset(strip_tashkeel(name) for name in _LETTER_NAMES.values())
+
+
+def dialect_words(words):
+    """The colloquial words in a list of bare words, except a letter name spelled
+    between other letter names (دي in بي دي إف)."""
+    hits = []
+    for index, word in enumerate(words):
+        if word not in DIALECT_WORDS:
+            continue
+        neighbours = words[max(index - 1, 0):index] + words[index + 1:index + 2]
+        if word in LETTER_NAME_WORDS and any(n in LETTER_NAME_WORDS for n in neighbours):
+            continue
+        hits.append(word)
+    return hits
+
+
 def dialect_hits(text):
-    words = set(bare_words(text))
     letters = set(text)
-    return sorted(words & DIALECT_WORDS) + [c for c in DIALECT_LETTERS if c in letters]
+    return sorted(set(dialect_words(bare_words(text)))) + [c for c in DIALECT_LETTERS if c in letters]
 
 
 def noise_words(text):
@@ -626,6 +643,8 @@ def pick_vocalized(stats):
 
 
 CONSENSUS_CACHE = WORK / "consensus_cache.json"
+# Course candidate files under work/corpus-v2 (round 3 / E21 adds course_moe_v2.jsonl).
+COURSE_FILES = ("course_moe.jsonl", "course_alam.jsonl")
 
 
 def judged_with_cache(consensus, masked, stats, chunk=100):
@@ -695,7 +714,7 @@ def pick_course(stats, n=240, cap_per_file=9):
     same pipeline for diacritization and the espeak yardstick, then come back
     unselected under their own block."""
     candidates = []
-    for name in ("course_moe.jsonl", "course_alam.jsonl"):
+    for name in COURSE_FILES:
         path = WORK / name
         if not path.exists():
             stats.note(f"course_{name}_missing")
@@ -931,6 +950,7 @@ def assemble(blocks, stats, prior=(), seed=SEED):
                 has_digits=bool(DIGITS.search(text)), input_form="tashkeel",
                 agreement=row.get("agreement"), espeak_rate=row.get("espeak_rate"),
                 attribution=row.get("attribution", ""),
+                register=row.get("register", ""), band=row.get("band", ""), tags=row.get("tags", []),
             ))
 
     # validation share per category, then shuffle for even shards

@@ -17,6 +17,7 @@ WITH its hamzas and its punctuation (؟ ! ، .), 40-160 characters, no digits, n
 import argparse
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -36,12 +37,50 @@ NUMBER_CATEGORIES = set(v2.NUM_CAPS) | {category for category, *_ in PLAN}
 V1_KINDS = ("phone", "order_id", "otp", "iban")   # v1 kinds round 3 has no own carriers for
 
 
+# Loanwords and foreign names a teacher may mispronounce (E21): rows holding one are tagged
+# `loanword` so the score sheet can report their reject rate.
+LOANWORDS = ("إلكترون", "إِلِكْتْرُون", "أكسجين", "أُكْسُجِين", "كربون", "كَرْبُون", "هيدروجين", "هِيدْرُوجِين",
+             "نيوتن", "إقليدس", "إِقْلِيدِس", "أينشتاين", "أَيْنِشْتَايْن", "جين", "جِين", "ليزر", "لِّيزَر",
+             "فوتون", "فُوتُون", "ميكروب", "مِيكْرُوب", "بروتين", "بُرُوتِين", "بروتون", "بُرُوتُون",
+             "نيوترون", "نُيُوتْرُون", "ريبوسوم", "رِّيبُوسُوم", "هيماتيت", "هِيمَاتِيت", "جلفان", "جَلْفَان",
+             "سنتيمتر", "سَنْتِيمِتْر", "كيلومتر", "كِيلُومِتْر", "كيلوجرام", "كِيلُوجْرَام", "لتر", "لِّتْر",
+             "ديكور", "دِيكُور", "موسيقى", "مُوسِيقِ", "كرتون", "كَرْتُون", "نيكوتين", "نِّيكُوتِين",
+             "أنوفيليس", "الأنوفيليس", "بلازم", "بِلَازْم", "هيدروليك", "هِيدْرُولِيك", "لوغاريتم", "لُّوغَارِيتْم",
+             "ميتوكندري", "مِيتُوكُنْدْرِ", "كالسيوم", "كَالْسِيُوم", "سافانا", "سَّافَانَا", "جيولوج", "جِيُولُوج")
+TAG = re.compile(r"#\s*@(.*)")
+META = {}          # stripped text -> tag-header fields of its file section (E21)
+
+
 def written_prose():
     pools = {}
     for path in sorted(PROSE_DIR.glob("*.txt")):
-        lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
-        pools[path.stem] = [line for line in lines if line and not line.startswith("#")]
+        meta, kept = {}, []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                found = TAG.match(line)
+                if found:
+                    meta = dict(pair.split("=", 1) for pair in found.group(1).split() if "=" in pair)
+                continue
+            kept.append(line)
+            META[strip_tashkeel(line)] = meta
+        pools[path.stem] = kept
     return pools
+
+
+def annotate(row):
+    """register / subject / band from the file's tag headers; `loanword` tag from LOANWORDS."""
+    meta = META.get(strip_tashkeel(row["text"]), {})
+    for key in ("register", "subject", "band"):
+        if meta.get(key) and not row.get(key):
+            row[key] = meta[key]
+    if meta.get("addressee"):
+        row.setdefault("tags", []).append(f"addressee_{meta['addressee']}")
+    if any(word in row["text"] for word in LOANWORDS):
+        row.setdefault("tags", []).append("loanword")
+    return row
 
 
 def main():
@@ -69,6 +108,7 @@ def main():
                             source_license="Apache-2.0", source_url="", block="utility"))
     stats.note("utility_templates", len(utility))
 
+    v2.COURSE_FILES = v2.COURSE_FILES + ("course_moe_v2.jsonl",)   # E21: unused MoE files, hand-reviewed
     v2.WRITTEN_PROSE = written_prose()          # round-3 prose rides the course pipeline (consensus + yardstick)
     stats.note("written_prose_r3", sum(len(v) for v in v2.WRITTEN_PROSE.values()))
     picked = v2.pick_course(stats, n=args.course, cap_per_file=args.cap_per_file)
@@ -76,8 +116,8 @@ def main():
         if row["block"] == "prose":
             row["id"] = row["id"].replace("prose2-", "prose3-")
             row["source_id"] = row["source_id"].replace("build_corpus_v2.py:prose", "data/text/written_r3")
-    course = [row for row in picked if row["block"] == "course" and row["id"] not in r2_ids]
-    prose = [row for row in picked if row["block"] == "prose"]
+    course = [annotate(row) for row in picked if row["block"] == "course" and row["id"] not in r2_ids]
+    prose = [annotate(row) for row in picked if row["block"] == "prose"]
     stats.note("course_unused", len(course))
 
     final = v2.assemble((("utility", utility), ("course", course), ("prose", prose)), stats, prior=prior, seed=SEED)
