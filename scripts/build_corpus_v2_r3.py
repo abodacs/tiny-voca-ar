@@ -78,6 +78,8 @@ def annotate(row):
             row[key] = meta[key]
     if meta.get("addressee"):
         row.setdefault("tags", []).append(f"addressee_{meta['addressee']}")
+    if row.get("private_only"):          # MoE OCR rows: licence unclear, private until Abdullah decides (E21)
+        row.setdefault("tags", []).append("private_only")
     if any(word in row["text"] for word in LOANWORDS):
         row.setdefault("tags", []).append("loanword")
     return row
