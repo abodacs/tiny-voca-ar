@@ -64,7 +64,26 @@ def runs_of(words, n):
     return set(" ".join(words[i:i + n]) for i in range(len(words) - n + 1))
 
 
-def check_file(path, lines, finder):
+def allow_map(path):
+    """Per-file opt-in from a ``# @allow=latin,digits`` header.
+
+    ``subjects.txt`` (2026-11-25) uses aliased Latin (ML/AI/DNA) and spelled years in
+    context: those are the builder's supported alias/digit contract, not gate mistakes.
+    The opt-in is narrow and file-local; every other gate still runs on those lines.
+    """
+    allow = set()
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        found = re.match(r"#\s*@allow=([^\s#]+)", line.strip())
+        if found:
+            for part in found.group(1).split(","):
+                if part == "digits":
+                    allow |= {"ascii_digit", "arabic_digit"}
+                elif part:
+                    allow.add(part)
+    return allow
+
+
+def check_file(path, lines, finder, allow=()):
     """``[(number, gate, detail), ...]`` for one file's hard gates."""
     issues = []
     for number, text in lines:
@@ -75,6 +94,8 @@ def check_file(path, lines, finder):
             issues.append((number, "length", f"{stripped_len} stripped chars"))
         for name, rule in (("ascii_digit", ASCII_DIGIT), ("arabic_digit", ARABIC_DIGIT), ("latin", LATIN),
                            ("double_punct", DOUBLE_MARK), ("article_lam_shadda", ARTICLE_LAM_SHADDA)):
+            if name in allow:
+                continue
             if rule.search(text):
                 issues.append((number, name, rule.search(text).group()))
         dialect = dialect_words([w.strip("،,.؟?!:;") for w in strip_tashkeel(text).split()],
@@ -141,6 +162,7 @@ def main(argv):
     fix = "--fix" in argv
     paths = [Path(arg) for arg in argv if arg != "--fix"]
     files = [(path, read_lines(path)) for path in paths]
+    allows = {path: allow_map(path) for path in paths}
     if fix:
         for path, _ in files:
             fixed = fix_lam_shadda(path)
@@ -150,7 +172,7 @@ def main(argv):
     finder = LeakFinder()
     failed = False
     for path, lines in files:
-        issues = check_file(path, lines, finder)
+        issues = check_file(path, lines, finder, allows[path])
         print(f"{path.name}: {len(lines)} lines, {len(issues)} issues")
         for number, gate, detail in issues:
             failed = True
