@@ -102,7 +102,7 @@ nano_image = _with_project(modal.Image.from_registry("nvidia/cuda:12.6.3-devel-u
     .run_commands("python -c 'import flash_attn, nanovllm_voxcpm'"))
 # Abdullah, 2026-11-21: Modal runs only when the ledger has the credit. Each stage's cap is checked
 # (budget.py check) before launch AND bounds its function timeout, so a runaway cannot pass the cap.
-NANO_CAPS = {"nano-smoke": 0.25}
+NANO_CAPS = {"nano-smoke": 0.25, "nano-smoke-r3": 0.60, "nano-bulk": 10.0}
 A10G_PER_HOUR = 1.10 * 1.10                     # budget.RATES["A10G"] * OVERHEAD
 
 
@@ -637,11 +637,9 @@ def smoke_l4(limit: int = SMOKE_ROWS):
     return _smoke_body(limit, "L4")
 
 
-@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-smoke"]), volumes=VOLUMES)
-def nano_smoke(text: str = "data/text/ab_smoke_r2.jsonl", out: str = "nano-smoke", concurrency: int = 32):
-    """The round-2 A/B rows x both voices, Way 2, through the batched engine. Compare with the PyTorch
-    continuation takes of the same rows (ab/): gate yield, pace, label fit, then Abdullah's ears.
-    Score: --stage score --manifests nano-smoke --text <text> --sheet scripts/score_sheet_v3.json"""
+def _nano_batch(text, out, concurrency):
+    """One batched render with per-clip journaling (a killed container resumes from it).
+    Unusable takes are dropped here, never journaled — see teacher_nano.speak."""
     import asyncio, json, os, time
     import soundfile as sf
     _setup()
@@ -658,14 +656,20 @@ def nano_smoke(text: str = "data/text/ab_smoke_r2.jsonl", out: str = "nano-smoke
                      n_phones=len(phonemize(r["text"]).ids)) for r in rows.values() for v in VOICES
                 if f"{r['id']}_{v}" not in done]
     journal = open(journal_path, "a", encoding="utf-8")
+    rejected = []                      # capped or out-of-band takes are never journaled (teacher_nano.speak)
 
     def keep(result):
+        if not result.get("usable", True):
+            rejected.append({"key": result["key"], "reason": result["reject_reason"],
+                             "attempts": result["attempts"]})
+            return
         row = rows[result["row_id"]]
         finished, native, edges = _finish(result["wave"], result["sample_rate"])
         pace, f0 = _pace(finished, RATE, row["text"])
         record = _clip_record(row, result["voice_id"], SEED, finished, native, result["generation_seconds"], edges, {
             "seed_used_after_retries": result["seed_used"], "speed": None, "phones_per_second_quick": pace,
             "f0_median_hz": f0, "condition": "continuation", "attempts": result["attempts"],
+            "min_pace": result["min_pace"], "max_steps": result["steps"],
             "teacher_engine": f"nanovllm-voxcpm@{NANO_COMMIT}"}, prefix=f"{out}/audio")
         sf.write(f"/root/corpus/{record['audio']}", finished, RATE, subtype="PCM_16")
         journal.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -688,7 +692,26 @@ def nano_smoke(text: str = "data/text/ab_smoke_r2.jsonl", out: str = "nano-smoke
     audio = sum(r["duration_seconds"] for r in records)
     wall = time.time() - begun - loaded
     return {"clips": len(records), "load_seconds": round(loaded), "generate_seconds": round(wall),
-            "audio_seconds": round(audio), "throughput_rtf": round(wall / max(audio, 1), 3)}
+            "audio_seconds": round(audio), "throughput_rtf": round(wall / max(audio, 1), 3),
+            "rejected": len(rejected), "reject_examples": rejected[:5]}
+
+
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-smoke"]), volumes=VOLUMES)
+def nano_smoke(text: str = "data/text/ab_smoke_r2.jsonl", out: str = "nano-smoke", concurrency: int = 32):
+    """Round-2 A/B rows x both voices, Way 2. Score: --stage score --manifests nano-smoke."""
+    return _nano_batch(text, out, concurrency)
+
+
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-smoke-r3"]), volumes=VOLUMES)
+def nano_smoke_r3(text: str = "data/text/nano_smoke_r3.jsonl", out: str = "nano-smoke-r3", concurrency: int = 64):
+    """Paired smoke (E23): 40 round-2 A/B rows + 20 long passages, both voices, 64-way batching."""
+    return _nano_batch(text, out, concurrency)
+
+
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-bulk"]), volumes=VOLUMES)
+def nano_bulk(text: str = TEXT, out: str = "nano-r3", concurrency: int = 64):
+    """The full round-3 render in batch mode; resumes from the journal in ``out``."""
+    return _nano_batch(text, out, concurrency)
 
 
 def _reserve(run_id, cap):
@@ -723,6 +746,15 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
         _reserve("E20-nano-smoke", NANO_CAPS["nano-smoke"])
         print(nano_smoke.remote(text if text != TEXT else "data/text/ab_smoke_r2.jsonl", out or "nano-smoke"))
         print("close the reservation: python3 scripts/budget.py done E20-nano-smoke --gpu A10G --seconds <billed>")
+    elif stage == "nano-smoke-r3":
+        _reserve("E23-nano-smoke-r3", NANO_CAPS["nano-smoke-r3"])
+        print(nano_smoke_r3.remote(text if text != TEXT else "data/text/nano_smoke_r3.jsonl",
+                                   out or "nano-smoke-r3"))
+        print("close: python3 scripts/budget.py done E23-nano-smoke-r3 --gpu A10G --seconds <billed>")
+    elif stage == "nano-bulk":
+        _reserve("E23-nano-bulk", NANO_CAPS["nano-bulk"])
+        print(nano_bulk.remote(text, out or "nano-r3", 64))
+        print("close: python3 scripts/budget.py done E23-nano-bulk --gpu A10G --seconds <billed>")
     elif stage == "score":
         print(score.remote(manifests, text, sheet))
     elif stage == "canary":

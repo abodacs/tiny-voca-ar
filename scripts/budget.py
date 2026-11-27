@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 import time
 
-BUDGET = 37.0   # 35 for corpus v2 + training (E16/E17), + 2.00 separate cap for the WSP round-1 experiment (E19, docs/wsp-round1.md)
+BUDGET = 52.0   # 37 original (35 corpus v2 + training, 2.00 WSP round 1) + 15.00 approved 2026-11-27 for the E23 batched dataset run (gates stay frozen; no quality sacrifice)
 RATES = {"local": 0.0, "cpu": 0.15, "T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95, "A100": 2.10, "H100": 3.95}
 OVERHEAD = 1.10          # CPU cores and memory billed next to the GPU
 LEDGER = Path(__file__).resolve().parents[1] / "experiments" / "ledger.jsonl"

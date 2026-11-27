@@ -24,14 +24,26 @@ import io
 import math
 import time
 
+from tiny_voca.config import Config
+
 PACE_SANITY = (6.0, 24.0)       # phones per second; outside = babble or a stall (round-2 rule)
 STEP_SECONDS = 0.16             # one generation step = one patch: 4 latent frames at 25 Hz
 TAIL_STEPS = 6                  # ~1 s of room past the slowest sane pace (never cut a last syllable)
+# The student drops a clip above Config.max_frames (prepare.py). The teacher must never
+# spend GPU seconds producing a take that cannot be trained on. 3000 frames at hop 256
+# and 24 kHz = 32 s = 200 generation steps.
+MAX_SECONDS = Config().max_frames * Config().hop / Config().sample_rate
+MAX_STEPS = int(MAX_SECONDS / STEP_SECONDS)
 
 
 def max_steps(n_phones):
-    """Upper bound on generation steps for a text: slower than PACE_SANITY[0] is a failure anyway."""
-    return int(math.ceil(n_phones / PACE_SANITY[0] / STEP_SECONDS)) + TAIL_STEPS
+    """Generation bound for one request: the slowest sane pace, never past the student's frame cap."""
+    return min(int(math.ceil(n_phones / PACE_SANITY[0] / STEP_SECONDS)) + TAIL_STEPS, MAX_STEPS)
+
+
+def min_pace(n_phones):
+    """Per-request floor. A long passage cannot take 32 s at 6 ph/s and still fit one model call."""
+    return max(PACE_SANITY[0], n_phones / MAX_SECONDS)
 
 
 class NanoTeacher:
@@ -65,9 +77,11 @@ class NanoTeacher:
         return np.concatenate(chunks, axis=0) if chunks else np.zeros(0, dtype=np.float32)
 
     async def speak(self, request, cfg_value=2.0):
-        """``request``: dict(key, text, voice_id, seed, n_phones). One re-try (seed + 1) when the take's
-        pace is outside PACE_SANITY or it hit its step bound (a stall that ran to the cap)."""
+        """``request``: dict(key, text, voice_id, seed, n_phones). One re-try (seed + 1) when the
+        take's pace is outside its per-request band or it hit the step bound. A take that still
+        fails is marked ``usable=False``: the caller must drop it, never journal a clipped clip."""
         steps = max_steps(request["n_phones"])
+        floor = min_pace(request["n_phones"])
         start = time.time()
         attempts = []
         for seed in (request["seed"], request["seed"] + 1):
@@ -76,9 +90,12 @@ class NanoTeacher:
             pace = request["n_phones"] / seconds if seconds else 0.0
             capped = seconds >= steps * STEP_SECONDS - 1e-6
             attempts.append({"seed": seed, "seconds": round(seconds, 3), "pace": round(pace, 2), "capped": capped})
-            if PACE_SANITY[0] <= pace <= PACE_SANITY[1] and not capped:
+            if floor <= pace <= PACE_SANITY[1] and not capped:
                 break
+        usable = floor <= pace <= PACE_SANITY[1] and not capped
+        reason = None if usable else ("pace_cap" if capped else "pace_out_of_band")
         return {**request, "wave": wave, "seed_used": seed, "attempts": attempts,
+                "steps": steps, "min_pace": round(floor, 2), "usable": usable, "reject_reason": reason,
                 "generation_seconds": round(time.time() - start, 2), "sample_rate": self.sample_rate}
 
     async def speak_all(self, requests, concurrency=32, cfg_value=2.0, on_done=None):
