@@ -171,17 +171,17 @@ PYTHONPATH=src python3 scripts/build_corpus_v2_r3.py --cap-per-file 250 \
 Expected counts are in §3; any drift from them is a finding, not noise (templates are seeded
 20261124; consensus is memoized in `work/corpus-v2/consensus_cache.json`).
 
-## 7. Parked plans (details in agent memory, awaiting trigger)
+## 7. Parked plans (full detail in docs, awaiting trigger)
 
 1. **Aligner onset AR calibration** — measure-only; run BEFORE adjusting v2 training
    scripts. New `calibrate_aligner_timing_ar.py` (Arabic voiceless fricatives/stops), smoke
    on the 132 pilot clips, real run on corpus-v2 features `--split validation --count 800`;
    within ±5 ms of −19 ms keep the constant, else adopt before the v2 annotation run
-   (identity embeds AlignmentSettings). Memory: `aligner-onset-ar-calibration`.
+   (identity embeds AlignmentSettings). Details: [docs/plan-parked.md §1](plan-parked.md).
 2. **F2/M2 → 7001/7003 cleanup, 3 tiers** — tier 1: WSP scripts (`modal_wsp.py:167`
    crashes on a v2 checkpoint) at WSP round 2; tier 2: three stale doc lines, anytime;
    tier 3: site voice labels only with the v2 export + runtime config.json regeneration.
-   Never-touch list in memory: `f2m2-to-7001-7003-cleanup`.
+   Never-touch list applies. Details: [docs/plan-parked.md §2](plan-parked.md).
 3. **VoxCPM2 timesteps A/B** — 10 vs 25 steps on round-3 smoke rows, accept rate vs ~2×
-   GPU cost; engine change, Abdullah's word; CFG stays 2.0. Memory:
-   `voxcpm2-dataset-gen-best-practices`.
+   GPU cost; engine change, Abdullah's word; CFG stays 2.0. Details:
+   [docs/reviews/voxcpm2-dataset-gen-best-practices-2026-11-28.md](reviews/voxcpm2-dataset-gen-best-practices-2026-11-28.md).
