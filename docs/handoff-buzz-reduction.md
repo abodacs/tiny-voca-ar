@@ -1,7 +1,8 @@
 # Handoff: reduce the buzz in the model voice
 
-Status: **not scheduled**. Do not start this work until the next training run (higher-quality dataset) is finished
-and Abdullah schedules this one.
+Status: **scheduled before v2 training** (Abdullah, 2026-11-27, after hearing the v1 book pilot: buzz was the most
+common fault). Measure it with the high-band harmonicity detector (`docs/eval.md`, F7: v1 6.5 dB against human 4.2
+dB). Still ask Abdullah for the budget cap first, and **no Modal run without his go**.
 
 Owner after handoff: one engineer. Reviewer and final judge: Abdullah (ears).
 
