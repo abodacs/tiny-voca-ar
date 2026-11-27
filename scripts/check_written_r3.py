@@ -5,7 +5,10 @@ Every authored line must pass the same gates the plan promises (docs/plan-round3
 and across all files at the end:
 
 - fully vocalized: ``mark_ratio >= 0.5`` (scripts/diacritize.py);
-- 40-160 characters after tashkeel is stripped;
+- 40-160 characters after tashkeel is stripped (a file may set its own band with a
+  ``# @length=MIN-MAX`` header: the long passages in data/text/written_r3_long/ use
+  200-250, about 20-30 s of speech);
+- at most ``MAX_PHONES`` phonemes, so a line fits one call of the model (``max_tokens`` 512);
 - no digits (ASCII or Arabic-Indic), no Latin letters, no dialect words/letters
   (``build_corpus_v2.DIALECT_WORDS``);
 - the text contract (``text_contract.lint``: hamza seats, final vowels, isolated
@@ -45,6 +48,7 @@ LATIN = re.compile(r"[A-Za-z]")
 DOUBLE_MARK = re.compile(r"[؟!،؛]{2,}")          # ؟؟ slips and the like
 ARTICLE_LAM_SHADDA = re.compile("اَ?لّ")          # collapsed lam-shadda; repo form is اللَّ
 MIN_CHARS, MAX_CHARS = 40, 160
+MAX_PHONES = 500                  # config.max_tokens (512) minus infer.py's 12-phoneme margin
 DUP_RUN = 8                       # hard duplicate gate
 DRIFT_RUN, DRIFT_HITS = 6, 4      # skeleton-drift warning
 
@@ -83,14 +87,28 @@ def allow_map(path):
     return allow
 
 
-def check_file(path, lines, finder, allow=()):
+def length_band(path):
+    """``(min, max)`` stripped characters: ``# @length=MIN-MAX`` header, else 40-160.
+
+    Long passages (data/text/written_r3_long/, 2026-11-27) are 20-30 s of speech: 200-250
+    stripped characters at round 3's 8-12 characters a second, so the slowest take still
+    stays under ``max_frames`` (3000 frames = 32 s)."""
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        found = re.match(r"#\s*@length=(\d+)-(\d+)\s*$", line.strip())
+        if found:
+            return int(found.group(1)), int(found.group(2))
+    return MIN_CHARS, MAX_CHARS
+
+
+def check_file(path, lines, finder, allow=(), band=(MIN_CHARS, MAX_CHARS)):
     """``[(number, gate, detail), ...]`` for one file's hard gates."""
     issues = []
+    low, high = band
     for number, text in lines:
         if diacritize.mark_ratio(text) < 0.5:
             issues.append((number, "not_fully_vocalized", "mark_ratio < 0.5"))
         stripped_len = len(strip_tashkeel(text))
-        if not MIN_CHARS <= stripped_len <= MAX_CHARS:
+        if not low <= stripped_len <= high:
             issues.append((number, "length", f"{stripped_len} stripped chars"))
         for name, rule in (("ascii_digit", ASCII_DIGIT), ("arabic_digit", ARABIC_DIGIT), ("latin", LATIN),
                            ("double_punct", DOUBLE_MARK), ("article_lam_shadda", ARTICLE_LAM_SHADDA)):
@@ -106,8 +124,11 @@ def check_file(path, lines, finder, allow=()):
             issues.append((number, "dialect_letter", "چگپڤ"))
         if (contract := text_contract.lint(text, category=path.stem, authored=text)):
             issues.append((number, "contract:" + contract[0], text))
-        if (unknown := phonemize(text).unknown):
+        phones = phonemize(text)
+        if (unknown := phones.unknown):
             issues.append((number, "unknown_word", " ".join(unknown[:4])))
+        if len(phones) > MAX_PHONES:
+            issues.append((number, "too_many_phones", f"{len(phones)} > {MAX_PHONES}"))
         for kind, case in finder(text):
             issues.append((number, f"leak:{kind}", case["id"]))
     return issues
@@ -172,7 +193,7 @@ def main(argv):
     finder = LeakFinder()
     failed = False
     for path, lines in files:
-        issues = check_file(path, lines, finder, allows[path])
+        issues = check_file(path, lines, finder, allows[path], length_band(path))
         print(f"{path.name}: {len(lines)} lines, {len(issues)} issues")
         for number, gate, detail in issues:
             failed = True

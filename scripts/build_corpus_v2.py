@@ -717,12 +717,14 @@ def order_test(candidates, stats):
     return report["verdict"]
 
 
-def pick_course(stats, n=240, cap_per_file=9):
+def pick_course(stats, n=240, cap_per_file=9, extra_candidates=()):
     """Candidates → filters → ensemble diacritization → consensus → selection.
 
     The written-prose rows (news + children's stories, 2026-11-20) ride the
     same pipeline for diacritization and the espeak yardstick, then come back
-    unselected under their own block."""
+    unselected under their own block. ``extra_candidates`` lets round 3 add
+    long passages (E23) with their own length band and phone cap; callers that
+    omit it get the original 40-160 behaviour."""
     candidates = []
     for name in COURSE_FILES:
         path = WORK / name
@@ -743,6 +745,9 @@ def pick_course(stats, n=240, cap_per_file=9):
                 origin="written for this project", source_license="Apache-2.0", source_url="",
                 block="prose", category=category, subject="", grade=""))
     stats.note("written_prose_candidates", sum(len(s) for s in WRITTEN_PROSE.values()))
+    for row in extra_candidates:
+        candidates.append(row)
+    stats.note("extra_candidates", len(extra_candidates))
     pool = []
     seen_bare = set()
     for row in candidates:
@@ -761,7 +766,8 @@ def pick_course(stats, n=240, cap_per_file=9):
         if len(terms) > 2:
             stats.note("course_drop_too_many_latin")
             continue
-        if not 40 <= len(strip_tashkeel(text)) <= 160:
+        low, high = row.get("length_band", (40, 160))
+        if not low <= len(strip_tashkeel(text)) <= high:
             stats.note("course_drop_length")
             continue
         key = scoring_text(text)
@@ -864,6 +870,9 @@ def pick_course(stats, n=240, cap_per_file=9):
             continue
         if phonemized.unknown:
             stats.note("course_drop_front_end")
+            continue
+        if row.get("max_phones") and len(phonemized.ids) > row["max_phones"]:
+            stats.note("long_drop_phones")
             continue
         row.update(label_text=label_text, latin_map=latin_map or [],
                    phonemes_symbols=list(phonemized.symbols), n_phones=len(phonemized.ids))

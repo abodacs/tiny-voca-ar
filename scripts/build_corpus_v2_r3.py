@@ -12,6 +12,10 @@ drop - also against every round-2 row, so nothing is read twice.
 
 New prose lives in data/text/written_r3/<category>.txt: one bare MSA sentence per line, written
 WITH its hamzas and its punctuation (؟ ! ، .), 40-160 characters, no digits, no Latin letters.
+
+E23 long passages (2026-11-27) live in data/text/written_r3_long/<category>.txt, one 20-30 s
+passage per line with a ``# @length=MIN-MAX`` header. They use their own length band and the
+500-phone cap that fits one model call, but the same consensus and front-end pipeline.
 """
 
 import argparse
@@ -27,10 +31,13 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 import build_corpus_v2 as v2                                                    # noqa: E402
 from build_corpus import templated                                             # noqa: E402
 from templates_r3 import PLAN, templated_r3                                     # noqa: E402
+from tiny_voca.config import Config                                             # noqa: E402
 from tiny_voca.text import strip_tashkeel                                       # noqa: E402
 
 R2 = ROOT / "data/text/corpus_v2_r2.jsonl"
 PROSE_DIR = ROOT / "data/text/written_r3"
+LONG_PROSE_DIR = ROOT / "data/text/written_r3_long"
+MAX_PHONES = Config().max_tokens - 12       # infer.py reserves 12 phonemes for one call (500 today)
 SEED = 20261124
 NUMBER_SHARE = 0.25          # number-carrier rows stay about a quarter of the corpus (2026-11-20 rule)
 NUMBER_CATEGORIES = set(v2.NUM_CAPS) | {category for category, *_ in PLAN}
@@ -70,6 +77,39 @@ def written_prose():
     return pools
 
 
+def long_prose_candidates():
+    """E23 passages: one clip each, own length band from the ``@length`` header, capped
+    at ``MAX_PHONES`` so the teacher can read a passage in one call. Files without the
+    header are skipped — the 40-160 default would silently drop every passage."""
+    rows = []
+    if not LONG_PROSE_DIR.exists():
+        return rows
+    for path in sorted(LONG_PROSE_DIR.glob("*.txt")):
+        band, lines = None, []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                found = re.match(r"#\s*@length=(\d+)-(\d+)\s*$", line)
+                if found:
+                    band = (int(found.group(1)), int(found.group(2)))
+                continue
+            lines.append(line)
+        if band is None:
+            print(f"[long] {path.name}: no @length header; skipped", file=sys.stderr)
+            continue
+        for index, text in enumerate(lines):
+            rows.append(dict(
+                id=f"long3-{path.stem}-{index:03d}", text=text,
+                source_file=f"written_r3_long/{path.name}",
+                source_id=f"data/text/written_r3_long/{path.name}:{index}",
+                origin="written for this project", source_license="Apache-2.0", source_url="",
+                block="prose", category=path.stem, subject="", grade="",
+                length_band=band, max_phones=MAX_PHONES, long_passage=True))
+    return rows
+
+
 def annotate(row):
     """register / subject / band from the file's tag headers; `loanword` tag from LOANWORDS."""
     meta = META.get(strip_tashkeel(row["text"]), {})
@@ -78,6 +118,8 @@ def annotate(row):
             row[key] = meta[key]
     if meta.get("addressee"):
         row.setdefault("tags", []).append(f"addressee_{meta['addressee']}")
+    if row.get("long_passage"):          # E23: one 20-30 s clip, scored with its own pace band
+        row.setdefault("tags", []).append("long_passage")
     if row.get("private_only"):          # MoE OCR rows: licence unclear, private until Abdullah decides (E21)
         row.setdefault("tags", []).append("private_only")
     if any(word in row["text"] for word in LOANWORDS):
@@ -113,7 +155,10 @@ def main():
     v2.COURSE_FILES = v2.COURSE_FILES + ("course_moe_v2.jsonl",)   # E21: unused MoE files, hand-reviewed
     v2.WRITTEN_PROSE = written_prose()          # round-3 prose rides the course pipeline (consensus + yardstick)
     stats.note("written_prose_r3", sum(len(v) for v in v2.WRITTEN_PROSE.values()))
-    picked = v2.pick_course(stats, n=args.course, cap_per_file=args.cap_per_file)
+    long_rows = long_prose_candidates()          # E23 passages: same pipeline, own band and phone cap
+    stats.note("long_passages", len(long_rows))
+    picked = v2.pick_course(stats, n=args.course, cap_per_file=args.cap_per_file,
+                            extra_candidates=long_rows)
     for row in picked:
         if row["block"] == "prose":
             row["id"] = row["id"].replace("prose2-", "prose3-")

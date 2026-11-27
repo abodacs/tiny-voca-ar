@@ -271,3 +271,64 @@ higher-quality dataset. Candidates, most promising first:
 Default: record these as candidates only. When this is scheduled, register an E-number, then run an A/B from the same
 checkpoint with the same number of steps. Compare the 1–4 kHz voiced-band flatness gap against the teacher, UTMOS
 and Whisper WER, then decide by ear. Step-by-step handoff: `docs/handoff-buzz-reduction.md`.
+
+## Possible enhancement: speaking styles (not scheduled)
+
+Abdullah, 2026-11-27: an idea for later. It is not part of the next training run, which focuses on the
+higher-quality dataset. This reopens the "10-emotion matrix" that `docs/experiments.md` rejected because "the
+architecture has no emotion conditioning". The model below shows that the existing speaker table is enough.
+
+How [Tiny Voca Hindi 5M](https://huggingface.co/RL10x/tiny-voca-hindi-5m) (CC BY 4.0) does it:
+
+- It has no style module. `config.speakers` lists eight styles (`neutral`, `conv`, `happy`, `sad`, `anger`, `fear`,
+  `surprise`, `disgust`) for one female voice. Its `config.py` says the speaker embedding "carries the STYLE label
+  instead".
+- `model.py` uses the same two tables as ours (`voices` in `encode`, `frame_voices` in `expand`), and `--style` is
+  only a speaker index. The GGUF file and the C++ engine are unchanged.
+- The styles come from the data. [Rasa](https://huggingface.co/datasets/ai4bharat/Rasa) (AI4Bharat) has a real actor
+  reading text written for each emotion, with roughly balanced clips per label.
+
+Candidate route for this project:
+
+- **Labels, no code change.** Use a voice-and-style speaker list such as `7001_neutral`, `7001_happy` or `7003_sad`.
+  Change `config.speakers` (`src/tiny_voca/config.py:25`), the corpus speaker column and the export `voices`
+  (`src/tiny_voca/export.py:228`), then retrain. The web page and the engine get styles for free. A separate style
+  table added in `encode` and `expand` would share styles between the two voices with less data, but it changes the
+  model, the export and the engine. Try it only if the label route runs short of data.
+- **Teacher.** VoxCPM2 takes a style instruction together with a reference clone:
+  `text="(cheerful, happy tone)<text>"` with `reference_wav_path=`. This keeps the 7001 and 7003 timbres. The README
+  shows only a cheerful example. Not yet verified: other emotions, Arabic text with full tashkeel, and whether the
+  teacher reads the instruction aloud.
+- **Text.** Each style needs its own sentences, written for that emotion, with full tashkeel and the same round-3
+  gates. Reading the same flat text in a different tone teaches little.
+- **Gates.** Pace and pitch bounds must be set per style, because sad reads slower and anger faster. The harakat
+  gates stay the same for every style. The "never change 7003 pacing" rule still stands.
+- **Balance.** Each style needs a clip count close to neutral, or its label stays weak.
+
+Default: record as a candidate only. When it is scheduled, register an E-number and run a small pilot first: two or
+three styles (for example `happy`, `sad` and `conv`), about 50 clips each from 7001. The harakat gates must pass and
+Abdullah must judge the pilot by ear before it grows.
+
+## Long passages (E23, started 2026-11-27)
+
+Abdullah, 2026-11-27: add long passages to every round-3 category, 10 per category (200 in all), so the model hears
+prosody across several sentences in one take. He first asked for 30-60 s. The model cannot take that: `max_frames`
+3000 at hop 256 and 24 kHz is 32 s (`src/tiny_voca/config.py:49`), `max_tokens` is 512 phonemes, and
+`prepare.py:156` drops longer clips. Abdullah chose 20-30 s instead.
+
+- **Where.** `data/text/written_r3_long/<category>.txt`, one passage per line, with a `# @length=200-250` header.
+  200-250 stripped characters is 20-30 s at the round-3 rate of 8-12 characters a second; the slowest take still
+  fits in 32 s. `check_written_r3.py` reads the header and also fails a line over 500 phonemes.
+- **Text.** Two to four sentences that tell one small scene or idea, written for the category's register. Same
+  rules as other round-3 rows: full tashkeel, MSA, no digits or Latin, the avoid-list, no Quran verse.
+- **Hold.** ض/ظ-dense and ق-dense passages go to `written_r3_hold/`. Ordinary passages with ص or ط stay in.
+- **Builder wired (2026-11-27).** `build_corpus_v2_r3.py` reads `written_r3_long/` with each file's
+  `# @length` band (200-250) and the 500-phone cap (`config.max_tokens` 512 minus infer's 12-phoneme margin).
+  The rows go through the same consensus and front-end pipeline, keep their category, and carry a `long_passage`
+  tag. A throwaway build (`--cap-per-file 250`) landed all 10 pilot passages: 200-228 stripped chars, 248-303
+  phonemes, prose block, train split. Still open: the teacher's pace gates on 20-30 s takes (VoxCPM2 babbles
+  more on long input).
+- **Authored (2026-11-27).** All 20 categories × 10 passages are in `data/text/written_r3_long/` (200 lines,
+  200–249 stripped chars). `check_written_r3.py` over all long files plus `written_r3/` reports 0 issues,
+  0 duplicate 8-word runs and 0 drift; a char-3gram Jaccard ≥ 0.8 scan against `written_r3/` finds 0 hits.
+  Still open: Abdullah's read of the passages and the teacher's pace gates on 20–30 s takes.
