@@ -249,3 +249,25 @@ current gates and not part of round 3:
 
 Default: record as a candidate only. No text, gate or budget change until an A/B plus Abdullah's ears prove it; the
 round-3 pause targets and the "do not add comma-heavy rows" rule above still stand.
+
+## Possible enhancement: less buzz in the model's voice (not scheduled)
+
+Abdullah, 2026-11-27: a model-side idea for later. It is not the next training run. The next run focuses on the
+higher-quality dataset. Candidates, most promising first:
+
+- **Phase-aware spectrogram critic.** Give it the complex STFT (real and imaginary parts), like EnCodec's MS-STFT
+  discriminator. The current `SpectrogramDiscriminator` (`src/tiny_voca/losses.py:85`) sees magnitude only, so it
+  cannot hear the over-pure phase that the cepstrum head produces.
+- **HiFi-GAN MSD.** Add raw-waveform critics at 1×, 2× and 4× average-pooled scale to `Discriminators.networks`.
+  Today the critics are MPD (periods 2, 3, 5, 7, 11) plus a magnitude-only MRD.
+- **Wider MPD.** Move channels from `(1, 32, 96, 192, 384)` towards HiFi-GAN's `(1, 32, 128, 512, 1024)`. This costs
+  training time only, because critics are never exported.
+- **Longer critic crops.** Raise them from 8,192 to 16,384 samples.
+- **Head changes, borrowed from [nano-edge-tts](https://huggingface.co/drmhse/nano-edge-tts) (Apache-2.0).** Give
+  each pulse bin its own gain and phase rotation in place of the smooth cepstrum, and use a shorter noise window
+  (about 5 ms) for sharper stops. That decoder is English-only and still keeps a faint 1–4 kHz tone, so borrow its
+  ideas rather than its weights.
+
+Default: record these as candidates only. When this is scheduled, register an E-number, then run an A/B from the same
+checkpoint with the same number of steps. Compare the 1–4 kHz voiced-band flatness gap against the teacher, UTMOS
+and Whisper WER, then decide by ear. Step-by-step handoff: `docs/handoff-buzz-reduction.md`.
