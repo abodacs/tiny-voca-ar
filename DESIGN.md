@@ -12,31 +12,47 @@ colors:
   accent-ink: "#141310"
   ok: "#7fbf8c"
 typography:
-  display:
-    fontFamily: "Thmanyah Serif Display, Thmanyah Serif Text, serif"
-    fontSize: "clamp(2rem, 4vw, 2.8rem)"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+  hero:
+    fontFamily: "Thmanyah Serif Text, serif"
+    fontSize: "clamp(3.25rem, 7vw, 4.6rem)"
+    fontWeight: 400
+    lineHeight: 0.95
+    letterSpacing: "-0.045em"
+  brand:
+    fontFamily: "Thmanyah Serif Text, serif"
+    fontSize: "2.6rem"
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "-0.03em"
   reading:
     fontFamily: "Thmanyah Serif Text, Noto Naskh Arabic, serif"
-    fontSize: "clamp(1.45rem, 2.4vw, 1.9rem)"
+    fontSize: "clamp(1.5rem, 2.4vw, 2rem)"
     fontWeight: 400
-    lineHeight: 1.95
+    lineHeight: 1.9
+  section:
+    fontFamily: "Thmanyah Serif Text, serif"
+    fontSize: "1.375rem"
+    fontWeight: 500
+    lineHeight: 1.25
   body:
     fontFamily: "Thmanyah Sans, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.6
-  label:
+    lineHeight: 1.65
+  card:
+    fontFamily: "Thmanyah Serif Text, serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  small:
     fontFamily: "Thmanyah Sans, system-ui, sans-serif"
-    fontSize: "0.72rem"
-    fontWeight: 500
-    letterSpacing: "0.06em"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.5
   mono:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: "0.72rem"
-    fontWeight: 500
+    fontSize: "0.8125rem"
+    fontWeight: 400
 rounded:
   sm: "6px"
   md: "9px"
@@ -53,7 +69,7 @@ components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.accent-ink}"
-    typography: "{typography.body}"
+    typography: "{typography.small}"
     rounded: "10px"
     padding: "11px 22px"
   button-ghost:
@@ -107,26 +123,48 @@ A warm near-black neutral ramp with one saturated coral and one quiet status gre
 
 ## Typography
 
-**Display Font:** Thmanyah Serif Display (bold 700; fallback Thmanyah Serif Text)
-**Reading Font:** Thmanyah Serif Text (400/700; fallback Noto Naskh Arabic)
-**Body Font:** Thmanyah Sans (400/500/700; fallback system-ui)
-**Label/Mono Font:** ui-monospace stack for measured values only
+Two families: **Thmanyah Sans** for all body copy and UI, **Thmanyah Serif Text** for every heading, the reading surface, and the wordmark. A system mono is reserved for the phoneme token stream, which is code-like output rather than prose. All faces self-hosted woff2, `font-display: swap`.
 
-**Character:** a native Arabic serif with quiet Latin support: serif voices for everything the model reads or headlines, a humanist sans for controls, and a system mono reserved for numbers that were measured. All faces self-hosted woff2, `font-display: swap`.
+**Character:** a native Arabic serif for everything the model reads or headlines, and a humanist sans for controls and running copy. The pairing is deliberate: serif carries meaning, sans carries operation.
 
-### Hierarchy
-- **Display** (700, clamp(2rem, 4vw, 2.8rem), 1.1): wordmark and monumental case number (the number in coral).
-- **Reading** (400, clamp(1.45rem, 2.4vw, 1.9rem), 1.95): vocalised Arabic in the studio textarea and the opened case; also the Arabic promise line at 1rem.
-- **Body** (400, 1rem, 1.6): UI copy, buttons, footer notes.
-- **Label** (500, 0.72rem, 0.06em): filter labels, evidence dt, status words (VERIFIED/NEEDS REVIEW in mono 500 0.6rem, 0.12em).
-- **Mono** (500, 0.66–0.78rem): WER/vowel/digit values, durations, ids, phoneme dump. Evidence blocks are LTR islands (`direction: ltr`) inside the RTL page.
+### Scale
+
+One scale, defined as tokens in `global.css`. Sizes below the hero are the whole body vocabulary; anything outside this list is a bug.
+
+| Step | Token | Size | Leading | Used by |
+| --- | --- | --- | --- | --- |
+| Hero | `--text-hero` | `clamp(3.25rem, 7vw, 4.6rem)` | 0.95 | opened case number |
+| Brand | `--text-brand` | 2.6rem | 1.0 | wordmark (exempt from body scale) |
+| Reading | `--text-reading` | `clamp(1.5rem, 2.4vw, 2rem)` | 1.9 | vocalised Arabic, studio and case |
+| Section | `--text-heading` | 1.375rem | 1.25 | section headings, facts figures |
+| Body | `--text-body` | 1rem | 1.65 | prose, tips, footer, pair words |
+| Card | `--text-card` | body − 1px | 1.5 | case titles, evidence values |
+| Button | `--text-button` | body − 1px | 1.4 | both button styles |
+| Small | `--text-sm` | 0.8125rem | 1.5 | labels, ids, meta, filters |
+
+Card and button steps are computed from `--text-body`, so the one-step-under relation holds by construction. Nothing renders below 13px.
+
+### Weights
+
+Only 400 and 500 ship. Body copy is 400; headings, buttons, and facts figures are 500. There is no 700 in use, and headings are never italic: an oblique on the Arabic faces severs the joins.
+
+### Tracking
+
+Negative tracking tightens as type grows, and applies to Latin runs only (`--tracking-hero`, `--tracking-brand`, `--tracking-heading`). Arabic keeps `letter-spacing: 0` everywhere; tracking on Arabic splits joined letters.
 
 ### Named Rules
-**The Measured-Mono Rule.** Monospace is for values that were measured or identifiers — never for labels that merely want to look technical.
+**The Arabic-Is-Not-Tracked Rule.** Any `letter-spacing` on Arabic text is a defect, not a preference.
+**The Measured-Sans Rule.** Measured values use sans with `font-variant-numeric: tabular-nums`. Monospace is only for the phoneme token stream.
 
-## Layout
+## Layout## Layout
 
-Two templates, one 68rem container. The studio is a single centred column (max 46rem content) in the upstream composition: masthead → panel → result → facts → footer. The register is a two-pane grid (1fr list / 1.55fr article) under a sticky filter row. Spacing rhythm: 0.8rem inside groups, 1.4–2.4rem between groups, more space above headings than below. Breakpoint 900px collapses the register to one column (list capped at 18rem); 700px stacks the facts and evidence to two columns and makes the primary action full-width. The filter row sticks to the top on the register only.
+Two templates, one 68rem container. The studio is a single centred column (max 46rem content) in the upstream composition: masthead → panel → result → facts → footer. The register is a two-pane grid (1fr list / 1.55fr article) under a sticky filter row. Spacing rhythm: gaps inside a group stay under 1.75rem; space between page sections is one step, 4.5rem, so separation always exceeds interior spacing. Breakpoint 900px collapses the register to one column (list capped at 18rem); 700px stacks the facts and evidence to two columns and makes the primary action full-width. The filter row sticks to the top on the register only.
+
+## Imagery
+
+**No photographs.** Both pages are working surfaces: a synthesis studio and a case register. Photographs would compete with the controls and the measured evidence, and neither page has a story moment that pictures would carry. The site's material is the Arabic itself: the reading surface, the waveform, and the measured numbers are the imagery.
+
+The waveform is drawn, not photographed: real amplitude peaks in the studio, per-case seeded bars in the register. No stock imagery, no generated illustration, no decorative icons. If a photographic surface is ever added, it must show the subject's real world (speech, mouths, studio equipment) and sit outside the working panels.
 
 ## Elevation & Depth
 
@@ -142,9 +180,9 @@ Rounded but disciplined: 14px on the working panel, 12px on boxed side sections,
 ## Components
 
 ### Buttons
-- **Shape:** 10px radius, sans 700 body size.
+- **Shape:** 10px radius, sans 500 at the small step.
 - **Primary:** coral #e0703f with ground-dark text #141310, padding 11px 22px; hover brightens via `filter: brightness(1.08)`; `:active` scales to 0.97 over 160ms ease-out.
-- **Ghost:** transparent, 1px hairline border, vellum text; hover raises border to ash.
+- **Secondary:** text-only `.link-button` with an underline, used for copy-link; never a second bordered button beside the primary.
 - **Disabled:** 0.45 opacity, default cursor; Speak is disabled until the model reports ready and whenever the textarea is empty.
 
 ### Chips
