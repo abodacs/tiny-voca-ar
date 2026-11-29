@@ -68,6 +68,8 @@
   --text-body: 1rem;
   /* Card copy sits exactly one step under body copy, by construction. */
   --text-card: calc(var(--text-body) - 1px);
+  /* Control copy sits one step under the copy it sits beside. */
+  --text-button: calc(var(--text-body) - 1px);
   --text-sm: 0.8125rem;
   /* Alias so an accidental text-xs cannot drop below the 13px floor. */
   --text-xs: 0.8125rem;
@@ -125,7 +127,8 @@
     color: var(--color-ink);
     padding: 0.25rem 0.85rem;
     margin-inline-end: 0.5rem;
-    font: 400 var(--text-reading)/1.6 var(--font-serif);
+    /* Holds vocalised Arabic, so it keeps body size for the diacritics. */
+    font: 400 var(--text-body)/1.6 var(--font-serif);
   }
 
   .btn-primary {
@@ -134,7 +137,7 @@
     border: 0;
     border-radius: 10px;
     padding: 0.7rem 1.2rem;
-    font: 500 var(--text-card)/1.4 var(--font-sans);
+    font: 500 var(--text-button)/1.4 var(--font-sans);
     text-decoration: none;
   }
   .btn-ghost {
@@ -143,7 +146,7 @@
     border: 1px solid var(--color-line);
     border-radius: 10px;
     padding: 0.7rem 1.1rem;
-    font: 500 var(--text-card)/1.4 var(--font-sans);
+    font: 500 var(--text-button)/1.4 var(--font-sans);
   }
   .chip {
     background: transparent;
