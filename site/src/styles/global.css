@@ -74,6 +74,12 @@
   /* Alias so an accidental text-xs cannot drop below the 13px floor. */
   --text-xs: 0.8125rem;
 
+  /* Negative tracking, larger type gets tighter. Applied to Latin runs only. */
+  --tracking-hero: -0.045em;
+  --tracking-brand: -0.03em;
+  --tracking-heading: -0.012em;
+  --tracking-body: 0;
+
   --leading-hero: 0.95;
   --leading-reading: 1.9;
   --leading-heading: 1.25;
@@ -191,8 +197,12 @@
     font-size: var(--text-brand);
     font-weight: 500;
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: var(--tracking-brand);
   }
+  /* Tracking tightens as type grows (see --tracking-*); scoped to LTR runs,
+     because letter-spacing severs Arabic joins. */
+  .hero-number { letter-spacing: var(--tracking-hero); }
+  .figure:where([dir="ltr"]) { letter-spacing: var(--tracking-heading); }
   /* Measured numbers and short Latin values in the facts strip. */
   .figure {
     display: block;
