@@ -225,6 +225,9 @@
     font-size: var(--text-sm);
     line-height: 1.5;
   }
+  /* Short wrapped lines (deck, tagline) balance; long prose only avoids
+     orphans, which is what pretty does. */
+  .deck { text-wrap: balance; }
   /* Breathing room between page sections, never inside one. */
   .block-section { margin-block-start: var(--space-section); }
   .block-section:where(section, details, dl, footer) { margin-block-end: 0; }
