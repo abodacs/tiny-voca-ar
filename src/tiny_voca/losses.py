@@ -105,16 +105,101 @@ class SpectrogramDiscriminator(nn.Module):
         return self.output(x), features
 
 
-class Discriminators(nn.Module):
-    """Training-only waveform critics. Never included in an inference export."""
+class ComplexSpectrogramDiscriminator(SpectrogramDiscriminator):
+    """Spectrogram critic that sees phase: real and imaginary STFT parts as 2 channels.
 
-    def __init__(self, periods=(2, 3, 5, 7, 11), resolutions=((512, 128), (1024, 256), (2048, 512))):
+    The magnitude critic cannot tell a perfectly phase-locked pulse train (buzz) from
+    natural speech with the same spectrum; this one can.
+    """
+
+    def __init__(self, fft, hop, channels=32):
+        super().__init__(fft, hop, channels)
+        self.layers[0] = weight_norm(nn.Conv2d(2, channels, (3, 9), padding=(1, 4)))
+
+    def forward(self, wave):
+        spectrum = torch.stft(wave.float(), self.fft, self.hop, window=self.window, center=True, pad_mode="constant",
+                              return_complex=True)
+        x = torch.view_as_real(spectrum).permute(0, 3, 2, 1)                         # [B,2,frames,bins]
+        features = []
+        for layer in self.layers:
+            x = F.leaky_relu(layer(x), 0.1)
+            features.append(x)
+        return self.output(x), features
+
+
+class ScaleDiscriminator(nn.Module):
+    """HiFi-GAN multi-scale critic: grouped 1-D convolutions on the raw (pooled) waveform."""
+
+    def __init__(self, pool=1, channels=(16, 64, 256, 512, 512)):
         super().__init__()
-        self.networks = nn.ModuleList([PeriodDiscriminator(p) for p in periods]
-                                      + [SpectrogramDiscriminator(fft, hop) for fft, hop in resolutions])
+        self.pool = pool
+        shapes = [(1, channels[0], 15, 1, 1)] + [(a, b, 41, 4, max(1, a // 16)) for a, b in zip(channels[:-2], channels[1:-1])] \
+            + [(channels[-2], channels[-1], 5, 1, 1)]
+        self.layers = nn.ModuleList(weight_norm(nn.Conv1d(a, b, k, s, padding=k // 2, groups=g)) for a, b, k, s, g in shapes)
+        self.output = weight_norm(nn.Conv1d(channels[-1], 1, 3, padding=1))
+
+    def forward(self, wave):
+        x = wave[:, None]
+        if self.pool > 1:
+            x = F.avg_pool1d(x, self.pool * 2, self.pool, padding=self.pool)
+        features = []
+        for layer in self.layers:
+            x = F.leaky_relu(layer(x), 0.1)
+            features.append(x)
+        return self.output(x), features
+
+
+CRITICS = ("mpd", "mrd", "mrd-complex", "msd")
+DEFAULT_CRITICS = ("mpd", "mrd")
+
+
+def parse_critics(value):
+    """'mpd,mrd' -> ('mpd', 'mrd') in canonical order; unknown or empty sets are refused."""
+    chosen = {name.strip() for name in (value.split(",") if isinstance(value, str) else value) if name.strip()}
+    if not chosen or chosen - set(CRITICS):
+        raise ValueError(f"critics must be a non-empty subset of {list(CRITICS)}, got {sorted(chosen)}")
+    return tuple(name for name in CRITICS if name in chosen)
+
+
+class Discriminators(nn.Module):
+    """Training-only waveform critics. Never included in an inference export.
+
+    Networks are built in canonical order (MPD, MRD, complex MRD, MSD); the default set
+    is the pre-E26 one, so its state dict keys are unchanged.
+    """
+
+    def __init__(self, periods=(2, 3, 5, 7, 11), resolutions=((512, 128), (1024, 256), (2048, 512)), critics=DEFAULT_CRITICS,
+                 scales=(1, 2, 4)):
+        super().__init__()
+        self.critics = parse_critics(critics)
+        built = {"mpd": [(f"mpd{p}", lambda p=p: PeriodDiscriminator(p)) for p in periods],
+                 "mrd": [(f"mrd{fft}", lambda f=fft, h=hop: SpectrogramDiscriminator(f, h)) for fft, hop in resolutions],
+                 "mrd-complex": [(f"mrdc{fft}", lambda f=fft, h=hop: ComplexSpectrogramDiscriminator(f, h)) for fft, hop in resolutions],
+                 "msd": [(f"msd{s}", lambda s=s: ScaleDiscriminator(s)) for s in scales]}
+        entries = [entry for kind in self.critics for entry in built[kind]]
+        self.names = [name for name, _ in entries]
+        self.networks = nn.ModuleList(make() for _, make in entries)
 
     def forward(self, wave):
         return [network(wave) for network in self.networks]
+
+    def load_matching(self, state, source_critics=DEFAULT_CRITICS, **sizes):
+        """Take over the trained critics that also exist here; leave the others fresh.
+
+        ``source_critics`` is the critic set the state dict was saved with. Returns
+        ``(loaded, fresh)`` lists of network names.
+        """
+        source = Discriminators(critics=source_critics, **sizes).names
+        current, loaded = self.state_dict(), []
+        for index, name in enumerate(self.names):
+            if name not in source:
+                continue
+            old = f"networks.{source.index(name)}."
+            for key in [k for k in current if k.startswith(f"networks.{index}.")]:
+                current[key] = state[old + key[len(f"networks.{index}."):]]
+            loaded.append(name)
+        self.load_state_dict(current)
+        return loaded, [name for name in self.names if name not in loaded]
 
 
 def discriminator_loss(real, fake):

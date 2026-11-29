@@ -104,7 +104,7 @@ a ceiling, NOT the plan — the E23 nano engine must price this run, measured at
 | **total** | **7672** | **15344** | **37.44** |
 
 Long passages: 200 rows (10 × 20 files), median 289 phones ≤ 500 cap, all in the 200–250 band.
-Hours: ~24 h raw audio at full render → ~13–15 h accepted at 55%; with the ق hold (default)
+Hours: ~24 h raw audio at full render → ~13–15 h accepted at 55% (ق hold lifted 2026-11-29); with the old ق hold
 ~12–14 h accepted — the "at least 15 h" target needs either the full render or Abdullah's word.
 
 ## 4. Render sequence (no Modal without Abdullah's go)
@@ -136,11 +136,10 @@ without this carve-out every long take would flag pace_slow).
 
 ## 5. Open decisions (default applies if Abdullah does not answer)
 
-1. **ق render hold scope** — 7003 reads ق→ك 22% (human 6%); no ق gate exists in v3.2.
-   Default (his 2026-11-27 word): hold subject rows whose text contains ق (791 rows =
-   1,582 clips) from the render input; render everything else. Alternative: hold every row
-   containing ق (5,119 rows — kills ~67% of the corpus). Unlock: v3.3 ق line or his ears
-   on `work/listen-qaf/` (40 blind clips, ready).
+1. **ق render hold scope — DECIDED 2026-11-29: no hold.** Abdullah heard a real ق in all 40
+   blind 7003 clips of `work/listen-qaf/` (32 had the recogniser's k ahead, 14 by more than 2).
+   The 22% ق→ك figure is a recogniser artefact. No ق gate; the 791 ق subject rows and the
+   ق-dense long passages go into the render input.
 2. **E22 entity `.tsv` rows (900) into the corpus** — no builder reads them. Default: stay
    out of this render; convert the `spoken` column to prose `.txt` in a later round after
    his go.

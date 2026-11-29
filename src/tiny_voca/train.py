@@ -18,7 +18,7 @@ from torch import nn
 from torch.nn import functional as F
 from .config import CHECKPOINT_FORMAT, Config
 from .data import AnnotatedDataset, BucketSampler, collate
-from .losses import Discriminators, SpectralLoss, discriminator_loss, generator_gan_loss, masked_mean
+from .losses import DEFAULT_CRITICS, Discriminators, SpectralLoss, parse_critics, discriminator_loss, generator_gan_loss, masked_mean
 from .model import TinyVoca
 from .text import frontend_fingerprint, frontend_identity
 
@@ -154,7 +154,9 @@ def optimize_step(system, critics, optimizer, critic_optimizer, batch, step, rec
             # gradient is ``gan_ratio`` times the reconstruction gradient.
             reconstruction_gradient = torch.autograd.grad(auxiliary["reconstruction"], wave, retain_graph=True)[0].gather(1, index)
             gan_gradient = torch.autograd.grad(gan, wave, retain_graph=True)[0].gather(1, index)
-            ramp = min(1.0, (step - recipe["gan_start"] + 1) / max(recipe["gan_ramp"], 1))
+            # A branch that adds fresh critics restarts the fade-in at the branch step.
+            ramp_start = max(recipe["gan_start"], recipe.get("gan_ramp_from") or 0)
+            ramp = min(1.0, (step - ramp_start + 1) / max(recipe["gan_ramp"], 1))
             scale = (recipe["gan_ratio"] * ramp * reconstruction_gradient.norm() / gan_gradient.norm().clamp_min(1e-12))
             scale = scale.clamp(max=recipe["gan_scale_max"]).detach()
             loss = loss + scale * gan
@@ -308,6 +310,8 @@ def main():
     parser.add_argument("--gan-ramp", type=int, default=3000, help="Steps over which the adversarial term fades in while the critics warm up")
     parser.add_argument("--feature-matching", type=float, default=30.0, help="Feature-matching weight inside the adversarial term")
     parser.add_argument("--gan-scale-max", type=float, default=2000.0)
+    parser.add_argument("--critics", default=",".join(DEFAULT_CRITICS), help="Training critics, comma-separated subset of "
+                        "mpd,mrd,mrd-complex,msd (E26: the phase-aware mrd-complex and the waveform msd target the buzz)")
     parser.add_argument("--crop-samples", type=int, default=8192)
     parser.add_argument("--crops", type=int, default=2, help="Discriminator windows per utterance")
     parser.add_argument("--teacher-hold", type=int, default=3000, help="Steps with recorded prosody conditioning only")
@@ -343,6 +347,10 @@ def main():
         parser.error(f"--weights may only override {sorted(WEIGHTS)}; GAN settings must be non-negative")
     if args.resume and args.init_from:
         parser.error("--init-from starts a new run; --resume continues one")
+    try:
+        args.critics = ",".join(parse_critics(args.critics))
+    except ValueError as error:
+        parser.error(str(error))
 
     # The budget file is re-read while training so a deliberate extension (or cut) takes effect.
     budget = {"deadline": math.inf, "checked": time.time()}
@@ -375,7 +383,7 @@ def main():
     if not args.no_preload:
         train.preload(pool)
         validation.preload(validation_indices)
-    system, critics = TrainingSystem(c).to(args.device), Discriminators().to(args.device)
+    system, critics = TrainingSystem(c).to(args.device), Discriminators(critics=args.critics).to(args.device)
     count = sum(p.numel() for p in system.model.parameters())
     if count > 5_000_000:
         raise ValueError(f"inference parameter budget exceeded: {count:,}")
@@ -388,6 +396,8 @@ def main():
                                                    "crop_samples", "crops", "teacher_hold", "teacher_ramp", "teacher_final",
                                                    "subset", "validation_size", "seed")}
     recipe["voiced_vowel_targets"] = not args.recorded_voicing
+    if args.critics != ",".join(DEFAULT_CRITICS):
+        recipe["critics"] = args.critics       # absent = the pre-E26 set, so older runs still resume
     recipe["weights"] = {**WEIGHTS, **{key: float(value) for key, value in args.weights.items()}}
     recipe["branched_from"] = None
     step = 0
@@ -411,6 +421,8 @@ def main():
         state = torch.load(args.resume, map_location=args.device, weights_only=True)
         compatible(state, "resumed")
         recipe["branched_from"] = state["recipe"].get("branched_from")
+        if "gan_ramp_from" in state["recipe"]:
+            recipe["gan_ramp_from"] = state["recipe"]["gan_ramp_from"]
         if state["datasets"] != fingerprints or state["recipe"] != recipe:
             raise ValueError("resume recipe or dataset mismatch (use --init-from to branch a new run with a changed recipe)")
         system.load_state_dict(state["system"])
@@ -432,10 +444,19 @@ def main():
         # Critics that have already been trained are taken over, otherwise a branch
         # in the adversarial phase would hand full-strength gradients from untrained
         # critics to the generator. Optimizer moments are kept when no tensor changed.
+        # A changed critic set takes over the critics both sets share; new ones start fresh,
+        # and then the adversarial fade-in restarts so they cannot shock the generator.
         loaded["critics"] = step > state["recipe"]["gan_start"]
         if loaded["critics"]:
-            critics.load_state_dict(state["critics"])
-            critic_optimizer.load_state_dict(state["critic_optimizer"])
+            source = state["recipe"].get("critics", ",".join(DEFAULT_CRITICS))
+            taken, fresh = critics.load_matching(state["critics"], source)
+            if fresh:
+                loaded["fresh_critics"] = fresh
+                recipe["gan_ramp_from"] = step
+            if source != args.critics:
+                print(json.dumps({"critics_loaded": taken, "critics_fresh": fresh}), flush=True)
+            else:                                   # same parameters: Adam moments carry over
+                critic_optimizer.load_state_dict(state["critic_optimizer"])
         loaded["optimizer"] = not loaded["grown"] and not loaded["new"] and not loaded["dropped"]
         if loaded["optimizer"]:
             optimizer.load_state_dict(state["optimizer"])

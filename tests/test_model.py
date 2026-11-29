@@ -12,7 +12,7 @@ from tiny_voca.config import CHECKPOINT_FORMAT, Config
 from tiny_voca.data import collate
 from tiny_voca.infer import load_model
 from tiny_voca.inspect import parameter_report
-from tiny_voca.losses import Discriminators
+from tiny_voca.losses import ComplexSpectrogramDiscriminator, Discriminators, ScaleDiscriminator, parse_critics
 from tiny_voca.model import SourceFilter, TinyVoca, cepstrum_response, filtered, pulse_train
 from tiny_voca.train import (WEIGHTS, TrainingSystem, atomic_save, export_model, learning_rate, load_compatible, optimize_step,
                              teacher_probability)
@@ -152,6 +152,47 @@ class ModelTests(unittest.TestCase):
         unchanged = [name for name, value in system.model.named_parameters() if torch.equal(value, before[name])]
         self.assertEqual(unchanged, [])
         self.assertTrue(all(p.grad is None or torch.isfinite(p.grad).all() for p in system.parameters()))
+
+    def test_new_critics_give_finite_outputs_and_features_of_the_expected_shape(self):
+        wave = torch.randn(2, 4096, requires_grad=True)
+        complex_critic = ComplexSpectrogramDiscriminator(256, 64)
+        self.assertEqual(complex_critic.layers[0].in_channels, 2)
+        output, features = complex_critic(wave)
+        self.assertEqual(output.shape, (2, 1, 4096 // 64 + 1, 129 // 8 + 1))
+        self.assertEqual(len(features), 5)
+        for pool, length in ((1, 64), (2, 33), (4, 17)):   # padded pooling keeps the edges
+            output, features = ScaleDiscriminator(pool)(wave)
+            self.assertEqual(output.shape, (2, 1, length))
+            self.assertEqual(len(features), 5)
+        output.sum().backward()
+        self.assertTrue(torch.isfinite(wave.grad).all())
+
+    def test_phase_critic_sees_what_the_magnitude_critic_cannot(self):
+        # Two waves with the same STFT magnitude but opposite phase: only the complex critic differs.
+        wave = torch.randn(1, 4096)
+        from tiny_voca.losses import SpectrogramDiscriminator
+        magnitude_critic, phase_critic = SpectrogramDiscriminator(256, 64), ComplexSpectrogramDiscriminator(256, 64)
+        torch.testing.assert_close(magnitude_critic(wave)[0], magnitude_critic(-wave)[0])
+        self.assertFalse(torch.allclose(phase_critic(wave)[0], phase_critic(-wave)[0]))
+
+    def test_critic_sets_keep_the_default_keys_and_take_over_shared_critics(self):
+        self.assertEqual(parse_critics("msd, mpd,mrd"), ("mpd", "mrd", "msd"))
+        for bad in ("", "mpd,nope"):
+            with self.assertRaises(ValueError):
+                parse_critics(bad)
+        sizes = {"periods": (2, 3), "resolutions": ((256, 64),)}
+        old = Discriminators(**sizes)
+        self.assertEqual(list(old.state_dict()), list(Discriminators(**sizes, critics="mrd,mpd").state_dict()))
+        new = Discriminators(**sizes, critics="mpd,mrd,mrd-complex,msd")
+        loaded, fresh = new.load_matching(old.state_dict(), "mpd,mrd", **sizes)
+        self.assertEqual((loaded, fresh), (["mpd2", "mpd3", "mrd256"], ["mrdc256", "msd1", "msd2", "msd4"]))
+        wave = torch.randn(1, 4096)
+        for a, b in zip(old(wave), new(wave)):
+            torch.testing.assert_close(a[0], b[0])
+        # Dropping a critic: the remaining ones are found by name, not by position.
+        mrd_only = Discriminators(**sizes, critics="mrd")
+        self.assertEqual(mrd_only.load_matching(old.state_dict(), "mpd,mrd", **sizes), (["mrd256"], []))
+        torch.testing.assert_close(mrd_only(wave)[0][0], old(wave)[2][0])
 
     def test_adversarial_gradient_is_balanced_against_reconstruction(self):
         # Regression for the "GAN phase that does nothing": with fixed weights the adversarial
@@ -318,6 +359,19 @@ class ModelTests(unittest.TestCase):
                              {"grown": [], "new": [], "dropped": [], "critics": True, "optimizer": True})
             run(["--output", str(root / "branch"), "--steps", "4", "--resume", str(root / "branch/last.pt")] + changed)
             self.assertEqual(torch.load(root / "branch/last.pt", weights_only=True)["step"], 4)
+            # E26: a branch that adds critics keeps the shared trained ones, starts the new ones fresh,
+            # restarts the adversarial fade-in, logs both lists, and then resumes normally.
+            wider = changed + ["--critics", "msd,mpd,mrd,mrd-complex"]
+            result = run(["--output", str(root / "critics"), "--steps", "3", "--init-from", str(root / "resumed/last.pt")] + wider)
+            self.assertIn('"critics_fresh": ["mrdc512", "mrdc1024", "mrdc2048", "msd1", "msd2", "msd4"]', result.stdout)
+            grown = torch.load(root / "critics/last.pt", weights_only=True)
+            self.assertEqual(grown["recipe"]["critics"], "mpd,mrd,mrd-complex,msd")
+            self.assertEqual(grown["recipe"]["gan_ramp_from"], 2)
+            self.assertEqual(grown["recipe"]["branched_from"]["loaded"]["fresh_critics"][0], "mrdc512")
+            run(["--output", str(root / "critics"), "--steps", "4", "--resume", str(root / "critics/last.pt")] + wider)
+            failed = run(["--output", str(root / "critics"), "--steps", "5", "--resume", str(root / "critics/last.pt")] + changed, expect=1)
+            self.assertIn("--init-from", failed.stderr)
+            self.assertNotEqual(run(["--output", str(root / "bad"), "--steps", "1", "--critics", "mpd,nope"], expect=1).returncode, 0)
 
 
 if __name__ == "__main__":
