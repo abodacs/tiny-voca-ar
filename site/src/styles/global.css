@@ -30,18 +30,6 @@
   font-display: swap;
   font-weight: 700;
 }
-@font-face {
-  font-family: "Thmanyah Serif Display";
-  src: url("/fonts/thmanyahserifdisplay-Regular.woff2") format("woff2");
-  font-display: swap;
-  font-weight: 400;
-}
-@font-face {
-  font-family: "Thmanyah Serif Display";
-  src: url("/fonts/thmanyahserifdisplay-Bold.woff2") format("woff2");
-  font-display: swap;
-  font-weight: 700;
-}
 
 @theme {
   --color-bg: #141310;
@@ -56,7 +44,10 @@
 
   --font-sans: "Thmanyah Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Thmanyah Serif Text", "Noto Naskh Arabic", serif;
-  --font-display: "Thmanyah Serif Display", "Thmanyah Serif Text", serif;
+  /* Two families only: sans for body and UI, serif for every heading,
+     the reading surface, and the wordmark. Mono is reserved for the
+     phoneme token stream, which is code-like output. */
+  --font-display: var(--font-serif);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* One scale. Display sizes (brand, hero number, reading surface) are the
@@ -186,6 +177,7 @@
   }
   /* Section heading: sits above card titles in the hierarchy. */
   .list-heading {
+    font-family: var(--font-display);
     font-size: var(--text-heading);
     font-weight: 500;
     line-height: var(--leading-heading);
@@ -193,18 +185,21 @@
   }
   /* Opened case: the monumental number is the page's own hero. */
   .case-heading {
+    font-family: var(--font-display);
     font-size: var(--text-hero);
     font-weight: 400;
     line-height: var(--leading-hero);
   }
   /* List row title: a card-sized line, never competing with the case heading. */
   .clause-title {
+    font-family: var(--font-serif);
     font-size: var(--text-card);
     font-weight: 400;
     line-height: 1.5;
   }
   /* Brand wordmark: the one Latin display string, exempt from the body scale. */
   .brand {
+    font-family: var(--font-display);
     font-size: var(--text-brand);
     font-weight: 500;
     line-height: 1;
@@ -225,6 +220,11 @@
   .meta {
     font-size: var(--text-sm);
     line-height: 1.5;
+  }
+  /* Measured values: sans digits held to one width, not a third family. */
+  .num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
   }
   /* Short wrapped lines (deck, tagline) balance; long prose only avoids
      orphans, which is what pretty does. */

@@ -44,7 +44,7 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
       class="max-h-72 md:max-h-[74vh] overflow-auto overscroll-contain md:border-s md:border-line md:ps-2.5 pb-2.5"
       aria-labelledby="list-heading"
     >
-      <h2 id="list-heading" class="list-heading font-display">الحالات</h2>
+      <h2 id="list-heading" class="list-heading">الحالات</h2>
       {cases.map((item, index) => (
         <button
           class:list={[
@@ -59,8 +59,8 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
           data-status={item.status}
           aria-pressed={item.id === initial.id}
         >
-          <span class="font-mono text-sm text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-          <span class="text-muted text-sm font-mono">{item.id}</span>
+          <span class="num text-sm text-muted row-span-2">{String(index + 1).padStart(2, "0")}</span>
+          <span class="text-muted text-sm">{item.id}</span>
           <span class="clause-title font-serif col-span-2 truncate" dir="rtl" lang="ar">{item.arabic}</span>
           {item.status !== "verified" && (
             <span class="clause-flag col-span-2 justify-self-start text-sm">
@@ -73,11 +73,11 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
 
     <article class="min-w-0">
       <div class="flex items-baseline gap-4">
-        <h2 class="case-heading font-display m-0">
+        <h2 class="case-heading m-0">
           <span id="detail-number" class="hero-number text-accent tabular-nums" dir="ltr">01</span>
         </h2>
       </div>
-      <p class="text-muted text-sm font-mono mt-2 mb-0">
+      <p class="num text-muted text-sm mt-2 mb-0">
         <span id="detail-id">{initial.id} · {initial.kind}</span>
         <span id="detail-stamp" class="clause-state ok ms-2">مُتحقَّق منه</span>
       </p>
