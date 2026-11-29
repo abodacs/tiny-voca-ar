@@ -157,6 +157,13 @@
     font-weight: 400;
     line-height: var(--leading-reading);
   }
+  /* Section heading: sits above card titles in the hierarchy. */
+  .list-heading {
+    font-size: var(--text-heading);
+    font-weight: 500;
+    line-height: var(--leading-heading);
+    margin: 0 0 0.75rem;
+  }
   /* Opened case: the monumental number is the page's own hero. */
   .case-heading {
     font-size: var(--text-hero);

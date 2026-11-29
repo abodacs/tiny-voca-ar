@@ -42,8 +42,9 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
   <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] gap-6 md:gap-12 max-w-[68rem] mx-auto px-5 sm:px-12 pt-6 pb-10">
     <aside
       class="max-h-72 md:max-h-[74vh] overflow-auto overscroll-contain md:border-s md:border-line md:ps-2.5 pb-2.5"
-      aria-label="الحالات"
+      aria-labelledby="list-heading"
     >
+      <h2 id="list-heading" class="list-heading font-display">الحالات</h2>
       {cases.map((item, index) => (
         <button
           class:list={[
