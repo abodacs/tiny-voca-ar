@@ -5,7 +5,7 @@ import { digitsText, fmt, stampText } from "../scripts/format";
 
 const initial = cases[0];
 const caseData = JSON.stringify({ cases }).replace(/</g, "\\u003c");
-const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 text-sm text-ink hover:border-muted focus:border-accent transition-colors duration-150 outline-none";
+const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 text-sm font-normal text-ink hover:border-muted focus:border-accent transition-colors duration-150 outline-none";
 ---
 
 <SiteLayout title="tiny-voca-ar — سجل الحالات" description="حالات نطق عربية موثَّقة بصوت حقيقي وأرقام مقيسة: استمع وقارن ثم افتح أي حالة في الاستوديو.">
@@ -13,15 +13,15 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
     class="sticky top-0 z-10 bg-bg border-b border-line flex flex-wrap gap-x-6 gap-y-3 items-end max-w-[68rem] mx-auto px-5 sm:px-12 py-4"
     aria-label="تصفية الحالات"
   >
-    <label class="grid gap-1.5 text-xs font-medium text-muted">
+    <label class="grid gap-1.5 text-sm font-normal text-muted">
       بحث
       <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
     </label>
-    <label class="grid gap-1.5 text-xs font-medium text-muted">
+    <label class="grid gap-1.5 text-sm font-normal text-muted">
       النوع
       <select id="kind" name="kind" class={fieldClass}>{KINDS.map((kind) => <option value={kind.id}>{kind.label}</option>)}</select>
     </label>
-    <label class="grid gap-1.5 text-xs font-medium text-muted">
+    <label class="grid gap-1.5 text-sm font-normal text-muted">
       الحالة
       <select id="status" name="status" class={fieldClass}>
         <option value="all">الكل</option>
@@ -29,14 +29,14 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
         <option value="review">بحاجة إلى مراجعة</option>
       </select>
     </label>
-    <label class="grid gap-1.5 text-xs font-medium text-muted">
+    <label class="grid gap-1.5 text-sm font-normal text-muted">
       التسجيل
       <select id="model" name="model" class={fieldClass}>
         <option value="student">الطالب</option>
         <option value="teacher">المعلّم</option>
       </select>
     </label>
-    <output id="count" class="ms-auto self-center text-xs text-muted" aria-live="polite">{cases.length} حالة</output>
+    <output id="count" class="ms-auto self-center text-sm text-muted" aria-live="polite">{cases.length} حالة</output>
   </section>
 
   <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)] gap-6 md:gap-12 max-w-[68rem] mx-auto px-5 sm:px-12 pt-6 pb-10">
@@ -58,10 +58,10 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
           data-status={item.status}
           aria-pressed={item.id === initial.id}
         >
-          <span class="font-mono text-[0.8rem] text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-          <span class="text-muted text-[0.72rem] font-mono">{item.id}</span>
-          <span class="col-span-2 truncate font-serif text-base" dir="rtl" lang="ar">{item.arabic}</span>
-          <span class:list={["col-span-2 justify-self-start text-[0.62rem] font-bold", item.status === "verified" ? "ok" : "text-muted"]}>
+          <span class="font-mono text-sm text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+          <span class="text-muted text-sm font-mono">{item.id}</span>
+          <span class="clause-title font-serif col-span-2 truncate" dir="rtl" lang="ar">{item.arabic}</span>
+          <span class:list={["col-span-2 justify-self-start text-sm font-normal", item.status === "verified" ? "ok" : "text-muted"]}>
             {stampText(item)}
           </span>
         </button>
@@ -70,14 +70,14 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
 
     <article class="min-w-0">
       <div class="flex items-baseline justify-between gap-4">
-        <h2 class="font-display text-5xl md:text-[4.6rem] leading-[1.1] m-0 font-normal">
-          <span class="font-serif text-lg text-muted">المادة</span>{" "}
+        <h2 class="case-heading font-display m-0">
+          <span class="case-heading-label font-serif text-body text-muted">المادة</span>{" "}
           <span id="detail-number" class="text-accent tabular-nums" dir="ltr">01</span>
         </h2>
-        <span id="detail-stamp" class="clause-state ok text-[0.62rem] font-bold">مُتحقَّق منه</span>
+        <span id="detail-stamp" class="clause-state ok text-sm font-normal">مُتحقَّق منه</span>
       </div>
-      <p class="text-muted text-xs font-mono mt-2 mb-0" id="detail-id">{initial.id} · {initial.kind}</p>
-      <p class="font-serif text-[1.45rem] md:text-[1.9rem] leading-[1.95] mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
+      <p class="text-muted text-sm font-mono mt-2 mb-0" id="detail-id">{initial.id} · {initial.kind}</p>
+      <p class="reading mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
 
       <div class="sound">
         <audio id="detail-audio" controls preload="metadata" src={initial.audio.student} class="w-full"></audio>
@@ -94,24 +94,24 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
       </dl>
 
       <div class="border border-line rounded-xl px-4 py-3.5 mb-6" id="detail-pairs" hidden>
-        <p class="text-[0.66rem] text-muted m-0 mb-2.5">زوج أدنى — حركة واحدة تغيّر المعنى</p>
+        <p class="text-sm text-muted m-0 mb-2.5">زوج أدنى — حركة واحدة تغيّر المعنى</p>
         <div id="pair-links"></div>
       </div>
 
       <div class="flex flex-wrap gap-3 items-center">
         <a id="studio-link" class="btn-primary" href={`/?text=${encodeURIComponent(initial.arabic)}`}>افتح في الاستوديو</a>
         <button id="copy-link" type="button" class="btn-ghost">انسخ رابط الحالة</button>
-        <span id="copy-status" class="text-xs text-muted" aria-live="polite"></span>
+        <span id="copy-status" class="text-sm text-muted" aria-live="polite"></span>
       </div>
     </article>
   </div>
 
-  <output id="empty" class="block max-w-[68rem] mx-auto px-5 sm:px-12 pb-8 text-sm text-muted" hidden>
+  <output id="empty" class="block max-w-[68rem] mx-auto px-5 sm:px-12 pb-8 text-body text-muted" hidden>
     <span id="empty-text">لا توجد حالة تطابق عوامل التصفية.</span>
     <button id="clear-filters" type="button" class="underline text-ink bg-transparent border-0 p-0">مسح عوامل التصفية</button>
   </output>
 
-  <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line text-[0.68rem] text-muted">
+  <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line text-sm text-muted">
     <span>المصدر · {source}</span>
     <span>نقطة التحقق · {checkpoint}</span>
     <span>الحالات غير الموثَّقة لا تُعرض</span>

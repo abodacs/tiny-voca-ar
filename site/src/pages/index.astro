@@ -15,14 +15,14 @@ import { PRESETS } from "../data";
         name="text"
         autocomplete="off"
         placeholder="اكْتَبْ جُمْلَةً مُشَكَّلَةً هُنَا…"
-        class="w-full min-h-40 resize-y bg-transparent border-0 p-1.5 font-serif text-[1.45rem] leading-[1.95] text-ink placeholder:text-muted"
+        class="w-full min-h-40 resize-y bg-transparent border-0 p-1.5 reading text-ink placeholder:text-muted"
       >{PRESETS[0].text}</textarea>
       <div class="flex flex-wrap gap-1.5 my-1.5 mb-4" id="presets" aria-label="نصوص جاهزة">
         {PRESETS.map((preset) => <button type="button" data-text={preset.text} class="chip">{preset.label}</button>)}
       </div>
       <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-t border-line pt-4">
         <fieldset class="grid gap-1.5 min-w-0">
-          <legend class="text-xs font-medium text-muted p-0">الصوت</legend>
+          <legend class="text-sm font-normal text-muted p-0">الصوت</legend>
           <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
             <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
               <input type="radio" name="voice" value="0" class="sr-only" /><span>F2</span>
@@ -32,14 +32,14 @@ import { PRESETS } from "../data";
             </label>
           </div>
         </fieldset>
-        <label class="grid gap-1.5 text-xs font-medium text-muted">
+        <label class="grid gap-1.5 text-sm font-normal text-muted">
           السرعة
           <span class="flex items-center gap-2.5 text-sm text-muted">
             <input id="speed" name="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" class="slider" /><output id="speed-value" class="font-mono tabular-nums text-ink min-w-10">1.00</output>
           </span>
         </label>
         <fieldset class="grid gap-1.5 min-w-0">
-          <legend class="text-xs font-medium text-muted p-0">التشكيل</legend>
+          <legend class="text-sm font-normal text-muted p-0">التشكيل</legend>
           <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
             <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
               <input type="radio" name="tashkeel" value="strict" checked class="sr-only" /><span>مطلوب</span>
@@ -53,7 +53,7 @@ import { PRESETS } from "../data";
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3.5">
         <button id="speak" type="button" class="btn-primary w-full sm:w-auto sm:min-w-24">نُطِقْ</button>
         <div class="flex-1 min-w-0">
-          <p class="text-[0.84rem] text-muted min-h-6 m-0" id="status" role="status" aria-live="polite">يُحمَّل النموذج عند أول قراءة — لا شيء يغادر متصفّحك.</p>
+          <p class="text-sm text-muted min-h-6 m-0" id="status" role="status" aria-live="polite">يُحمَّل النموذج عند أول قراءة — لا شيء يغادر متصفّحك.</p>
           <div class="h-[3px] bg-line rounded-sm overflow-hidden mt-2" id="bar" hidden><i class="block h-full w-full bg-accent scale-x-0 origin-right transition-transform duration-150"></i></div>
         </div>
       </div>
@@ -70,7 +70,7 @@ import { PRESETS } from "../data";
       </dl>
       <details class="disclosure mt-4 text-sm text-muted">
         <summary>الرموز الصوتية</summary>
-        <pre id="phonemes" dir="ltr" class="whitespace-pre-wrap break-words font-mono text-[0.78rem] leading-relaxed text-ink mt-2 mb-0"></pre>
+        <pre id="phonemes" dir="ltr" class="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-ink mt-2 mb-0"></pre>
       </details>
     </section>
 
@@ -82,10 +82,10 @@ import { PRESETS } from "../data";
     </details>
 
     <dl class="facts grid grid-cols-2 sm:grid-cols-4 gap-0 mt-10 mb-0 border-t border-line">
-      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">4.5M</b><span class="text-xs text-muted">معامل — مولّد الموجة مضمَّن</span></div>
-      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">24 kHz</b><span class="text-xs text-muted">إخراج أحادي القناة</span></div>
-      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug">صوتان</b><span class="text-xs text-muted">F2 و M2 — فصحى حديثة</span></div>
-      <div class="py-4 pe-3 border-b border-line"><b class="block font-display font-bold text-2xl leading-snug" translate="no">Apache-2.0</b><span class="text-xs text-muted">للشيفرة والأوزان</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure">4.5M</b><span class="meta text-muted">معامل — مولّد الموجة مضمَّن</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure">24 kHz</b><span class="meta text-muted">إخراج أحادي القناة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure">صوتان</b><span class="meta text-muted">F2 و M2 — فصحى حديثة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure" translate="no">Apache-2.0</b><span class="meta text-muted">للشيفرة والأوزان</span></div>
     </dl>
 
     <footer class="mt-8 text-sm text-muted">

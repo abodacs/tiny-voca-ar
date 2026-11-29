@@ -10,7 +10,7 @@ const { title, description } = Astro.props;
 const path = Astro.url.pathname;
 const isStudio = path === "/";
 const isRegister = path.startsWith("/cases");
-const current = "text-ink font-bold after:block after:h-0.5 after:mt-0.5 after:bg-accent after:rounded-sm";
+const current = "text-ink font-normal after:block after:h-0.5 after:mt-0.5 after:bg-accent after:rounded-sm";
 const idle = "text-muted hover:text-ink transition-colors duration-150";
 ---
 
@@ -30,12 +30,12 @@ const idle = "text-muted hover:text-ink transition-colors duration-150";
     <a class="skip-link" href="#main">تجاوز إلى المحتوى</a>
     <header class="flex flex-wrap gap-4 md:gap-10 items-end justify-between max-w-[68rem] mx-auto pt-12 px-5 sm:px-12 pb-6">
       <div>
-        <a href="/" class="font-display font-bold text-3xl sm:text-[2.6rem] leading-none tracking-tight no-underline" dir="ltr" translate="no">tiny-voca-ar<span class="text-accent">.</span></a>
-        <p class="font-serif text-base leading-relaxed text-muted mt-2.5 max-w-[44ch] text-pretty">
+        <a href="/" class="brand font-display no-underline" dir="ltr" translate="no">tiny-voca-ar<span class="text-accent">.</span></a>
+        <p class="font-serif text-body leading-relaxed text-muted mt-2.5 max-w-[44ch] text-pretty">
           نموذج نُطقٍ عربيّ من 4.5 مليون معامل — يقرأ التشكيل كما كُتب، ويعمل في متصفّحك.
         </p>
       </div>
-      <nav aria-label="التنقّل الرئيسي" class="flex gap-6 text-sm font-medium pb-1.5">
+      <nav aria-label="التنقّل الرئيسي" class="flex gap-6 text-sm font-normal pb-1.5">
         <a href="/" aria-current={isStudio ? "page" : undefined} class:list={[isStudio ? current : idle, "no-underline"]}>الاستوديو</a>
         <a href="/cases/" aria-current={isRegister ? "page" : undefined} class:list={[isRegister ? current : idle, "no-underline"]}>سجل الحالات</a>
       </nav>
