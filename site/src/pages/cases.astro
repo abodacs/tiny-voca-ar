@@ -62,22 +62,25 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
           <span class="font-mono text-sm text-muted row-span-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
           <span class="text-muted text-sm font-mono">{item.id}</span>
           <span class="clause-title font-serif col-span-2 truncate" dir="rtl" lang="ar">{item.arabic}</span>
-          <span class:list={["col-span-2 justify-self-start text-sm font-normal", item.status === "verified" ? "ok" : "text-muted"]}>
-            {stampText(item)}
-          </span>
+          {item.status !== "verified" && (
+            <span class="clause-flag col-span-2 justify-self-start text-sm">
+              {stampText(item)}
+            </span>
+          )}
         </button>
       ))}
     </aside>
 
     <article class="min-w-0">
-      <div class="flex items-baseline justify-between gap-4">
+      <div class="flex items-baseline gap-4">
         <h2 class="case-heading font-display m-0">
-          <span class="case-heading-label font-serif text-body text-muted">المادة</span>{" "}
           <span id="detail-number" class="hero-number text-accent tabular-nums" dir="ltr">01</span>
         </h2>
-        <span id="detail-stamp" class="clause-state ok text-sm font-normal">مُتحقَّق منه</span>
       </div>
-      <p class="text-muted text-sm font-mono mt-2 mb-0" id="detail-id">{initial.id} · {initial.kind}</p>
+      <p class="text-muted text-sm font-mono mt-2 mb-0">
+        <span id="detail-id">{initial.id} · {initial.kind}</span>
+        <span id="detail-stamp" class="clause-state ok ms-2">مُتحقَّق منه</span>
+      </p>
       <p class="reading mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
 
       <div class="sound">
@@ -99,9 +102,9 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
         <div id="pair-links"></div>
       </div>
 
-      <div class="flex flex-wrap gap-3 items-center">
+      <div class="flex flex-wrap gap-x-4 gap-y-2 items-baseline">
         <a id="studio-link" class="btn-primary" href={`/?text=${encodeURIComponent(initial.arabic)}`}>افتح في الاستوديو</a>
-        <button id="copy-link" type="button" class="btn-ghost">انسخ رابط الحالة</button>
+        <button id="copy-link" type="button" class="link-button">انسخ رابط الحالة</button>
         <span id="copy-status" class="text-sm text-muted" aria-live="polite"></span>
       </div>
     </article>
@@ -115,7 +118,6 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
   <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line text-sm text-muted">
     <span>المصدر · {source}</span>
     <span>نقطة التحقق · {checkpoint}</span>
-    <span>الحالات غير الموثَّقة لا تُعرض</span>
   </footer>
 
   <script type="application/json" id="case-data" set:html={caseData}></script>

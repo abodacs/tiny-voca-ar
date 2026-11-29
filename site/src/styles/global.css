@@ -156,14 +156,6 @@
     font: 500 var(--text-button)/1.4 var(--font-sans);
     text-decoration: none;
   }
-  .btn-ghost {
-    background: transparent;
-    color: var(--color-ink);
-    border: 1px solid var(--color-line);
-    border-radius: 10px;
-    padding: 0.7rem 1.1rem;
-    font: 500 var(--text-button)/1.4 var(--font-sans);
-  }
   .chip {
     background: transparent;
     border: 1px solid var(--color-line);
@@ -172,6 +164,19 @@
     font: 400 var(--text-sm)/1.5 var(--font-sans);
     color: var(--color-muted);
   }
+  /* Secondary action as text: one bordered CTA per view is enough. */
+  .link-button {
+    background: transparent;
+    border: 0;
+    padding: 0.35rem 0;
+    font: 400 var(--text-button)/1.4 var(--font-sans);
+    color: var(--color-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line);
+  }
+  .link-button:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+  /* Only the exception gets a flag; the normal state stays silent. */
+  .clause-flag { color: var(--color-muted); }
   /* Reading surface: vocalised Arabic. Diacritics need this size to stay legible. */
   .reading {
     font-family: var(--font-serif);
@@ -191,10 +196,6 @@
     font-size: var(--text-hero);
     font-weight: 400;
     line-height: var(--leading-hero);
-  }
-  .case-heading-label {
-    font-size: var(--text-body);
-    font-weight: 400;
   }
   /* List row title: a card-sized line, never competing with the case heading. */
   .clause-title {
@@ -235,12 +236,10 @@
   /* Hover styling only where a hover is possible; press always answers. */
   @media (hover: hover) {
     .btn-primary:hover { filter: brightness(1.08); }
-    .btn-ghost:hover { border-color: var(--color-muted); }
     .chip:hover { color: var(--color-ink); border-color: var(--color-muted); }
     .pairs button:hover { border-color: var(--color-accent); color: var(--color-accent); }
   }
   .btn-primary:active:not(:disabled) { transform: scale(0.96); }
-  .btn-ghost:active:not(:disabled) { transform: scale(0.96); }
   .chip:active:not(:disabled) { transform: scale(0.96); }
   .btn-primary:disabled { opacity: 0.45; cursor: default; }
 
@@ -383,11 +382,10 @@
 
   /* Movement runs only when the visitor accepts motion. */
   @media (prefers-reduced-motion: no-preference) {
-    .btn-primary, .btn-ghost, .chip, .pairs button {
+    .btn-primary, .chip, .pairs button {
       transition: transform 150ms var(--ease-strong);
     }
     .btn-primary:active:not(:disabled),
-    .btn-ghost:active:not(:disabled),
     .chip:active:not(:disabled) { transform: scale(0.96); }
     .disclosure summary::after { transition: transform 150ms var(--ease-strong); }
     .reveal {
