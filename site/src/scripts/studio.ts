@@ -204,7 +204,7 @@ speak?.addEventListener("click", () => {
     ensureWorker().postMessage({ type: "load" });
   } else {
     setStatus(bare ? "يقرأ النص العارى وقد يُخطئ…" : "يقرأ الآن…", 0);
-    worker.postMessage({ type: "speak", id: request, ...req });
+    ensureWorker().postMessage({ type: "speak", id: request, ...req });
   }
 });
 
