@@ -99,7 +99,9 @@
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
   button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   a { color: inherit; text-underline-offset: 3px; }
-  h1, h2, h3 { text-wrap: balance; }
+  h1, h2, h3 { text-wrap: balance; font-style: normal; }
+  /* Headings stay upright: no synthesised oblique on the Arabic faces. */
+  address, cite, dfn, em, i, var { font-style: normal; }
   p { text-wrap: pretty; }
 
   /* لا تُضف تباعد حروف على العربية أبدًا: يقطع اتصال الحروف. */
