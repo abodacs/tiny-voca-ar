@@ -210,6 +210,8 @@ const ARABIC_ONLY = "tiny-voca-ar only reads Arabic for now.";
 async function speak({ id, text, voice, speed, signal }) {
   try {
     const started = performance.now();
+    // Keep paragraph membership on each clause so only the last one of a paragraph
+    // gets the longer pause. finished() is applied per paragraph so each ends with a mark.
     const units = [];
     for (const para of paragraphs(text)) {
       const parts = sentences(finished(para)).flatMap(clauses);
@@ -244,6 +246,8 @@ async function speak({ id, text, voice, speed, signal }) {
       const piece = silence ? new Float32Array(audio.length + silence) : audio;
       if (silence) piece.set(audio);
       totalSamples += piece.length;
+      // Stop buffering after the ceiling. The clauses already posted keep playing;
+      // only the final WAV and waveform are dropped for long narration.
       if (totalSamples > config.sample_rate * MAX_FULL_SECONDS) keepFull = false;
       if (keepFull) chunks.push(piece);
       // The page plays this clause at once, before the whole clip is known: a copy, kept below full scale by itself.

@@ -138,6 +138,7 @@ function ensureWorker(): Worker {
     } else if (data.type === "done" && data.id === request) {
       busy = false;
       update();
+      // Long narration has no full WAV: the page already played the streamed clauses.
       const long = data.streamOnly === true;
       const seconds = long ? (data.seconds ?? 0) : (data.audio?.length ?? 0) / data.sampleRate;
       const played = live?.end() ?? false;
