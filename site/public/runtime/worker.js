@@ -33,6 +33,13 @@ const status = (text, progress) => postMessage({ type: "status", text, progress 
 // Bump when the files under assets/ change, so browsers fetch them again.
 const VERSION = "ar-2";
 
+// Audiobook chunking. The model config allows 3000 frames at 24 kHz / hop 256 = 32 s,
+// and Python's speak_text rejects any utterance over that ceiling. The browser has no
+// such check: 500 phonemes were measured at 35.02 s. Keep each call near 25 s instead,
+// and put a short pause between calls so long narration does not run on without breath.
+const MAX_PHONES = 360;
+const PAUSE_SECONDS = 0.2;
+
 // Downloaded files are kept in the browser's cache storage: a second visit starts without the network.
 async function download(url, label) {
   const key = `${url}?v=${VERSION}`;
@@ -148,12 +155,12 @@ function finished(text) {
   return marked ? text : body + ".";
 }
 
-// One utterance holds at most max_tokens phonemes; longer sentences are cut at commas, then by words.
+// One utterance holds at most MAX_PHONES; longer sentences are cut at commas, then by words.
 // A sentence with nothing to pronounce gives no utterance.
 function fit(sentence) {
   const result = JSON.parse(phonemize(sentence));
   if (!result) return [];
-  if (result.ids.length <= config.model.max_tokens - 12) return [result];
+  if (result.ids.length <= MAX_PHONES) return [result];
   const pieces = sentence.split(/(?<=[,;:—،؛])\s+/);
   if (pieces.length > 1) return pieces.flatMap(fit);
   const words = sentence.split(" ");
@@ -189,28 +196,35 @@ async function speak({ id, text, voice, speed, signal }) {
   try {
     const started = performance.now();
     const units = sentences(finished(text)).flatMap(clauses);
-    const chunks = [];
+    const utterances = [];
     let phonemeTime = 0;
-    let modelTime = 0;
-    for (let index = 0; index < units.length; index++) {
+    for (const unit of units) {
       check(signal);
-      let mark = performance.now();
-      const utterances = fit(units[index]);
+      const mark = performance.now();
+      utterances.push(...fit(unit));
       phonemeTime += performance.now() - mark;
-      for (const phones of utterances) {
-        check(signal);
-        mark = performance.now();
-        const audio = await synthesize(phones, voice, speed);
-        check(signal);
-        modelTime += performance.now() - mark;
-        chunks.push(audio);
-        // The page plays this clause at once, before the whole clip is known: a copy, kept below full scale by itself.
-        const heard = audio.slice();
-        limitPeak(heard);
-        postMessage({ type: "sentence", id, index, total: units.length, phonemes: phones.text, audio: heard,
-                      sampleRate: config.sample_rate }, [heard.buffer]);
-        await yieldToEvents();
-      }
+    }
+    const chunks = [];
+    let modelTime = 0;
+    const pause = Math.round(config.sample_rate * PAUSE_SECONDS);
+    for (let index = 0; index < utterances.length; index++) {
+      check(signal);
+      const phones = utterances[index];
+      let mark = performance.now();
+      const audio = await synthesize(phones, voice, speed);
+      check(signal);
+      modelTime += performance.now() - mark;
+      // A short breath between calls. The last call has no tail, so the clip ends cleanly.
+      const last = index === utterances.length - 1;
+      const piece = last ? audio : new Float32Array(audio.length + pause);
+      if (!last) piece.set(audio);
+      chunks.push(piece);
+      // The page plays this clause at once, before the whole clip is known: a copy, kept below full scale by itself.
+      const heard = piece.slice();
+      limitPeak(heard);
+      postMessage({ type: "sentence", id, index, total: utterances.length, phonemes: phones.text, audio: heard,
+                    sampleRate: config.sample_rate }, [heard.buffer]);
+      await yieldToEvents();
     }
     if (!chunks.length) {
       postMessage({ type: "error", id, message: ARABIC_ONLY, plain: true });
