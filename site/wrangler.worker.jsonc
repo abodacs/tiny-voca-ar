@@ -1,0 +1,13 @@
+{
+  // Workers deployment of the same static build. Kept separate from
+  // wrangler.jsonc (the Pages config) so both can be deployed independently.
+  //   npx wrangler deploy --config wrangler.worker.jsonc
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tiny-voca-ar-worker",
+  "compatibility_date": "2026-11-18",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
