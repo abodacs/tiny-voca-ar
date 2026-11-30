@@ -223,6 +223,14 @@ PYTHONPATH=src .venvs/teacher/bin/python scripts/plot_alignments.py --annotation
   --split validation --per-voice 3 --output work/align-plots
 ```
 
+The script reads the voices that are in the split you point it at. Pass `--speakers M2` (or any comma-separated
+list) to draw a subset, for example one voice from an A/B. A voice that is absent stops the run with the list of
+voices that are present.
+
+This script loads no model and opens no GPU. It reads the feature files the annotate stage already wrote, so it needs
+about 0.7 GB of memory and about 3 seconds. Do not confuse it with `scripts/generate_audio.py` or
+`scripts/teacher_nano.py`, which do load a teacher.
+
 ![Alignment of لِمَاذَا تَأَخَّرَتِ الطَّائِرَةُ عَنْ مَوْعِدِهَا؟](img/09-alignment.png)
 
 How to read it:
@@ -528,6 +536,13 @@ flowchart LR
 PYTHONPATH=src .venvs/teacher/bin/python scripts/plot_alignments.py --annotations <annotations dir> \
   --split validation --per-voice 3 --output work/align-plots
 ```
+
+يقرأ السكربت الأصوات الموجودة في الملف الذي تشير إليه. مرّر `--speakers M2` أو قائمة مفصولة بفواصل لرسم جزء منها،
+مثل صوت واحد من مقارنة A/B. وإذا كان الصوت غائبًا توقف التشغيل وعرض الأصوات الموجودة.
+
+لا يحمّل هذا السكربت أي نموذج ولا يفتح كرت الرسوم. يقرأ ملفات السمات التي كتبتها مرحلة annotate، فيحتاج نحو
+0.7 GB من الذاكرة وثلاث ثوانٍ تقريبًا. لا تخلطه بـ `scripts/generate_audio.py` أو `scripts/teacher_nano.py`
+فهما يحمّلان معلّمًا فعلًا.
 
 ![مواءمة الجملة لِمَاذَا تَأَخَّرَتِ الطَّائِرَةُ عَنْ مَوْعِدِهَا؟](img/09-alignment.png)
 
