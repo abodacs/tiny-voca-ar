@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--annotations", type=Path, required=True)
     parser.add_argument("--split", default="validation")
     parser.add_argument("--per-voice", type=int, default=3)
+    parser.add_argument("--speakers", help="comma-separated voices; default: every voice found in the split")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     import matplotlib
@@ -31,9 +32,16 @@ def main():
     rows = [json.loads(line) for line in (args.annotations / (args.split + ".jsonl")).read_text(encoding="utf-8").split("\n") if line.strip()]
     root = Path(json.loads((args.annotations / "annotations.json").read_text())["acoustic_root"])
     args.output.mkdir(parents=True, exist_ok=True)
+    present = sorted({r["speaker"] for r in rows})
+    voices = [s.strip() for s in args.speakers.split(",") if s.strip()] if args.speakers else present
+    missing = [voice for voice in voices if voice not in present]
+    if missing:
+        raise SystemExit(f"voice(s) {missing} not in {args.annotations / (args.split + '.jsonl')}; present: {present}")
     chosen = []
-    for voice in c.speakers:
+    for voice in voices:
         mine = sorted((r for r in rows if r["speaker"] == voice), key=lambda r: (r["frames"], r["id"]))
+        if not mine:
+            raise SystemExit(f"no {args.split} rows for voice {voice!r}")
         chosen += [mine[int(q * (len(mine) - 1))] for q in np.linspace(0.15, 0.7, args.per_voice)]
     index = []
     for row in chosen:
