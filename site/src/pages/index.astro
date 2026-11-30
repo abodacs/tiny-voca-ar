@@ -49,6 +49,9 @@ import { PRESETS } from "../data";
             </label>
           </div>
         </fieldset>
+        <label class="flex items-center gap-2 text-sm font-normal text-muted cursor-pointer">
+          <input id="echo-mode" type="checkbox" class="accent-accent" /> صدى الحروف (اختبار)
+        </label>
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3.5">
         <button id="speak" type="button" class="btn-primary w-full sm:w-auto sm:min-w-24">نُطِقْ</button>
@@ -58,6 +61,7 @@ import { PRESETS } from "../data";
           <div class="h-[3px] bg-line rounded-sm overflow-hidden mt-2" id="bar" hidden><i class="block h-full w-full bg-accent scale-x-0 origin-right transition-transform duration-150"></i></div>
         </div>
       </div>
+      <pre id="echo-output" dir="rtl" lang="ar" class="reading text-ink whitespace-pre-wrap break-words border-t border-line pt-3 mt-3 m-0 min-h-8" hidden></pre>
     </div>
 
     <section class="reveal mt-6" id="result" hidden aria-label="نتيجة النطق">

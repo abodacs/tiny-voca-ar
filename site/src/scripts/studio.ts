@@ -15,6 +15,8 @@ const speed = el<HTMLInputElement>("speed");
 const speedValue = el<HTMLOutputElement>("speed-value");
 const phonemesNode = el<HTMLPreElement>("phonemes");
 const presets = el<HTMLDivElement>("presets");
+const echoMode = el<HTMLInputElement>("echo-mode");
+const echoOutput = el<HTMLElement>("echo-output");
 
 let ready = false;
 let busy = false;
@@ -27,6 +29,8 @@ let phonemes: string[] = [];
 let bareSpoken = false;
 let pendingSpeak: { text: string; voice: number; speed: number } | null = null;
 let worker: Worker | null = null;
+let echoing = false;
+let echoController: AbortController | null = null;
 
 const prefilled = new URLSearchParams(window.location.search).get("text");
 if (prefilled && text) text.value = prefilled;
@@ -173,6 +177,36 @@ function ensureWorker(): Worker {
   return worker;
 }
 
+// Character-echo test: stream the input one character at a time with browser APIs only.
+// No model, no network. AbortController stops it between characters.
+async function echoText(text: string) {
+  echoing = true;
+  const controller = new AbortController();
+  echoController = controller;
+  const signal = controller.signal;
+  if (echoOutput) { echoOutput.hidden = false; echoOutput.replaceChildren(); }
+  let count = 0;
+  for (const char of text) {
+    if (signal.aborted) break;
+    await new Promise<void>((resolve) => {
+      if (signal.aborted) { resolve(); return; }
+      const timer = window.setTimeout(done, 40);
+      function done() { clearTimeout(timer); signal.removeEventListener("abort", done); resolve(); }
+      signal.addEventListener("abort", done, { once: true });
+    });
+    if (signal.aborted) break;
+    echoOutput?.append(document.createTextNode(char));
+    count += 1;
+  }
+  if (echoController === controller) {
+    echoController = null;
+    echoing = false;
+    busy = false;
+    update();
+    setStatus(signal.aborted ? `أُلغيَ صدى الحروف بعد ${count} حرفًا.` : `تمّ صدى الحروف: ${count} حرفًا.`);
+  }
+}
+
 function listen() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!live && Context && createLivePlayer) {
@@ -188,6 +222,12 @@ speak?.addEventListener("click", () => {
   if (live?.playing) { live.stop(); return; }
   if (!text) return;
   const spoken = text.value;
+  if (echoMode?.checked) {
+    busy = true;
+    update();
+    void echoText(spoken);
+    return;
+  }
   const arabicLetters = /[\u0600-\u06FF]/.test(spoken);
   const harakat = /[\u064B-\u0650\u0652\u0670]/.test(spoken);
   const bare = arabicLetters && !harakat;
@@ -216,6 +256,10 @@ speak?.addEventListener("click", () => {
 });
 
 cancel?.addEventListener("click", () => {
+  if (echoing) {
+    echoController?.abort();
+    return;
+  }
   if (pendingSpeak) {
     // Still loading the model: drop the request; the load itself cannot be aborted.
     pendingSpeak = null;
