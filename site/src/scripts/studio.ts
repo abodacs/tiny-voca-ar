@@ -5,6 +5,7 @@ const createLivePlayer = window.livePlayer;
 
 const text = el<HTMLTextAreaElement>("text");
 const speak = el<HTMLButtonElement>("speak");
+const cancel = el<HTMLButtonElement>("cancel");
 const status = el<HTMLParagraphElement>("status");
 const bar = el<HTMLDivElement>("bar");
 const result = el<HTMLElement>("result");
@@ -68,6 +69,7 @@ function update() {
   const playing = live !== null && live.playing;
   speak.textContent = playing ? "إيقاف" : "نُطِقْ";
   speak.disabled = !playing && (busy || loadFailed || text.value.trim().length === 0);
+  if (cancel) cancel.disabled = !busy;
 }
 
 function wav(samples: Float32Array, sampleRate: number): Blob {
@@ -145,6 +147,11 @@ function ensureWorker(): Worker {
       if (result) result.hidden = false;
       drawWave(data.audio);
       setStatus(bareSpoken ? "تم. النص العارى قد يُقرأ خطأً — النموذج يقرأ التشكيل كما كُتب." : translateStatus("Done."));
+    } else if (data.type === "cancelled" && data.id === request) {
+      busy = false;
+      live?.stop();
+      update();
+      setStatus("أُلغيَ النطق.");
     } else if (data.type === "error") {
       busy = false;
       live?.stop();
@@ -206,6 +213,21 @@ speak?.addEventListener("click", () => {
     setStatus(bare ? "يقرأ النص العارى وقد يُخطئ…" : "يقرأ الآن…", 0);
     ensureWorker().postMessage({ type: "speak", id: request, ...req });
   }
+});
+
+cancel?.addEventListener("click", () => {
+  if (pendingSpeak) {
+    // Still loading the model: drop the request; the load itself cannot be aborted.
+    pendingSpeak = null;
+    busy = false;
+    setStatus("أُلغيَ النطق.");
+    update();
+    return;
+  }
+  worker?.postMessage({ type: "cancel", id: request });
+  live?.stop();
+  if (cancel) cancel.disabled = true;
+  setStatus("جارٍ الإلغاء…");
 });
 
 text?.addEventListener("input", update);

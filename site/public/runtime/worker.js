@@ -1,18 +1,32 @@
 // Runs the phonemizer (the Arabic front end, through Pyodide) and the model (ONNX Runtime Web)
 // off the main thread. Messages in: {type: "load"} and {type: "speak", id, text,
 // voice, speed}. Messages out: status, ready, sentence (with its audio, as soon as
-// it is made), done (with the whole clip), error (plain: true when the message is
-// meant for the reader as it is).
+// it is made), done (with the whole clip), cancelled, error (plain: true when the
+// message is meant for the reader as it is).
 
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
-const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+// Self-hosted runtime: no first-load network, no third-party CDN.
+const PYODIDE = "/runtime/vendor/pyodide/";
+const ORT = "/runtime/vendor/ort/";
 
 importScripts(PYODIDE + "pyodide.js", ORT + "ort.wasm.min.js");
 
 let pyodide, phonemize, session, config;
+let activeController = null;
+let activeId = null;
 
 // Raised when the served text front end does not match the one the model was trained with.
 class FrontendMismatch extends Error {}
+
+// Raised when the page cancels a synthesis. The run stops between utterances.
+class Cancelled extends Error {}
+
+function check(signal) {
+  if (signal.aborted) throw new Cancelled();
+}
+
+// A resolved-promise chain can starve the worker's message queue. A macrotask
+// between clauses lets a "cancel" message reach this worker.
+const yieldToEvents = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const status = (text, progress) => postMessage({ type: "status", text, progress });
 
@@ -107,6 +121,22 @@ function sentences(text) {
   return parts.filter((part) => /[\p{L}\p{N}]/u.test(part));
 }
 
+// Clause chunking: split a sentence at Arabic and Latin clause marks, keeping the mark with its clause.
+// Smaller utterances start playback sooner and let AbortController stop a run between clauses.
+function clauses(sentence) {
+  const parts = [];
+  let part = "";
+  for (const ch of sentence) {
+    part += ch;
+    if (/[،؛:,;:—]/.test(ch)) {
+      if (/[\p{L}\p{N}]/u.test(part)) parts.push(part.trim());
+      part = "";
+    }
+  }
+  if (part.trim() && /[\p{L}\p{N}]/u.test(part)) parts.push(part.trim());
+  return parts.length ? parts : [sentence];
+}
+
 // A full stop is added when the text ends without a mark: before a final mark the voice lengthens the last
 // syllable and lets the sound fall, without one the audio breaks off. A face or another sign after the last word
 // is no mark ("see you :)"), a comma or a colon is one. tiny_voca.infer.finished does the same; keep the two alike.
@@ -155,39 +185,47 @@ function limitPeak(samples) {
 // Shown when no sentence of a text could be read. tiny_voca.infer.speak_text says the same.
 const ARABIC_ONLY = "tiny-voca-ar only reads Arabic for now.";
 
-async function speak({ id, text, voice, speed }) {
-  const started = performance.now();
-  const list = sentences(finished(text));
-  const chunks = [];
-  let phonemeTime = 0;
-  let modelTime = 0;
-  for (let index = 0; index < list.length; index++) {
-    let mark = performance.now();
-    const utterances = fit(list[index]);
-    phonemeTime += performance.now() - mark;
-    for (const phones of utterances) {
-      mark = performance.now();
-      const audio = await synthesize(phones, voice, speed);
-      modelTime += performance.now() - mark;
-      chunks.push(audio);
-      // The page plays this sentence at once, before the whole clip is known: a copy, kept below full scale by itself.
-      const heard = audio.slice();
-      limitPeak(heard);
-      postMessage({ type: "sentence", id, index, total: list.length, phonemes: phones.text, audio: heard,
-                    sampleRate: config.sample_rate }, [heard.buffer]);
+async function speak({ id, text, voice, speed, signal }) {
+  try {
+    const started = performance.now();
+    const units = sentences(finished(text)).flatMap(clauses);
+    const chunks = [];
+    let phonemeTime = 0;
+    let modelTime = 0;
+    for (let index = 0; index < units.length; index++) {
+      check(signal);
+      let mark = performance.now();
+      const utterances = fit(units[index]);
+      phonemeTime += performance.now() - mark;
+      for (const phones of utterances) {
+        check(signal);
+        mark = performance.now();
+        const audio = await synthesize(phones, voice, speed);
+        check(signal);
+        modelTime += performance.now() - mark;
+        chunks.push(audio);
+        // The page plays this clause at once, before the whole clip is known: a copy, kept below full scale by itself.
+        const heard = audio.slice();
+        limitPeak(heard);
+        postMessage({ type: "sentence", id, index, total: units.length, phonemes: phones.text, audio: heard,
+                      sampleRate: config.sample_rate }, [heard.buffer]);
+        await yieldToEvents();
+      }
     }
+    if (!chunks.length) {
+      postMessage({ type: "error", id, message: ARABIC_ONLY, plain: true });
+      return;
+    }
+    const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    const audio = new Float32Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
+    limitPeak(audio);
+    postMessage({ type: "done", id, audio, sampleRate: config.sample_rate, phonemeTime, modelTime,
+                  totalTime: performance.now() - started }, [audio.buffer]);
+  } finally {
+    if (activeId === id) { activeController = null; activeId = null; }
   }
-  if (!chunks.length) {
-    postMessage({ type: "error", id, message: ARABIC_ONLY, plain: true });
-    return;
-  }
-  const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const audio = new Float32Array(length);
-  let offset = 0;
-  for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
-  limitPeak(audio);
-  postMessage({ type: "done", id, audio, sampleRate: config.sample_rate, phonemeTime, modelTime,
-                totalTime: performance.now() - started }, [audio.buffer]);
 }
 
 onmessage = async ({ data }) => {
@@ -205,7 +243,19 @@ onmessage = async ({ data }) => {
       }
       postMessage({ type: "ready", voices: config.voices, sampleRate: config.sample_rate });
     } else if (data.type === "speak") {
-      await speak(data);
+      const controller = new AbortController();
+      activeController = controller;
+      activeId = data.id;
+      // Do not await here: a pending await would queue the "cancel" message until the whole clip is done.
+      void speak({ ...data, signal: controller.signal }).catch((error) => {
+        if (error instanceof Cancelled) {
+          postMessage({ type: "cancelled", id: data.id });
+        } else {
+          postMessage({ type: "error", id: data.id, message: String(error && error.message || error) });
+        }
+      });
+    } else if (data.type === "cancel") {
+      if (data.id === activeId) activeController?.abort();
     }
   } catch (error) {
     postMessage({ type: "error", id: data.id, message: String(error && error.message || error) });

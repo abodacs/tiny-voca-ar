@@ -47,4 +47,5 @@ export type WorkerMessage =
   | { type: "ready"; voices: string[]; sampleRate: number }
   | { type: "sentence"; id: number; index: number; total: number; phonemes: string; audio: Float32Array; sampleRate: number }
   | { type: "done"; id: number; audio: Float32Array; sampleRate: number; phonemeTime: number; modelTime: number; totalTime: number }
+  | { type: "cancelled"; id: number }
   | { type: "error"; id?: number; message: string; plain?: boolean };
