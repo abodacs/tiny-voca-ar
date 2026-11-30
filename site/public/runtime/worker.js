@@ -39,6 +39,10 @@ const VERSION = "ar-2";
 // and put a short pause between calls so long narration does not run on without breath.
 const MAX_PHONES = 360;
 const PAUSE_SECONDS = 0.2;
+const PARAGRAPH_PAUSE_SECONDS = 0.6;
+// Past this, do not hold the whole clip: 6 minutes is about 34 MB as float32.
+// Long narration is streamed clause by clause instead of kept for a WAV blob.
+const MAX_FULL_SECONDS = 360;
 
 // Downloaded files are kept in the browser's cache storage: a second visit starts without the network.
 async function download(url, label) {
@@ -128,6 +132,17 @@ function sentences(text) {
   return parts.filter((part) => /[\p{L}\p{N}]/u.test(part));
 }
 
+// Paragraph chunking. Intl.Segmenter has no "paragraph" granularity in browsers
+// (RangeError on the current engines), so try it and fall back to blank lines.
+function paragraphs(text) {
+  try {
+    const segmenter = new Intl.Segmenter("ar", { granularity: "paragraph" });
+    const parts = Array.from(segmenter.segment(text), (part) => part.segment.trim()).filter(Boolean);
+    if (parts.length > 1) return parts;
+  } catch (error) { /* not implemented here: use the blank-line rule below */ }
+  return text.split(/\n\s*\n+/u).map((part) => part.trim()).filter(Boolean);
+}
+
 // Clause chunking: split a sentence at Arabic and Latin clause marks, keeping the mark with its clause.
 // Smaller utterances start playback sooner and let AbortController stop a run between clauses.
 function clauses(sentence) {
@@ -195,30 +210,42 @@ const ARABIC_ONLY = "tiny-voca-ar only reads Arabic for now.";
 async function speak({ id, text, voice, speed, signal }) {
   try {
     const started = performance.now();
-    const units = sentences(finished(text)).flatMap(clauses);
+    const units = [];
+    for (const para of paragraphs(text)) {
+      const parts = sentences(finished(para)).flatMap(clauses);
+      parts.forEach((part, index) => units.push({ text: part, paragraphEnd: index === parts.length - 1 }));
+    }
     const utterances = [];
     let phonemeTime = 0;
     for (const unit of units) {
       check(signal);
       const mark = performance.now();
-      utterances.push(...fit(unit));
+      const fitted = fit(unit.text);
       phonemeTime += performance.now() - mark;
+      fitted.forEach((phones, index) => utterances.push({
+        phones, paragraphEnd: unit.paragraphEnd && index === fitted.length - 1,
+      }));
     }
     const chunks = [];
     let modelTime = 0;
-    const pause = Math.round(config.sample_rate * PAUSE_SECONDS);
+    let totalSamples = 0;
+    let keepFull = true;
     for (let index = 0; index < utterances.length; index++) {
       check(signal);
-      const phones = utterances[index];
+      const { phones, paragraphEnd } = utterances[index];
       let mark = performance.now();
       const audio = await synthesize(phones, voice, speed);
       check(signal);
       modelTime += performance.now() - mark;
-      // A short breath between calls. The last call has no tail, so the clip ends cleanly.
+      // A breath between clauses, a longer one between paragraphs. The last call has no tail.
       const last = index === utterances.length - 1;
-      const piece = last ? audio : new Float32Array(audio.length + pause);
-      if (!last) piece.set(audio);
-      chunks.push(piece);
+      const gap = last ? 0 : paragraphEnd ? PARAGRAPH_PAUSE_SECONDS : PAUSE_SECONDS;
+      const silence = Math.round(config.sample_rate * gap);
+      const piece = silence ? new Float32Array(audio.length + silence) : audio;
+      if (silence) piece.set(audio);
+      totalSamples += piece.length;
+      if (totalSamples > config.sample_rate * MAX_FULL_SECONDS) keepFull = false;
+      if (keepFull) chunks.push(piece);
       // The page plays this clause at once, before the whole clip is known: a copy, kept below full scale by itself.
       const heard = piece.slice();
       limitPeak(heard);
@@ -226,8 +253,15 @@ async function speak({ id, text, voice, speed, signal }) {
                     sampleRate: config.sample_rate }, [heard.buffer]);
       await yieldToEvents();
     }
-    if (!chunks.length) {
+    if (!totalSamples) {
       postMessage({ type: "error", id, message: ARABIC_ONLY, plain: true });
+      return;
+    }
+    if (!keepFull) {
+      // Long narration: no full WAV in memory. The streamed clauses are the result.
+      postMessage({ type: "done", id, sampleRate: config.sample_rate, phonemeTime, modelTime,
+                    totalTime: performance.now() - started, streamOnly: true,
+                    seconds: totalSamples / config.sample_rate });
       return;
     }
     const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
@@ -236,7 +270,7 @@ async function speak({ id, text, voice, speed, signal }) {
     for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
     limitPeak(audio);
     postMessage({ type: "done", id, audio, sampleRate: config.sample_rate, phonemeTime, modelTime,
-                  totalTime: performance.now() - started }, [audio.buffer]);
+                  totalTime: performance.now() - started });
   } finally {
     if (activeId === id) { activeController = null; activeId = null; }
   }

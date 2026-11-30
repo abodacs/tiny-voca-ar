@@ -138,19 +138,29 @@ function ensureWorker(): Worker {
     } else if (data.type === "done" && data.id === request) {
       busy = false;
       update();
-      const seconds = data.audio.length / data.sampleRate;
-      if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(wav(data.audio, data.sampleRate));
-      if (audio) audio.src = url;
-      if ((!live || !live.end()) && audio) void audio.play().catch(() => undefined);
-      value("m-audio", `${seconds.toFixed(1)} ث`);
+      const long = data.streamOnly === true;
+      const seconds = long ? (data.seconds ?? 0) : (data.audio?.length ?? 0) / data.sampleRate;
+      const played = live?.end() ?? false;
+      if (!long && data.audio) {
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(wav(data.audio, data.sampleRate));
+        if (audio) audio.src = url;
+        if (!played && audio) void audio.play().catch(() => undefined);
+        drawWave(data.audio);
+      } else if (audio) {
+        audio.removeAttribute("src");
+      }
+      value("m-audio", long ? `${(seconds / 60).toFixed(1)} دقيقة` : `${seconds.toFixed(1)} ث`);
       value("m-time", `${(data.totalTime / 1000).toFixed(2)} ث`);
-      value("m-speed", `${(seconds / (data.totalTime / 1000)).toFixed(1)}×`);
+      value("m-speed", long ? "—" : `${(seconds / (data.totalTime / 1000)).toFixed(1)}×`);
       value("m-phonemes", `${Math.round(data.phonemeTime)} ms`);
       if (phonemesNode) phonemesNode.textContent = phonemes.join("\n");
       if (result) result.hidden = false;
-      drawWave(data.audio);
-      setStatus(bareSpoken ? "تم. النص العارى قد يُقرأ خطأً — النموذج يقرأ التشكيل كما كُتب." : translateStatus("Done."));
+      setStatus(long
+        ? `تمّ البثّ الطويل: ${(seconds / 60).toFixed(1)} دقيقة.`
+        : bareSpoken
+          ? "تم. النص العارى قد يُقرأ خطأً — النموذج يقرأ التشكيل كما كُتب."
+          : translateStatus("Done."));
     } else if (data.type === "cancelled" && data.id === request) {
       busy = false;
       live?.stop();
