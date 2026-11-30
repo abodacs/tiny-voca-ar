@@ -20,11 +20,13 @@ jobs:
           python -m pip install -e . scipy jiwer librosa
       - name: Unit suite (includes known-bad gate fixtures and sheet consistency)
         run: PYTHONPATH=src:tests python -m unittest discover -s tests
-      - name: Written text gates (13 vocalized files; the two bare utility files predate them)
+      - name: Written text gates (every vocalized file; the two bare utility files predate them)
         shell: bash
         run: |
           mapfile -t FILES < <(find data/text/written_r3 -maxdepth 1 -name '*.txt' \
             ! -name 'question.txt' ! -name 'service.txt' | sort)
-          test "${#FILES[@]}" -eq 13
+          # Fail on an empty set, not on a pinned count: the count asserted 13
+          # while the corpus grew to 18, which reddened every run.
+          test "${#FILES[@]}" -gt 0
           python scripts/check_written_r3.py "${FILES[@]}"
           python scripts/scan_text_quality.py --strict "${FILES[@]}"
