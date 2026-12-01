@@ -54,8 +54,10 @@ corpus or training before the model goes public.
 
 ## Step 4. Try your own sentence
 
-The text must be fully diacritized. Text without tashkeel is refused (`needs_tashkeel`). Always pass
-`--voice M2`: the command's default is `F2`, a slot this version never trained, and it makes noise.
+The text must be fully diacritized. Text without tashkeel is refused (`needs_tashkeel`). For this v0.1.0
+pack, pass `--voice M2`: omitting it picks the checkpoint's safe default, which for v0.1.0 is `M2` because the
+`F2` slot was never trained on Arabic and makes noise. For a corpus-v2 checkpoint the voices are `7001` and
+`7003`, and `M2` is rejected.
 
 ```bash
 cd ~/personal/tiny-voca-ar

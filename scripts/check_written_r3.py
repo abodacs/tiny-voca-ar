@@ -1,6 +1,6 @@
 """Local gates for the authored round-3 prose files (data/text/written_r3/*.txt).
 
-Every authored line must pass the same gates the plan promises (docs/plan-round3.md,
+Every authored line must pass the same gates the plan promises (docs/dataset.md §1,
 "Correct means all of these") before the builder sees it, run per chunk while writing
 and across all files at the end:
 

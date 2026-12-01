@@ -1,4 +1,4 @@
-"""Pick the narrator A/B smoke rows (docs/corpus-quality-design.md B) from the round-2 text.
+"""Pick the narrator A/B smoke rows (docs/dataset.md §4 B) from the round-2 text.
 
 40 rows, seeded, chosen for what listening found wrong in round 1 and what the gates
 cannot see: emphatics and qaf (ص ط ض ظ ق), sentence-initial ال, word-final وا (silent

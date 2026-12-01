@@ -1,4 +1,4 @@
-"""Book text pipeline (src/tiny_voca/book.py, docs/plan-book-reading.md). Made-up text only: no book is quoted."""
+"""Book text pipeline (src/tiny_voca/book.py, docs/dataset.md §8). Made-up text only: no book is quoted."""
 
 import unittest
 

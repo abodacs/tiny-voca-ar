@@ -8,7 +8,7 @@ Sections (all voice M2):
   2. Eval set, student next to teacher: the 43 sentences behind the card's numbers, with what Whisper heard.
   3. Harakat minimal pairs (H3): words that differ only in their vowels, with the judge's verdict.
 
-Steps for listening are in docs/listening.md, copied into the pack as README.md.
+Steps for listening are in docs/eval.md ("Listening guide"), copied into the pack as README.md.
 """
 
 import argparse
@@ -79,6 +79,17 @@ def cell(value, kind=""):
 
 def read_jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
+
+
+def listening_guide(source=ROOT / "docs/eval.md"):
+    """The pack's README: the listening guide between the markers in docs/eval.md, headings lifted one level."""
+    text = source.read_text(encoding="utf-8")
+    start, end = "<!-- listening-pack:start -->", "<!-- listening-pack:end -->"
+    if text.count(start) != 1 or text.count(end) != 1:
+        raise SystemExit(f"{source}: expected one listening-pack start and end marker")
+    guide = text.split(start, 1)[1].split(end, 1)[0].strip("\n")
+    lines = [line[1:] if line.startswith("###") else line for line in guide.split("\n")]
+    return "# Listening to tiny-voca-ar v0.1.0 on the laptop\n\n" + "\n".join(lines) + "\n"
 
 
 PICK = ("greeting", "apology", "wh question", "date", "thanks", "long")     # the sentences of the speed A/Bs
@@ -189,7 +200,7 @@ def main():
                                          "letter, number, rhythm, noise)", "note"])
         writer.writeheader()
         writer.writerows(sheet)
-    shutil.copy(ROOT / "docs/listening.md", out / "README.md")
+    (out / "README.md").write_text(listening_guide(), encoding="utf-8")
     print(f"wrote {out}/index.html: {len(NEW)} new, {len(student)} eval pairs, {len(sheet) - len(NEW) - len(student)} harakat clips")
 
 

@@ -29,7 +29,7 @@ before it reaches the model; that step is not built yet.
 
 Correct harakat first, then voice quality, then generality, then size. A wrong haraka is a defect.
 [docs/experiments.md](docs/experiments.md) holds the plan, the 25 USD budget, the experiment register and the
-harakat gates. [docs/testing.md](docs/testing.md) shows how to test for free on a CPU and in a browser.
+harakat gates. [docs/eval.md](docs/eval.md#testing-for-free-cpu-and-browser) ("Testing for free") shows how to test for free on a CPU and in a browser.
 
 ## Roadmap
 
@@ -62,9 +62,9 @@ The tests run on a CPU and need no network.
 PYTHONPATH=src:tests python -m unittest discover -s tests
 ```
 
-[docs/testing.md](docs/testing.md) covers the free CPU and browser checks in full.
+[docs/eval.md](docs/eval.md#testing-for-free-cpu-and-browser) ("Testing for free") covers the free CPU and browser checks in full.
 
 ## Credits
 
 All model and training code is from tiny-voca by Muhammed Nazeem, Apache-2.0.
-See [docs/model.md](docs/model.md) for the original design notes.
+See [docs/training.md](docs/training.md#15-the-model) §15 for the original design notes.

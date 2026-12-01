@@ -1,4 +1,4 @@
-"""Read a split book aloud (E25, docs/plan-book-reading.md): units.jsonl from ``book_text.py split`` -> audio.
+"""Read a split book aloud (E25, docs/dataset.md §8): units.jsonl from ``book_text.py split`` -> audio.
 
 Works for any book config in data/books/. Steps:
 

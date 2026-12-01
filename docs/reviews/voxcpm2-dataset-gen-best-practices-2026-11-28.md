@@ -40,4 +40,4 @@ stricter.
 ## Related
 
 Term decode for vendor "quality recipe" phrases (fp16, CFM steps, emo_alpha, afftdn):
-[docs/notes-tts-quality-recipe.md](../notes-tts-quality-recipe.md).
+[docs/dataset.md §7](../dataset.md).

@@ -1,4 +1,4 @@
-"""Eval-set leak checks for a corpus text build (docs/plan-round3.md, lesson L4).
+"""Eval-set leak checks for a corpus text build (docs/dataset.md §1, lesson L4).
 
 A 4.5M model can memorize its training text, so an eval sentence that reaches
 training makes H3/H4 look better than the model is. Three checks, all after

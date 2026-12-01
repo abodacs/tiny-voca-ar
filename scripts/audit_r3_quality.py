@@ -1,6 +1,6 @@
 """Round-3 corpus quality audit (2026-11-28): coverage table + reject mining, one command each.
 
-The two views the pre-registered runbook (docs/handoff-round3-render.md) needs before a
+The two views the pre-registered runbook (docs/dataset.md §2) needs before a
 bulk render, both offline and deterministic on a committed tree:
 
 ``text``  — the authored round-3 files (data/text/written_r3{,_long,_hold}): per-file

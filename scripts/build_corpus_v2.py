@@ -947,7 +947,7 @@ def assemble(blocks, stats, prior=(), seed=SEED):
             source = row["text"] if "primary_text" in row and not row.get("terms") else None
             authored = explicit_hamza_vowel(row.get("primary_text") or row["text"])
             issues = lint(text, row["category"], source, authored=authored)
-            if issues:                    # text contract (docs/corpus-quality-design.md A): never rendered
+            if issues:                    # text contract (docs/dataset.md §4 A): never rendered
                 for issue in issues:
                     stats.note(f"drop_contract_{issue}")
                 continue

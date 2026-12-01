@@ -198,7 +198,7 @@ def summarize(rows):
 
 
 def listen_pack(out_dir, per_section=10, seed=20261121):
-    """Ears where the judges disagree (docs/corpus-quality-design.md F): each section is a
+    """Ears where the judges disagree (docs/dataset.md §4 F): each section is a
     decision the machines made that a listener can overturn. Verdicts go in verdicts.csv."""
     import csv
     import html

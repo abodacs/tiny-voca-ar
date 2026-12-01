@@ -1,7 +1,7 @@
 # Corpus audio quality: design from first principles (2026-11-21)
 
 Status: adopted for corpus v2 round 2 and later. Supersedes the "score once, gate on a
-frozen sheet" shape of round 1 (docs/plan-corpus-v2.md). Evidence: the round-1 audit
+frozen sheet" shape of round 1 (docs/archive/plan-corpus-v2.md). Evidence: the round-1 audit
 (`scripts/audit_corpus_v2.py`, `work/corpus-v2/audit/`, project memory 2026-11-21).
 
 ## 1. What a corpus clip is for
