@@ -142,9 +142,14 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
     import time
     deadline = time.time() + max_seconds + 300            # the trainer stops deadline-margin (300 s) before this
     launched = time.time()
-    result = train.remote(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume,
-                          deadline=deadline, annotations=annotations, init_from=init_from, new_data=new_data,
-                          extra=extra)
+    # spawn, not remote: a .remote() call is cancelled when the laptop's client dies, even with --detach
+    # (a DNS drop cancelled an E30 smoke on 2026-12-01). A spawned call in a detached app runs on.
+    call = train.spawn(name, steps=steps, batch_frames=batch_frames, max_seconds=max_seconds, resume=resume,
+                       deadline=deadline, annotations=annotations, init_from=init_from, new_data=new_data,
+                       extra=extra)
+    print(f"function call {call.object_id}: if this terminal dies, the run continues; billed time is on the "
+          f"Modal dashboard", flush=True)
+    result = call.get()
     result["wall_seconds"] = round(time.time() - launched)   # covers every container; "seconds" is only the last one
     print(json.dumps(result), flush=True)
     print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G "

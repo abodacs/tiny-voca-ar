@@ -20,8 +20,10 @@ The v1 corpus (``/corpus/annotations`` and ``/corpus/shard-<k>``) is never touch
     python3 scripts/budget.py done E30-prepare --gpu cpu --seconds <printed> --note "..."
     python3 scripts/budget.py done E30-annotate --gpu T4 --seconds <printed> --note "..."
 
-The whole chain runs inside one remote ``pipeline`` call, so a laptop that drops off the
-network does not stop it. Every step resumes: prepare and annotate keep journals.
+The whole chain runs inside one spawned ``pipeline`` call, so a laptop that drops off the
+network does not stop it (a ``.remote()`` call is cancelled with the client; it happened on
+2026-12-01). The result is written to ``<root>/pipeline.json``. Every step resumes: prepare and
+annotate keep journals.
 
 Voice names: the render writes ``designed-narrator-7001``/``-7003``; ``Config.speakers`` is
 ``("7001", "7003")``, so the input rows carry the short name. Text: the scored ``text`` column
@@ -200,9 +202,14 @@ def pipeline(root: str, shards: int, smoke: bool):
     if failed:
         raise SystemExit(f"prepare failed on {len(failed)} shards: {failed}")
     annotated = annotate.remote(root, shards, inputs["revision"])
-    return {"root": root, "inputs": inputs, "annotated": annotated,
-            "cpu_seconds": sum(p["seconds"] for p in prepared),     # each prepare container has 2 cores
-            "t4_seconds": annotated["seconds"], "wall_seconds": round(time.time() - begun)}
+    result = {"root": root, "inputs": inputs, "annotated": annotated,
+              "cpu_seconds": sum(p["seconds"] for p in prepared),     # each prepare container has 2 cores
+              "t4_seconds": annotated["seconds"], "wall_seconds": round(time.time() - begun)}
+    corpus.reload()
+    with open(f"/root/corpus/{root}/pipeline.json", "w", encoding="utf-8") as stream:   # readable after a lost client
+        json.dump(result, stream, ensure_ascii=False, indent=1)
+    corpus.commit()
+    return result
 
 
 def _reserve(identifier, cap):
@@ -225,7 +232,12 @@ def main(stage: str = "smoke", shards: int = 16):
         raise SystemExit("stage must be smoke or full")
     _reserve(f"{prefix}-prepare", prepare_cap)
     _reserve(f"{prefix}-annotate", annotate_cap)
-    result = pipeline.remote(root, shards, smoke)
+    # spawn, not remote: a .remote() call is cancelled when the laptop's client dies (2026-12-01, a DNS drop
+    # cancelled the first smoke at 22:44). A spawned call in a detached app runs on; its result also lands
+    # in <root>/pipeline.json on Volume tiny-voca-corpus.
+    call = pipeline.spawn(root, shards, smoke)
+    print(f"function call {call.object_id}; result also in tiny-voca-corpus:{root}/pipeline.json", flush=True)
+    result = call.get()
     print(json.dumps(result, ensure_ascii=False), flush=True)
     print(f"close the ledger with:\n  python3 scripts/budget.py done {prefix}-prepare --gpu cpu "
           f"--seconds {result['cpu_seconds']}   # container seconds (the cpu rate is per 2-core container)\n"

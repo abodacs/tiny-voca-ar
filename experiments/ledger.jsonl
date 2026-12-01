@@ -87,3 +87,11 @@
 {"event": "reserve", "id": "E29-aligner-c", "cap": 0.3, "time": 1796157558}
 {"event": "reserve", "id": "E30-smoke-prepare", "cap": 0.1, "time": 1796157576}
 {"event": "reserve", "id": "E30-smoke-annotate", "cap": 0.25, "time": 1796157576}
+{"event": "reserve", "id": "E30-smoke-prepare", "cap": 0.1, "time": 1796158235}
+{"event": "reserve", "id": "E30-smoke-annotate", "cap": 0.25, "time": 1796158235}
+{"event": "done", "id": "E30-smoke-prepare", "gpu": "cpu", "seconds": 1000.0, "cost": 0.0458, "note": "X1 smoke: 502 clips (202 validation + 300 train), 0 prepare rejects. 65 s second run + ~660 s first run (cancelled at 22:44 by a laptop DNS drop: .remote() dies with the client; fixed with .spawn()) + ~250 s orchestrator at 0.5 cpu", "time": 1796158610}
+{"event": "done", "id": "E30-smoke-annotate", "gpu": "T4", "seconds": 253.0, "cost": 0.0456, "note": "X1 smoke: 502/502 annotated, 0 rejects, median 11.4 phones/s; output tiny-voca-corpus:r3-smoke/annotations", "time": 1796158610}
+{"event": "reserve", "id": "E30-prepare", "cap": 1.2, "time": 1796158623}
+{"event": "reserve", "id": "E30-annotate", "cap": 2.4, "time": 1796158623}
+{"event": "reserve", "id": "E17-smoke-a", "cap": 0.5, "time": 1796158627}
+{"event": "reserve", "id": "E26-A6", "cap": 0.6, "time": 1796158628}

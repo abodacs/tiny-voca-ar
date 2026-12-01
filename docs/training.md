@@ -279,7 +279,7 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
 | **X1** | Does round-3 audio annotate cleanly? | The new G3 stage on the 202 validation clips plus about 300 train clips | Reject under 2%. Speaker names map to 7001/7003. `LeakFinder` 0 hits. Front-end fingerprint is v4. 6 alignment plots from different kinds look right by eye | 0.10 | E30 smoke |
 | **X2** | Does the fine-tune start, fit in memory, and how fast is it? | 300-step branch from `v1/last.pt` on the X1 annotations, twice: arm A critics `mpd,mrd`, arm B `mpd,mrd,mrd-complex,msd`. Full batch (9,000 frames) | First line has `"branched": true`. Losses finite. Arm B logs which critics are loaded and which are new. Validation runs. No out-of-memory error. **Record steps/s for each arm** | 0.20 | E26 A6 + E17 rehearsal |
 | **X3** | What does the teacher sound like on the eval set? | Render the 43 eval cases with VoxCPM2 7001 and 7003. Score them. Measure the teacher's buzz meter value | Scores written (E24 B2). Teacher 1–4 kHz voiced flatness recorded | 0.10 | E24 B2 |
-| **X4** | Do the stronger critics remove the buzz? | Two arms from `v1/last.pt`, same data, seed and steps: +6,000 steps each (`--steps 85955`). Arm A `mpd,mrd`. Arm B adds `mrd-complex,msd`. Evaluate both. Blind A/B pack for Abdullah | Arm B wins only if: buzz gap smaller; WER not worse than A by more than 0.01; UTMOS not lower; Abdullah prefers B or hears no difference. Else A wins | 2.40 | E26 A7 + E17 leg 1 |
+| **X4** | Do the stronger critics remove the buzz? | Two arms from `v1/last.pt`, same data, seed and steps: +6,000 steps each (`--steps 85955`). Arm A `mpd,mrd`. Arm B adds `mrd-complex,msd`. Evaluate both. Blind A/B pack for Abdullah | Arm B wins only if: high-band HNR lower (closer to the teacher's 3.7 dB); WER not worse than A by more than 0.01; UTMOS not lower; Abdullah prefers B or hears no difference. Else A wins. Meter: `scripts/buzz_meter.py` | 2.40 | E26 A7 + E17 leg 1 |
 | **X5** | How good is v2 at the plateau? | `--resume` the winning arm to `--steps 99955`. Evaluate every 5,000 steps | Stop rule (section 7). Then the "better" rule (section 8) | 2.60 to 3.40 | E17 leg 2 |
 
 **Why 6,000 steps per arm.** New critics restart the GAN fade-in (`--gan-ramp 3000`). At 6,000 steps, arm B has
@@ -387,14 +387,30 @@ magnitude only, so it cannot hear phase.
   GAN fade-in.
 - Critic parameters: 2.68M (old set) to 8.54M (all four). Training memory and time grow. X2 measures it.
 
-**The buzz meter.** Use it for every arm, on the same eval sentences:
+**The buzz meter: `scripts/buzz_meter.py`.** Use it for every arm, on the same eval sentences:
 
-1. Take voiced frames only.
-2. Keep the 1–4 kHz band.
-3. Calculate spectral flatness in that band.
-4. Do the same for the teacher audio of the same sentences (X3).
-5. Gap = model flatness minus teacher flatness. A buzzy voice has too little noise, so its flatness is **lower**.
-   A smaller gap is better.
+```bash
+python3 scripts/buzz_meter.py work/evals/student-<arm A> work/evals/student-<arm B> --output <file>.json
+```
+
+- **Decides: `hnr_high_db`.** Filter each clip to 3.5–8 kHz (Praat Hann band), then take the mean HNR (cc) of
+  its voiced frames. Median over clips, with the 10th and 90th percentiles. Buzz is too much harmonic energy up
+  high, so **lower is better**, down toward the teacher.
+- **Reference values** (`docs/eval.md` F7; the script reproduces the first two exactly):
+
+  | Set | High-band HNR |
+  |---|---|
+  | v1 eval set | 6.4 dB (5.5–7.1) |
+  | SILMA, v1's teacher | 6.8 dB (5.3–8.2) |
+  | VoxCPM2, v2's teacher | 3.7 dB (1.7–5.1) |
+  | Human ASC | 4.2 dB (3.3–5.0) |
+
+- **Report only: `flatness_1_4k`**, the 1–4 kHz voiced flatness that the buzz handoff first planned. It cannot see
+  this buzz: v1 measures 0.099 and its own teacher SILMA 0.088, so the buzzy student looks *less* buzzy.
+- **Changed 2026-12-01, before any arm ran:** the E26 pass rule used the 1–4 kHz flatness gap. It now uses
+  high-band HNR, because only that measure separates v1 from a human voice.
+- v1's buzz came from its teacher (SILMA 6.8 dB). The v2 teacher is close to human, so v2 may lose much of the buzz
+  from the data alone. Arm A measures that; arm B measures what the critics add.
 
 The corpus gate `buzz_max_flatness` is a different, full-band check. Do not use it to judge this work.
 
