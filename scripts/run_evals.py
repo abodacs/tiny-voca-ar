@@ -116,7 +116,7 @@ def main():
     parser.add_argument("--references", type=Path, help="With --teacher: directory with voices.json")
     parser.add_argument("--voice", required=True, help="Voice id (7001 or 7003 for corpus v2; M2 for v0.1.0); the release pace gate reads it")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--device", default="cpu", help="cpu by default: the laptop GPU froze the system on 2026-11-29; cuda only where safe")
     parser.add_argument("--steps", type=int, default=32)
     parser.add_argument("--asr-model", default="large-v3-turbo")
     parser.add_argument("--min-vowel-margin", type=float, default=DEFAULT_VOWEL_FLOOR)

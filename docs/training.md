@@ -21,11 +21,11 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 audio | **11,066 of 15,343 clips accepted (72%), 20.06 h.** 7001: 5,550. 7003: 5,516. Train 10,864, validation 202. On Modal Volume `tiny-voca-corpus-v2` and private HF `abdullah/tiny-voca-ar-v2-r3` | E28, dataset card |
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
-| Training annotations for round 3 | **being built.** Stage `scripts/modal_annotate_r3.py` (E30) written 2026-12-01; smoke (X1) running | gap G3 |
+| Training annotations for round 3 | **being built.** Stage `scripts/modal_annotate_r3.py` (E30) written 2026-12-01; X1 smoke passed; full run (E30) prepared 11,066 clips with 0 rejects, annotation running | gap G3 |
 | Buzz Part A code | done (A1 to A4). Never run on a GPU | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
-| Budget | cap **58.00** (raised by 6 on 2026-12-01, Abdullah), spent 48.174, **free about 9.4 USD** | `python3 scripts/budget.py status` |
+| Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"), spent 48.48, free 9.62 with E30 reserved | `python3 scripts/budget.py status` |
 | Local tests | 273 OK on CPU | 2026-12-01 |
 | Front end | `FRONTEND_VERSION = 4` | `src/tiny_voca/text.py:32` |
 
@@ -37,7 +37,7 @@ Trust this file over these statements:
   in the render input.**
 - "47 adjudicated text errors block the text freeze" (lesson 11, blockers 7 to 9). **All 47 are in the E22 `.tsv`
   entity files.** No builder reads those files, so none of the 47 is in the rendered corpus. They do not block v2.
-- "Free budget 0.1517 USD" (lesson 11) or "1.8746 USD" (old v2 plan). **The cap is now 58 USD; free is about 9.4 USD.**
+- "Free budget 0.1517 USD" (lesson 11) or "1.8746 USD" (old v2 plan). **The cap is now 62 USD.**
 - "10,436 clips, 18.56 h" (tracker). **The card says 11,066 clips, 20.06 h.** The card is newer.
 - "The Modal wrapper passes all fine-tune flags" (lesson 11, G1). It did not pass `--critics`. **Fixed
   2026-12-01 (G9):** `modal run scripts/modal_train.py ... --critics mpd,mrd,mrd-complex,msd`.
@@ -52,7 +52,7 @@ Trust this file over these statements:
 
 The model is a program with about 4,500,000 adjustable numbers inside it.
 Training changes these numbers until audio made from them sounds like a real voice.
-v1 started from random numbers. v2 starts from v1.
+v1 started from random numbers. v2 does too (Abdullah, 2026-12-01).
 The teacher does not teach the model. The teacher makes the audio that the model learns from.
 You do not need the mathematics. You need to run the commands in order and watch a few numbers.
 
@@ -105,8 +105,8 @@ modal run --detach scripts/modal_train.py --name <new name> --annotations <folde
 - `--name` must be new. The wrapper refuses a name that already has `last.pt`, unless you give `--resume`.
 - `--init-from` is a path on Volume `tiny-voca-runs`. The container cannot read the laptop.
 - `--new-data` allows new annotations. It renames the voice slots in order: `F2` becomes 7001, `M2` becomes 7003.
-- `--learning-rate`, `--weights`, `--gan-start` and `--validation-size` reach the trainer. `--critics` does not
-  (gap G9).
+- `--learning-rate`, `--weights`, `--gan-start`, `--validation-size` and `--critics` reach the trainer.
+- Without `--init-from`, the run starts from scratch.
 - The wrapper reserves `--cap` USD in the ledger before it launches. It refuses if the total would pass the limit.
 - The wrapper lowers `--max-seconds` so the run stays inside `--cap`.
 - A checkpoint is written every 1,000 steps to Volume `tiny-voca-runs`.
@@ -311,11 +311,11 @@ had 3,000 steps at full strength. A shorter arm would compare critics that have 
 
 ```bash
 modal run --detach scripts/modal_train.py --name v2-base --annotations r3/annotations \
-  --steps 8000 --cap 0.9 --budget-id E17-base
+  --steps 8000 --cap 1.2 --budget-id E17-base
 modal run --detach scripts/modal_train.py --name v2-a --annotations r3/annotations \
-  --init-from v2-base/last.pt --steps 14000 --cap 1.5 --budget-id E17-a
+  --init-from v2-base/last.pt --steps 14000 --cap 1.6 --budget-id E17-a
 modal run --detach scripts/modal_train.py --name v2-b --annotations r3/annotations \
-  --init-from v2-base/last.pt --steps 14000 --critics mpd,mrd,mrd-complex,msd --cap 2.1 --budget-id E26-A7
+  --init-from v2-base/last.pt --steps 14000 --critics mpd,mrd,mrd-complex,msd --cap 2.3 --budget-id E26-A7
 # winner, for example arm B:
 modal run --detach scripts/modal_train.py --name v2-b --resume --annotations r3/annotations \
   --steps 40000 --critics mpd,mrd,mrd-complex,msd --cap <usd> --budget-id E17-c
@@ -510,11 +510,11 @@ container: arm A about **0.17 USD per 1,000 steps** (2.47 steps/s), arm B about 
 
 **From scratch (decided 2026-12-01) costs more than the fine-tune.** Abdullah has about 12 USD for the whole
 training. If arm B wins, the plan is about 0.85 over; the stop rule may end it earlier, and stopping B near
-35,000 steps saves about 1.35. The ledger cap (58) covers about 9.5 more spending from 2026-12-01: enough for E30 and
-X4, not for all of X5. **Abdullah checks the budget before the training starts; nothing launches before his go.**
+35,000 steps saves about 1.35.
 
-**Approved 2026-12-01 (Abdullah):** the ledger cap is raised by 6 USD (52 → 58), which covers the high estimate
-with a small margin. Free after the raise: about 9.4 USD.
+**Approved 2026-12-01 (Abdullah):** first +6 USD (52 → 58), then, after checking his budget, "fine with both cases":
++4 more (58 → 62), which covers the from-scratch plan if either arm wins. The caps in the commands are reservations
+with headroom for start-up and preload; the ledger is closed with the measured time.
 
 Price each stage before it runs. Round 3 showed why: the render cap did not cover scoring, and the real cost was
 about 10.60 USD, not 8 (`docs/dataset.md §3`).
@@ -527,7 +527,7 @@ Each item has a default. If he does not answer, use the default.
 
 | # | Decision | Default |
 |---|---|---|
-| 1 | Raise the ledger cap by 6 USD for annotation + A/B + run | **Answered 2026-12-01: yes, cap 58** |
+| 1 | Raise the ledger cap for annotation + A/B + run | **Answered 2026-12-01: yes, cap 62 (both A/B outcomes)** |
 | 2 | Buzz A/B before the long run, arm length | **Answered 2026-12-01: A/B first, the winner continues.** 6,000 steps per arm |
 | 3 | Aligner offset (E29) | **Settled by the rule: keep −19 ms** (human control −14.7 ms) |
 | 4 | Must C1 (153 labels) be done before X4? | Yes |

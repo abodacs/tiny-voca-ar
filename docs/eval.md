@@ -288,7 +288,7 @@ with it later. If you skip a step, you cannot compare that part. Write each resu
 
 ### A. Fix the test, so v1 and v2 get the same test
 
-- [ ] **A1. Record what the test uses.** Write down:
+- [x] **A1. Record what the test uses.** Write down:
   - the git commit (`git rev-parse HEAD`),
   - the Whisper model (`--asr-model`, default `large-v3-turbo`),
   - the score sheet (v3.2),
@@ -296,14 +296,14 @@ with it later. If you skip a step, you cannot compare that part. Write each resu
   - `FRONTEND_VERSION`.
 
   When you test v2, use the same values. If one of them must change, test v1 again with the new value.
-- [ ] **A2. Make sure the eval set does not leak into the v2 corpus.**
+- [x] **A2. Make sure the eval set does not leak into the v2 corpus.**
 
   ```bash
   python3 scripts/leak_check.py data/text/corpus_v2_r3.jsonl   # must exit 0
   ```
 
   If an eval sentence is in the training text, v2 can memorize it, and its score then looks better than it is.
-- [ ] **A3. Choose the v2 voice for the test.** v1 speaks as M2. v2 is trained on the narrators 7001 and 7003.
+- [x] **A3. Choose the v2 voice for the test.** v1 speaks as M2. v2 is trained on the narrators 7001 and 7003.
   The voices differ, so F6 (melody, pace) and F8 (voice) must be compared with each model's own reference voice.
   Do not compare them with each other. The words, digits and vowels (F1, F4, F5) can be compared directly.
   Default: 7001.
@@ -351,13 +351,21 @@ with it later. If you skip a step, you cannot compare that part. Write each resu
 
 Write the rule down now, before you hear v2. Then the v2 result cannot change the rule. Default rule:
 
-- [ ] **F1.** v2 has **no more S1 faults** than v1 on the same 43 cases. Digits must all be correct
+- [x] **F1.** v2 has **no more S1 faults** than v1 on the same 43 cases. Digits must all be correct
   (`digits_exact`).
-- [ ] **F2.** v2 passes every gate in `release_gates.json` v1. The WER may be at most 0.02 worse than v1
+- [x] **F2.** v2 passes every gate in `release_gates.json` v1. The WER may be at most 0.02 worse than v1
   (`wer_margin`).
-- [ ] **F3.** For F1, F5, F6 and F7, v2 has **fewer** ear-counted faults than v1, and no type gets worse.
-- [ ] **F4.** Any v2 fault that the v2 teacher (B2) also has is counted as a teacher fault, not a student fault.
-- [ ] **F5.** Abdullah listens to v1 and v2 side by side and decides.
+- [x] **F3.** For F1, F5, F6 and F7, v2 has **fewer** ear-counted faults than v1, and no type gets worse.
+- [x] **F4.** Any v2 fault that the v2 teacher (B2) also has is counted as a teacher fault, not a student fault.
+- [x] **F5.** Abdullah listens to v1 and v2 side by side and decides.
+
+**Ticked 2026-12-01 (before any v2 audio):** A1, A2, A3 and F1–F5. The values are in the E24 row of
+`docs/experiments.md`. Still open: B1, B2, B4, C1–C3, D1–D2, E1.
+
+**How the overnight v2 run honours G1 (2026-12-01, Abdullah said "never block"):** v2 trains from scratch tonight
+and the buzz A/B winner is picked by the measured part of the E26 rule. Nobody listens to v2 audio before C1 (the
+153 v1 labels) is done, so the v1 labels cannot be biased by v2. If Abdullah's ears later prefer the other arm, the
+loser's step-14,000 checkpoint is kept and can continue instead.
 
 ### G. The gate
 

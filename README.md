@@ -28,19 +28,20 @@ before it reaches the model; that step is not built yet.
 ## Priorities
 
 Correct harakat first, then voice quality, then generality, then size. A wrong haraka is a defect.
-[docs/experiments.md](docs/experiments.md) holds the plan, the 25 USD budget, the experiment register and the
-harakat gates. [docs/eval.md](docs/eval.md#testing-for-free-cpu-and-browser) ("Testing for free") shows how to test for free on a CPU and in a browser.
+[docs/experiments.md](docs/experiments.md) holds the experiment register and the harakat gates;
+[docs/training.md](docs/training.md) holds the training plan and its budget, and [docs/dataset.md](docs/dataset.md) how the data is made. [docs/eval.md](docs/eval.md#testing-for-free-cpu-and-browser) ("Testing for free") shows how to test for free on a CPU and in a browser.
 
 ## Roadmap
 
 - **M0, front end. Done.** Tashkeel to phonemes, stress, numbers, sentence splitting, scoring normalizer, aligner
   labels. Checked against the reference phonemes of 1,812 Arabic Speech Corpus sentences.
-- **M1, teacher.** Compare SILMA TTS, Habibi-TTS (MSA), Arabic-F5-TTS-v2 and Chatterbox Multilingual on how
-  faithfully they read the tashkeel. Fix two reference voices. (OmniVoice is out: its weights are CC BY-NC.)
-- **M2, corpus.** Diacritized sentences in fixed domain shares, read by both voices, screened by ASR and at phoneme
-  level. Target 12 hours within the budget.
-- **M3, model.** Alignment, training, evaluation against the harakat gates.
-- **M4, release.** Diacritizer for raw text, ONNX export, web demo, Hugging Face.
+- **M1, teacher. Done.** v0.1.0 used SILMA TTS; v2 uses VoxCPM2 with two designed narrators, 7001 and 7003
+  (E18, picked by ear). (OmniVoice is out: its weights are CC BY-NC.)
+- **M2, corpus. Done for round 3.** 11,066 accepted clips, 20.06 h, private on Hugging Face
+  (`abdullah/tiny-voca-ar-v2-r3`), screened by ASR and at phoneme level (`docs/dataset.md`).
+- **M3, model. v0.1.0 released; v2 training from scratch (2026-12-01).** Alignment, training, evaluation against the
+  harakat gates (`docs/training.md`, `docs/eval.md`).
+- **M4, release.** v0.1.0: ONNX export, web demo, private Hugging Face model. Still open: a diacritizer for raw text.
 
 ## Decisions and their defaults
 
@@ -48,9 +49,9 @@ harakat gates. [docs/eval.md](docs/eval.md#testing-for-free-cpu-and-browser) ("T
 |---|---|
 | Role of this model | Best small model possible; not promised to clients as a studio voice (D1 in the plan) |
 | Variety | Modern Standard Arabic only |
-| Compute | Modal within 25 USD for the teacher and training; the laptop (RTX 3060, 6 GB) for everything else |
+| Compute | Modal within the ledger cap in `scripts/budget.py`; the laptop CPU for tests and evals (never the laptop GPU: it froze the system on 2026-11-29) |
 | Licence | Apache-2.0 code and weights, so only Apache/MIT/CC0/CC BY inputs |
-| Voices | Two synthetic voices, one female and one male, no real speaker |
+| Voices | Two synthetic designed narrators, 7001 and 7003, no real speaker |
 | Text without tashkeel | Never reaches a client unreviewed |
 | Sentence endings | Pausal reading: the final short vowel is dropped before a pause |
 
