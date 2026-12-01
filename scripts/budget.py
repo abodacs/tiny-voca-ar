@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 import time
 
-BUDGET = 58.0   # +6.00 approved 2026-12-01 for E30 annotations + E17 v2 training with the E26 buzz A/B (docs/training.md §10); before that 52.0: 37 original (35 corpus v2 + training, 2.00 WSP round 1) + 15.00 approved 2026-11-27 for the E23 batched dataset run (gates stay frozen; no quality sacrifice)
+BUDGET = 62.0   # +4.00 approved 2026-12-01 (Abdullah: "fine with both cases") for v2 from scratch, either A/B winner, about 13.30 with margin (docs/training.md §10); +6.00 earlier the same day for E30 + E17; before that 52.0: 37 original (35 corpus v2 + training, 2.00 WSP round 1) + 15.00 approved 2026-11-27 for the E23 batched dataset run (gates stay frozen; no quality sacrifice)
 RATES = {"local": 0.0, "cpu": 0.15, "T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95, "A100": 2.10, "H100": 3.95}
 OVERHEAD = 1.10          # CPU cores and memory billed next to the GPU
 LEDGER = Path(__file__).resolve().parents[1] / "experiments" / "ledger.jsonl"
