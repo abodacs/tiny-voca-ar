@@ -358,6 +358,18 @@ modal run --detach scripts/modal_train.py --name v2-b --resume --annotations r3/
 
 A loss of `nan` means the model broke. Stop. Lower the learning rate. Start from the last good checkpoint.
 
+**Tracking in trackio.** The free HF plan has no live trackio Space, so a watcher replays the run near-live:
+
+```bash
+INTERVAL=600 scripts/trackio_watch.sh tiny-voca-ar v2-base v2-a v2-b    # stop: touch work/trackio-watch.stop
+```
+
+Every 10 minutes it fetches each run's `metrics.jsonl`, feeds only the new lines into trackio at their training step
+(`scripts/trackio_feed.py --incremental`), and syncs to the static Space `abdullah/tiny-voca-ar-tracker`. Use
+project `tiny-voca-ar`: the static Space is bound to that one project, so v1 and v2 runs appear side by side. A
+resumed run keeps its name, so X5 continues the same trackio run. Eval numbers go in with
+`trackio_feed.py --values '{...}' --step <step>`.
+
 **Stop rule.** Evaluate every 5,000 steps. Stop when `validation_predicted_mel` improves less than 0.5% over
 10,000 steps **and** the gates pass. Do not run to `--steps` by habit.
 
