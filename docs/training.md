@@ -145,29 +145,29 @@ for unit tests. Use Modal for every training step, including smoke tests.
 |---|---|---|---|
 | Teacher | SILMA, cloned ASC voice | VoxCPM2, designed narrators 7001 + 7003 | E18 |
 | Data | corpus v1, 5,968 train clips, 11.67 h | round 3, 10,864 train clips, about 20 h | E28 |
-| Start | from scratch | **fine-tune v1** (`--init-from` + `--new-data`) | lesson 11, decision 1 |
-| Steps | 79,955 (plateau near 40k) | about +20,000, ends near step 99,955. Stop rule decides | lesson 11, decision 3 |
+| Start | from scratch | **from scratch** (Abdullah, 2026-12-01; was: fine-tune v1) | decision below |
+| Steps | 79,955 (plateau near 40k) | about 40,000. Stop rule decides | v1 plateau |
 | Pace | 9.3 phones/s | 11 to 15 (7001), 13 to 20.5 (7003) | `release_gates.json` |
 | Batch | `--batch-frames 9000 --max-batch 32` on A10G | same | lesson 11 |
-| Voice slots | F2, M2 | 7001 ← F2, 7003 ← M2 | lesson 11, decision 2 |
-| Critics | `mpd,mrd` | `mpd,mrd` or `mpd,mrd,mrd-complex,msd`, decided by the buzz A/B | E26 |
+| Voice slots | F2, M2 | 7001, 7003 (`Config.speakers`; fresh, no slot mapping) | `config.py` |
+| Critics | `mpd,mrd` | `mpd,mrd` or `mpd,mrd,mrd-complex,msd`, decided by the buzz A/B after step 8,000 | E26 |
 
-**Why fine-tune.** v1 already knows the Arabic front end, durations and the waveform head. From scratch is right
-only if a `Config` field changes that cannot carry over, such as model size.
+**Decision (Abdullah, 2026-12-01): v2 trains from scratch, not from v1.** Nothing of v1 is carried over: no SILMA
+timbre, no slow pace, no old buzz, no ASC voice slot. The cost is about 2× the fine-tune (40,000 steps against
+20,000). The fine-tune notes below are kept for a later run.
 
-**Learning rate after a branch.** The step counter continues from 79,955. Warm-up restarts from the branch step.
-At step 80,000 the rate is about 2.6% of base. It reaches about 57% of base only after the 1,000-step warm-up.
-Keep `--warmup 1000`.
+**The buzz A/B shares one start.** The critics act only from step 8,000 (`--gan-start 8000`). So one run
+(`v2-base`) trains steps 0 to 8,000 once. Both arms branch from its `last.pt` with `--init-from`. At step 8,000 no
+critic has trained yet (`train.py` takes critics over only when `step > gan_start`), so both arms start fresh
+critics with the same fade-in. The only difference between the arms is the critic set. A branch restarts the
+1,000-step warm-up; it does so in both arms.
 
-**Risk 1: the old pace.** v1 is slow (9.3 phones/s). The new data must pull it faster. Watch
-`validation_duration_length_ratio` and listen at the first evaluation.
+**Risk: classical text.** Round 3 has no ClArTTS classical text, and v2 never sees v1's. Watch the per-kind WER of
+the classical eval cases.
 
-**Risk 2: forgetting.** Round 3 has no ClArTTS classical text. v1 was 80% classical. A long fine-tune can overwrite
-what v1 knows. Default: no v1 replay. Stop early if `validation_pause_accuracy` falls for two saves in a row. Watch
-the per-kind WER of the classical eval cases.
-
-**Why replay is hard.** v1 clips carry speaker `M2` (the ASC timbre). With `--new-data`, `M2` becomes 7003. Replayed
-v1 clips would pull 7003 toward the ASC voice. Use replay only as a last resort, and only after Abdullah agrees.
+**Fine-tune notes (not used for v2).** A branch from v1 continues the step counter from 79,955 and restarts the
+warm-up. X2 showed v1 adapts fast: in 300 steps the length ratio went from 1.38 to 1.00. Replay of v1 clips is hard:
+they carry speaker `M2`, which `--new-data` maps to 7003, so they would pull 7003 toward the ASC voice.
 
 **Speed.** The 9,000-frame batch already fills the A10G. A bigger batch buys nothing. The only code lever is G8
 (bf16 autocast, STFT in float32). It may save about 1.5 USD. It is optional and needs its own 300-step test.
@@ -279,8 +279,8 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
 | **X1** | Does round-3 audio annotate cleanly? | The new G3 stage on the 202 validation clips plus about 300 train clips | Reject under 2%. Speaker names map to 7001/7003. `LeakFinder` 0 hits. Front-end fingerprint is v4. 6 alignment plots from different kinds look right by eye | 0.10 | E30 smoke |
 | **X2** | Does the fine-tune start, fit in memory, and how fast is it? | 300-step branch from `v1/last.pt` on the X1 annotations, twice: arm A critics `mpd,mrd`, arm B `mpd,mrd,mrd-complex,msd`. Full batch (9,000 frames) | First line has `"branched": true`. Losses finite. Arm B logs which critics are loaded and which are new. Validation runs. No out-of-memory error. **Record steps/s for each arm** | 0.20 | E26 A6 + E17 rehearsal |
 | **X3** | What does the teacher sound like on the eval set? | Render the 43 eval cases with VoxCPM2 7001 and 7003. Score them. Measure the teacher's buzz meter value | Scores written (E24 B2). Teacher 1–4 kHz voiced flatness recorded | 0.10 | E24 B2 |
-| **X4** | Do the stronger critics remove the buzz? | Two arms from `v1/last.pt`, same data, seed and steps: +6,000 steps each (`--steps 85955`). Arm A `mpd,mrd`. Arm B adds `mrd-complex,msd`. Evaluate both. Blind A/B pack for Abdullah | Arm B wins only if: high-band HNR lower (closer to the teacher's 3.7 dB); WER not worse than A by more than 0.01; UTMOS not lower; Abdullah prefers B or hears no difference. Else A wins. Meter: `scripts/buzz_meter.py` | 2.40 | E26 A7 + E17 leg 1 |
-| **X5** | How good is v2 at the plateau? | `--resume` the winning arm to `--steps 99955`. Evaluate every 5,000 steps | Stop rule (section 7). Then the "better" rule (section 8) | 2.60 to 3.40 | E17 leg 2 |
+| **X4** | Do the stronger critics remove the buzz? | `v2-base` trains from scratch to step 8,000 (no critics yet). Two arms branch from its `last.pt` with `--init-from`, same data and seed, to `--steps 14000`. Arm A `mpd,mrd`. Arm B adds `mrd-complex,msd`. Evaluate both. Blind A/B pack for Abdullah | Arm B wins only if: high-band HNR lower (closer to the teacher's 3.7 dB); WER not worse than A by more than 0.01; UTMOS not lower; Abdullah prefers B or hears no difference. Else A wins. Meter: `scripts/buzz_meter.py` | 0.55 base + 1.10 A + 1.70 B | E17 base + E17 arm A + E26 A7 |
+| **X5** | How good is v2 at the plateau? | `--resume` the winning arm to `--steps 40000` (arm B also needs `--critics mpd,mrd,mrd-complex,msd`). Evaluate every 5,000 steps | Stop rule (section 7). Then the "better" rule (section 8) | 4.60 (A wins) or 7.20 (B wins) | E17 |
 
 **Results so far (2026-12-01):**
 
@@ -304,8 +304,22 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
 - **Memory fix before X4:** the round-3 feature cache is about 8.4 GiB of tensors (v1: 5.0). The trainer container
   had 12 GiB, so `scripts/modal_train.py` now asks for 24 GiB (the scale for the ledger is 29/23).
 
-**Why 6,000 steps per arm.** New critics restart the GAN fade-in (`--gan-ramp 3000`). At 6,000 steps, arm B has
-3,000 steps at full strength. A shorter arm would compare a critic that has barely started.
+**Why 6,000 steps per arm.** The GAN fades in over 3,000 steps (`--gan-ramp 3000`). At 6,000 steps, both arms have
+had 3,000 steps at full strength. A shorter arm would compare critics that have barely started.
+
+**Commands (from scratch; launch only after Abdullah's go on the budget):**
+
+```bash
+modal run --detach scripts/modal_train.py --name v2-base --annotations r3/annotations \
+  --steps 8000 --cap 0.9 --budget-id E17-base
+modal run --detach scripts/modal_train.py --name v2-a --annotations r3/annotations \
+  --init-from v2-base/last.pt --steps 14000 --cap 1.5 --budget-id E17-a
+modal run --detach scripts/modal_train.py --name v2-b --annotations r3/annotations \
+  --init-from v2-base/last.pt --steps 14000 --critics mpd,mrd,mrd-complex,msd --cap 2.1 --budget-id E26-A7
+# winner, for example arm B:
+modal run --detach scripts/modal_train.py --name v2-b --resume --annotations r3/annotations \
+  --steps 40000 --critics mpd,mrd,mrd-complex,msd --cap <usd> --budget-id E17-c
+```
 
 **Why X4 is not wasted money.** Both arms train v2 on the real data. The winner simply continues. The loser's
 6,000 steps are the only extra cost.
@@ -473,13 +487,19 @@ container: arm A about **0.17 USD per 1,000 steps** (2.47 steps/s), arm B about 
 | X2 trainer smoke, both arms | 0.10–0.20 | **0.18** |
 | X3 teacher on 43 cases | 0.05–0.10 | not run (needs a VoxCPM2 eval stage) |
 | E30 full annotation (11,066 clips) | 2.00–2.60 | running |
-| X4 buzz A/B, 2 × 6,000 steps: A 1.03 + B 1.62 + starts and saves | 2.75 | — |
-| X5 continue the winner, about 14,000 steps | 2.40 (A wins) to 3.80 (B wins) | — |
-| **Total** | **7.4–9.4** | |
+| X4 from scratch: shared start 0 → 8,000 (no critics, about 8 steps/s) | 0.55 | — |
+| X4 arms, 8,000 → 14,000: A 1.10 + B 1.70 | 2.80 | — |
+| X5 winner, 14,000 → 40,000 | 4.60 (A wins) or 7.20 (B wins) | — |
+| Evaluations every 5,000 steps (laptop CPU) | 0 | — |
+| Export to ONNX, release gates, HF model upload, site (local + free HF) | 0 | — |
+| Safety margin for a preemption or a failed try (about 10%) | 1.00 | — |
+| **Full training, from the X1 test to the published model** | **about 10.70 (A wins) or 13.30 (B wins)** | E30 at 1.50 (13 of 16 prepare shards done in 13 minutes, 0 rejects) |
+| Every 10,000 extra steps, if v2 still improves at 40,000 | A 1.72, B 2.70 | — |
 
-Free on 2026-12-01 after X2, with E30 reserved at 3.60: **5.62 USD.** E30 should close near 2.00, which leaves about
-7.2 for X4 + X5 (2.75 + up to 3.80 = 6.55). It fits, with little margin if arm B wins. If more steps are needed,
-ask Abdullah first.
+**From scratch (decided 2026-12-01) costs more than the fine-tune.** Abdullah has about 12 USD for the whole
+training. If arm B wins, the plan is about 0.85 over; the stop rule may end it earlier, and stopping B near
+35,000 steps saves about 1.35. The ledger cap (58) covers about 9.5 more spending from 2026-12-01: enough for E30 and
+X4, not for all of X5. **Abdullah checks the budget before the training starts; nothing launches before his go.**
 
 **Approved 2026-12-01 (Abdullah):** the ledger cap is raised by 6 USD (52 → 58), which covers the high estimate
 with a small margin. Free after the raise: about 9.4 USD.
