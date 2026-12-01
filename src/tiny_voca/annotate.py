@@ -33,7 +33,10 @@ from .text import (PHONE_SET, SYMBOL_TO_ID, UNK, VOICELESS, VOWEL_SET, Phonemize
                    frontend_identity, frontend_runtime, phonemize)
 
 SPLITS = ("train", "validation", "test")
-FRICATIVES = frozenset(("f", "θ", "s", "ʃ"))
+# Voiceless fricatives for the label-free timing probe (docs/training.md §17, part 1): Arabic adds
+# the emphatic sˤ and the pharyngeals, all of which do flip the pitch tracker. Voiced
+# fricatives (ð z ɣ ðˤ) stay out because they do not.
+FRICATIVES = frozenset(("f", "θ", "s", "ʃ", "sˤ", "x", "ħ", "h"))
 
 
 def load_acoustic_rows(features, split, config):

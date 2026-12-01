@@ -1,7 +1,8 @@
 """Stage + upload corpus v2 round 1 to Hugging Face (plan §P4).
 
     python scripts/publish_corpus_v2.py --scored work/corpus-v2/modal/scored_manifest.jsonl \
-        --audio-root work/corpus-v2/modal/vol --repo abdullah/tiny-voca-ar-v2 [--upload]
+        --audio-root work/corpus-v2/modal/vol --repo abdullah/tiny-voca-ar-v2 \
+        --card docs/dataset-card/release-v2.md [--upload]
 
 Stages to work/corpus-v2/hf/ in audiofolder layout (train/validation with
 metadata.jsonl + FLAC), copies the narrator voices + voices.json, renders the
@@ -26,8 +27,15 @@ KEEP = ["file_name", "text", "spoken_text", "category", "block", "subject", "gra
         "latin_term_total", "digits_correct", "digits_total", "agreement", "espeak_rate", "split", "condition", "attribution"]
 
 
-def stage(scored, audio_root, output, excludes):
+def stage(scored, audio_root, output, excludes, card_path, text_path):
     records = [json.loads(line) for line in scored.read_text(encoding="utf-8").splitlines() if line.strip()]
+    text_rows = {r["id"]: r for r in (json.loads(line) for line in
+                                     Path(text_path).read_text(encoding="utf-8").splitlines() if line.strip())}
+    for record in records:                 # the teacher writes a subset of the text fields
+        source = text_rows.get(record["text_id"], {})
+        for key in ("spoken_text", "agreement", "espeak_rate", "attribution", "source_license", "source_url"):
+            if record.get(key) is None and key in source:
+                record[key] = source[key]
     accepted = [r for r in records if r["status"] == "accepted" and r["origin"] not in excludes]
     output.mkdir(parents=True, exist_ok=True)
     counts = {"train": 0, "validation": 0}
@@ -66,7 +74,7 @@ def stage(scored, audio_root, output, excludes):
                             "(the narrator sample + its exact transcript as prompt); samples are the unedited originals")
     (voices_dir / "voices.json").write_text(json.dumps(voices_meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    card = (ROOT / "docs" / "dataset-card" / "release-v2.md").read_text(encoding="utf-8")
+    card = Path(card_path).read_text(encoding="utf-8")
     (output / "README.md").write_text(with_features(fill_card(card, records, accepted, counts)), encoding="utf-8")
     return {"train": counts["train"], "validation": counts["validation"], "accepted_total": len(accepted)}
 
@@ -147,13 +155,17 @@ def main():
     parser.add_argument("--audio-root", type=Path, required=True)
     parser.add_argument("--repo", default="abdullah/tiny-voca-ar-v2")
     parser.add_argument("--exclude-origin", action="append", default=[])
+    parser.add_argument("--card", type=Path, default=ROOT / "docs/dataset-card/release-v2.md",
+                        help="dataset card template; counts come from the scored manifest")
+    parser.add_argument("--text", type=Path, default=ROOT / "data/text/corpus_v2_r3.jsonl",
+                        help="source text rows, used to fill fields the teacher does not write")
     parser.add_argument("--upload", action="store_true")
     args = parser.parse_args()
 
     staged = ROOT / "work" / "corpus-v2" / "hf"
     if staged.exists():
         shutil.rmtree(staged)
-    summary = stage(args.scored, args.audio_root, staged, set(args.exclude_origin))
+    summary = stage(args.scored, args.audio_root, staged, set(args.exclude_origin), args.card, args.text)
     print(json.dumps(summary, ensure_ascii=False))
     if args.upload:
         print(json.dumps(upload(staged, args.repo), ensure_ascii=False))

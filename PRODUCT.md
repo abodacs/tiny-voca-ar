@@ -24,12 +24,14 @@ It reads the tashkeel as written: correctness of diacritics comes before voice q
 
 ## Operating Context
 
-A static site served from Cloudflare Pages. On first visit the browser downloads the model and runtime from the same origin. After that, synthesis runs entirely in the browser. The review catalog shows real recorded clips and measured WER, vowel, and digit results. The `/studio` page accepts ready-text presets or custom Arabic text, F2/M2 voice selection, and speed control.
+A static site served from Cloudflare Pages. On first visit the browser downloads the model and runtime from the same origin. After that, synthesis runs entirely in the browser. The review catalog shows real recorded clips and measured WER, vowel, and digit results. The `/studio` page accepts ready-text presets or custom Arabic text, a voice selection that follows the
+shipped checkpoint, and speed control.
 
 ## Capabilities and Constraints
 
 - Read fully vocalised Modern Standard Arabic; do not guess missing vowels.
-- F2 and M2 voices, speed and tashkeel controls, Speak/Stop, live waveform, phoneme view.
+- The checkpoint's voices (v0.1.0: F2 and M2; corpus v2: 7001 and 7003), speed and tashkeel controls,
+  Speak/Stop, live waveform, phoneme view.
 - Ready-text presets and custom text entry; Ctrl/Cmd+Enter to synthesize.
 - Show only verified cases. Hijri, IBAN, and counted-noun gender cases stay hidden until they have real student audio and eval results.
 - No cloud inference, no telemetry, no invented audio, no mock dashboard.
