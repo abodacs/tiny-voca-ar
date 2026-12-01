@@ -99,7 +99,7 @@ def files(name):
 def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_seconds: int = 20000, cap: float = 10.00,
          resume: bool = False, budget_id: str = "E5", fetch: str = "", annotations: str = "annotations",
          init_from: str = "", new_data: bool = False, learning_rate: float = 0.0, weights: str = "",
-         gan_start: int = -1, validation_size: int = 0):
+         gan_start: int = -1, validation_size: int = 0, critics: str = ""):
     import json
     import subprocess
     import sys
@@ -128,6 +128,8 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
         extra += ["--gan-start", str(gan_start)]
     if validation_size:
         extra += ["--validation-size", str(validation_size)]
+    if critics:                                            # E26 buzz A/B: e.g. mpd,mrd,mrd-complex,msd
+        extra += ["--critics", critics]
     reservation = subprocess.run([sys.executable, "scripts/budget.py", "check", budget_id, "--cap", str(cap)],
                                  capture_output=True, text=True)
     if reservation.returncode != 0:

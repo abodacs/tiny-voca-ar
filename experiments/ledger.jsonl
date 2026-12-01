@@ -56,3 +56,34 @@
 {"event": "done", "id": "E16-r2score", "gpu": "T4", "seconds": 3100.0, "cost": 0.5589, "note": "round-2 score on sheet v3.2 (label_fit, digits, transcript_errors), 1730 clips 17:38-18:29", "time": 1795279911}
 {"event": "reserve", "id": "E16-regen1", "cap": 0.8, "time": 1795279953}
 {"event": "done", "id": "E16-regen1", "gpu": "A10G", "seconds": 2400.0, "cost": 0.8067, "note": "regen round 1: 280 failed clips seed+1 continuation, 3 shards (gen 1299 s + loads/idle, booked 3 x 800 s) + T4 score ~8 min booked at A10G rate (upper bound); +103 accepted", "time": 1795281019}
+{"event": "reserve", "id": "E23-nano-smoke-r3", "cap": 0.6, "time": 1796123528}
+{"event": "done", "id": "E23-nano-smoke-r3", "gpu": "A10G", "seconds": 75.0, "cost": 0.0252, "note": "FAILED: CUDA OOM at concurrency 64 with gpu_memory_utilization 0.9 on A10G after model load; 0 clips. Billed seconds from today's Modal report (A10G 50 s + CPU/mem/egress, converted at ledger rate).", "time": 1796123654}
+{"event": "reserve", "id": "E23-nano-smoke-r3", "cap": 0.6, "time": 1796123673}
+{"event": "done", "id": "E23-nano-smoke-r3", "gpu": "A10G", "seconds": 143.0, "cost": 0.0481, "note": "PASS at 64 concurrency with gpu_memory_utilization 0.7: 120 clips, 0 rejected, load 63 s, generate 85 s, RTF 0.065 (11.3x vs PyTorch 0.732). Billed seconds from today's Modal report, converted at ledger rate.", "time": 1796123863}
+{"event": "reserve", "id": "E27-nano-scale", "cap": 2.0, "time": 1796123895}
+{"event": "done", "id": "E27-nano-scale", "gpu": "A10G", "seconds": 829.0, "cost": 0.2786, "note": "12 concurrent shards, 120 clips, 0 rejected. Generation 29 s max wall / 1310 s audio = RTF 0.0221 (33.1x vs PyTorch); end-to-end 112.9 s wall = RTF 0.0862 (8.5x). Aggregate GPU-seconds from today's Modal report.", "time": 1796124039}
+{"event": "reserve", "id": "E27-nano-scale", "cap": 2.0, "time": 1796124054}
+{"event": "done", "id": "E27-nano-scale", "gpu": "A10G", "seconds": 1191.0, "cost": 0.4003, "note": "24 concurrent shards, balanced by phone count, 120 clips, 0 rejected. Generation RTF 0.0168 (43.7x vs PyTorch); end-to-end RTF 0.1052 (7.0x). Aggregate GPU-seconds from Modal report.", "time": 1796124218}
+{"event": "reserve", "id": "E27-nano-scale", "cap": 2.0, "time": 1796124222}
+{"event": "done", "id": "E27-nano-scale", "gpu": "A10G", "seconds": 1755.0, "cost": 0.5899, "note": "48 concurrent shards, 120 clips, 0 rejected. Generation RTF 0.0151 (48.3x vs PyTorch); end-to-end RTF 0.1646 (4.4x). Diminishing returns: 2-4 clips per shard. Aggregate GPU-seconds from Modal report.", "time": 1796124463}
+{"event": "reserve", "id": "E27-nano-scale", "cap": 2.0, "time": 1796124507}
+{"event": "done", "id": "E27-nano-scale", "gpu": "A10G", "seconds": 1874.0, "cost": 0.6299, "note": "600 rows x 2 voices = 1200 clips, 12 shards, 0 rejected. Generation RTF 0.0097 (75.7x vs PyTorch); end-to-end RTF 0.0259 (28.3x). Aggregate GPU-seconds from Modal report.", "time": 1796124733}
+{"event": "reserve", "id": "E27-score-nano", "cap": 0.5, "time": 1796124794}
+{"event": "done", "id": "E27-score-nano", "gpu": "T4", "seconds": 331.0, "cost": 0.0597, "note": "Frozen sheet v3.2 on 120 nano batch clips: 77 accepted, 43 rejected. Score wall 317 s + load. Billed from Modal report.", "time": 1796125193}
+{"event": "reserve", "id": "E28-r3-bulk", "cap": 8.0, "time": 1796126942}
+{"event": "done", "id": "E28-r3-bulk", "gpu": "A10G", "seconds": 7614.0, "cost": 2.5592, "note": "Full round-3 render: 15343/15344 clips, 1 pace_cap drop, 8 shards, 0 other rejects. Generation RTF 0.0082 (89.0x vs PyTorch); end-to-end RTF 0.0090 (81.4x). Aggregate GPU-seconds from Modal report.", "time": 1796127924}
+{"event": "reserve", "id": "E28-r3-score", "cap": 10.0, "time": 1796127928}
+{"event": "done", "id": "E28-r3-score", "gpu": "T4", "seconds": 19126.0, "cost": 3.448, "note": "FAILED: Whisper transcript held a number past the cardinal range in _spell_percent; 11388/15343 clips scored before the crash. Fixed with a ValueError fallback in tiny_voca.text and a regression test. Aggregate GPU-seconds from Modal report.", "time": 1796130532}
+{"event": "reserve", "id": "E28-r3-score", "cap": 7.0, "time": 1796130544}
+{"event": "done", "id": "E28-r3-score", "gpu": "T4", "seconds": 17861.0, "cost": 3.2199, "note": "Full score: 15343 clips, 11066 accepted (72.1%), 8 T4 shards, 2856.7 s wall. Aggregate GPU-seconds from Modal report.", "time": 1796133424}
+{"event": "reserve", "id": "E28-r3-publish", "cap": 2.0, "time": 1796136328}
+{"event": "done", "id": "E28-r3-publish", "gpu": "cpu", "seconds": 400.0, "cost": 0.0183, "note": "Modal->HF direct publish, 10,436 clips, course excluded", "time": 1796137706}
+{"event": "reserve", "id": "E28-r3-publish-course", "cap": 2.0, "time": 1796138468}
+{"event": "done", "id": "E28-r3-publish-course", "gpu": "cpu", "seconds": 400.0, "cost": 0.0183, "note": "course included republish, 11,066 clips", "time": 1796138775}
+{"event": "reserve", "id": "E29-aligner", "cap": 0.6, "time": 1796140575}
+{"event": "done", "id": "E29-aligner", "gpu": "cpu", "seconds": 660.0, "cost": 0.0303, "note": "E29 aligner onset AR calibration, measure-only (docs/plan-parked.md 1). Modal cpu (4 cores), 11 min wall (18:12-18:23 EET), 202 published round-3 validation clips (the real split size; the plan's 800 assumed more). Suggested offset +4.2 ms vs current -19 ms -> outside the +/-5 ms keep window, so per the decision rule this escalates to Abdullah rather than being adopted.", "time": 1796142319}
+{"event": "reserve", "id": "E29-aligner-b", "cap": 0.4, "time": 1796156472}
+{"event": "done", "id": "E29-aligner-b", "gpu": "cpu", "seconds": 904.0, "cost": 0.0414, "note": "E29 option (b): HUMAN CONTROL, same probe on human Arabic (ClArTTS test, 150 clips, 24 kHz). Result -14.7 ms (fricative>vowel -10.7, vowel>fricative -18.7), flip_found 0.69-0.85: the probe recovers the English-era value on human speech, so the probe is sound and the teacher's +4.2 ms is a real difference, not estimator noise. Four containers: one killed after rejecting tunis-ai (Buckwalter text), one ClArTTS at 40.1 kHz rejected by the 24 kHz guard, one stray relaunch, one good. 904 container-seconds total, all cpu.", "time": 1796157346}
+{"event": "reserve", "id": "E29-aligner-c", "cap": 0.3, "time": 1796157558}
+{"event": "reserve", "id": "E30-smoke-prepare", "cap": 0.1, "time": 1796157576}
+{"event": "reserve", "id": "E30-smoke-annotate", "cap": 0.25, "time": 1796157576}
