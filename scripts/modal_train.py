@@ -49,7 +49,7 @@ runs = modal.Volume.from_name("tiny-voca-runs", create_if_missing=True)
 corpus = modal.Volume.from_name("tiny-voca-corpus", create_if_missing=True)
 
 
-@app.function(image=image, gpu="A10G", cpu=2.0, memory=12288, timeout=12 * 3600,   # the feature cache is ~6 GB
+@app.function(image=image, gpu="A10G", cpu=2.0, memory=24576, timeout=12 * 3600,   # feature cache: v1 ~6 GB, round 3 ~10 GB (8.4 GiB of tensors)
               volumes={"/root/runs": runs, "/root/corpus": corpus})
 def train(name, steps=60000, batch_frames=9000, max_seconds=20000, resume=False, deadline=None,
           annotations="annotations", init_from="", new_data=False, extra=()):
@@ -135,7 +135,7 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
     if reservation.returncode != 0:
         sys.exit(reservation.stderr or reservation.stdout)
     print(reservation.stdout.strip(), flush=True)
-    limit = int(cap / (1.10 * 1.30) * 3600) - 600           # A10G price; 1.3 covers 2 CPUs + 12 GiB; minus start-up
+    limit = int(cap / (1.10 * 1.30) * 3600) - 600           # A10G price; 1.3 covers 2 CPUs + 24 GiB (1.26); minus start-up
     if max_seconds > limit:
         print(f"max-seconds {max_seconds} lowered to {limit} to stay inside the cap", flush=True)
         max_seconds = limit
@@ -153,4 +153,4 @@ def main(name: str = "v1", steps: int = 60000, batch_frames: int = 9000, max_sec
     result["wall_seconds"] = round(time.time() - launched)   # covers every container; "seconds" is only the last one
     print(json.dumps(result), flush=True)
     print(f"close the ledger with: python3 scripts/budget.py done {budget_id} --gpu A10G "
-          f"--seconds {round(result['wall_seconds'] * 13 / 11)}   # wall time, scaled 13/11 for 2 CPUs + 12 GiB")
+          f"--seconds {round(result['wall_seconds'] * 29 / 23)}   # wall time, scaled 29/23 for 2 CPUs + 24 GiB")

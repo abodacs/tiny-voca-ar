@@ -95,3 +95,5 @@
 {"event": "reserve", "id": "E30-annotate", "cap": 2.4, "time": 1796158623}
 {"event": "reserve", "id": "E17-smoke-a", "cap": 0.5, "time": 1796158627}
 {"event": "reserve", "id": "E26-A6", "cap": 0.6, "time": 1796158628}
+{"event": "done", "id": "E17-smoke-a", "gpu": "A10G", "seconds": 223.0, "cost": 0.075, "note": "X2 arm A (mpd,mrd): 300-step branch from v1/last.pt on r3-smoke; branched, losses finite (29.7 -> 10.6), 2.47 steps/s, val predicted_mel 1.24 -> 0.594, duration_length_ratio 1.38 -> 1.00, pause_accuracy 0.872 -> 0.974; 189 s wall x 13/11", "time": 1796158846}
+{"event": "done", "id": "E26-A6", "gpu": "A10G", "seconds": 305.0, "cost": 0.1025, "note": "X2 arm B (mpd,mrd,mrd-complex,msd): 300-step branch from v1/last.pt on r3-smoke; 8 critics loaded, 6 fresh (mrdc512/1024/2048, msd1/2/4), GAN ramp restarted; 8.56M critic params fit at batch-frames 9000; 1.57 steps/s (arm A 2.47); val predicted_mel 1.24 -> 0.590; 258 s wall x 13/11", "time": 1796158927}

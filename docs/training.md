@@ -282,6 +282,28 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
 | **X4** | Do the stronger critics remove the buzz? | Two arms from `v1/last.pt`, same data, seed and steps: +6,000 steps each (`--steps 85955`). Arm A `mpd,mrd`. Arm B adds `mrd-complex,msd`. Evaluate both. Blind A/B pack for Abdullah | Arm B wins only if: high-band HNR lower (closer to the teacher's 3.7 dB); WER not worse than A by more than 0.01; UTMOS not lower; Abdullah prefers B or hears no difference. Else A wins. Meter: `scripts/buzz_meter.py` | 2.40 | E26 A7 + E17 leg 1 |
 | **X5** | How good is v2 at the plateau? | `--resume` the winning arm to `--steps 99955`. Evaluate every 5,000 steps | Stop rule (section 7). Then the "better" rule (section 8) | 2.60 to 3.40 | E17 leg 2 |
 
+**Results so far (2026-12-01):**
+
+- **X1 passed** (0.09 USD). 502 of 502 clips prepared and annotated, 0 rejects. Voices map to 7001/7003. Median
+  pace 11.4 phones/s (8.6 to 16.3). Annotation took 253 s on a T4. The first try was cancelled when the laptop lost
+  DNS: a `.remote()` call dies with the client even under `--detach`. Both launchers now use `.spawn()`.
+- **X2 passed** (0.18 USD). Both arms branched from `v1/last.pt`, finite losses, exit 0, no out-of-memory at
+  9,000 frames.
+
+  | | Arm A `mpd,mrd` | Arm B `mpd,mrd,mrd-complex,msd` |
+  |---|---:|---:|
+  | Critic parameters | 2.69M | 8.56M (8 loaded, 6 fresh) |
+  | Speed | **2.47 steps/s** | **1.57 steps/s** |
+  | Loss, first → step 80,255 | 29.7 → 10.6 | 29.0 → 9.7 |
+  | `validation_predicted_mel`, step 80,000 → 80,255 | 1.24 → 0.594 | 1.24 → 0.590 |
+  | `validation_duration_length_ratio` | 1.38 → 1.00 | 1.38 → 1.00 |
+  | `validation_pause_accuracy` | 0.872 → 0.974 | 0.872 → 0.974 |
+
+  v1's slow pace (length ratio 1.38) is gone after 300 steps. Pause accuracy 0.974 says the −19 ms aligner offset
+  is fine. These are 300 smoke clips, so the numbers show the code works, not the quality.
+- **Memory fix before X4:** the round-3 feature cache is about 8.4 GiB of tensors (v1: 5.0). The trainer container
+  had 12 GiB, so `scripts/modal_train.py` now asks for 24 GiB (the scale for the ledger is 29/23).
+
 **Why 6,000 steps per arm.** New critics restart the GAN fade-in (`--gan-ramp 3000`). At 6,000 steps, arm B has
 3,000 steps at full strength. A shorter arm would compare a critic that has barely started.
 
@@ -442,18 +464,22 @@ The corpus gate `buzz_max_flatness` is a different, full-band check. Do not use 
 
 ## 10. Cost and budget
 
-Basis: E4 (v1 annotation, 6,179 clips: prepare 0.38 + annotate 1.01 USD) and E5b (0.173 USD per 1,000 A10G steps,
-CPU and memory scaling included). Arm B speed is unknown until X2; the high estimate assumes 1.3× slower.
+Basis: E4 (v1 annotation, 6,179 clips: prepare 0.38 + annotate 1.01 USD) and the X2 speeds with the 24 GiB
+container: arm A about **0.17 USD per 1,000 steps** (2.47 steps/s), arm B about **0.27 USD** (1.57 steps/s).
 
-| Item | Low | High |
+| Item | Estimate | Measured |
 |---|---:|---:|
-| X1 annotation smoke | 0.05 | 0.10 |
-| X2 trainer smoke, both arms | 0.10 | 0.20 |
-| X3 teacher on 43 cases | 0.05 | 0.10 |
-| E30 full annotation (11,066 clips, about 1.8× v1) | 2.00 | 2.60 |
-| X4 buzz A/B, 2 × 6,000 steps | 2.10 | 2.40 |
-| X5 continue the winner, about 14,000 steps | 2.45 | 3.20 |
-| **Total** | **6.75** | **8.60** |
+| X1 annotation smoke | 0.05–0.10 | **0.09** |
+| X2 trainer smoke, both arms | 0.10–0.20 | **0.18** |
+| X3 teacher on 43 cases | 0.05–0.10 | not run (needs a VoxCPM2 eval stage) |
+| E30 full annotation (11,066 clips) | 2.00–2.60 | running |
+| X4 buzz A/B, 2 × 6,000 steps: A 1.03 + B 1.62 + starts and saves | 2.75 | — |
+| X5 continue the winner, about 14,000 steps | 2.40 (A wins) to 3.80 (B wins) | — |
+| **Total** | **7.4–9.4** | |
+
+Free on 2026-12-01 after X2, with E30 reserved at 3.60: **5.62 USD.** E30 should close near 2.00, which leaves about
+7.2 for X4 + X5 (2.75 + up to 3.80 = 6.55). It fits, with little margin if arm B wins. If more steps are needed,
+ask Abdullah first.
 
 **Approved 2026-12-01 (Abdullah):** the ledger cap is raised by 6 USD (52 → 58), which covers the high estimate
 with a small margin. Free after the raise: about 9.4 USD.
