@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import runtime from "../public/runtime/assets/config.json";
-import { CASE_VOICES, MODEL, cases } from "./data";
+import { CASE_VOICES, cases, kindLabel, MODEL, VOICES, voiceLabel } from "./data";
 
 const site = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
@@ -34,6 +34,22 @@ describe("pages", () => {
   it.each(["src/pages/index.astro", "src/pages/cases.astro"])("%s types no voice name", (page) => {
     const source = readFileSync(site(page), "utf8");
     for (const name of ["F2", "M2", "7001", "7003"]) expect(source).not.toMatch(new RegExp(`\\b${name}\\b`));
+  });
+});
+
+describe("friendly labels", () => {
+  it("names every model voice without showing its slot id", () => {
+    expect(VOICES.map((voice) => voice.id)).toEqual([...MODEL.voices]);
+    for (const voice of VOICES) {
+      expect(voice.label).not.toBe(voice.id);
+      expect(voice.label).toMatch(/[؀-ۿ]/);
+      expect(voiceLabel(voice.id)).toBe(voice.label);
+    }
+    expect(voiceLabel("unknown-voice")).toBe("unknown-voice");
+  });
+
+  it("names every case kind in Arabic", () => {
+    for (const item of cases) expect(kindLabel(item.kind), item.kind).toMatch(/[؀-ۿ]/);
   });
 });
 

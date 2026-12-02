@@ -19,6 +19,20 @@ export const MODEL = {
   defaultVoice: runtime.voices.includes("7003") ? "7003" : runtime.voices[0],
 } as const;
 
+/**
+ * Friendly names for the model's voice slots, in config order. The site never shows a slot id: a slot
+ * without a name here falls back to its own id, so a new voice still appears instead of disappearing.
+ */
+const VOICE_NAMES: readonly string[] = ["الراوي الأول", "الراوي الثاني"];
+
+export const VOICES: ReadonlyArray<{ id: string; label: string }> = MODEL.voices.map((id, index) => ({
+  id,
+  label: VOICE_NAMES[index] ?? id,
+}));
+
+/** The friendly name of a voice, or its id when the model does not ship that voice. */
+export const voiceLabel = (id: string): string => VOICES.find((voice) => voice.id === id)?.label ?? id;
+
 const KIND_LABELS: Readonly<Record<string, string>> = {
   short: "قصيرة",
   medium: "متوسطة",
@@ -36,8 +50,13 @@ const KIND_LABELS: Readonly<Record<string, string>> = {
 /** Derived from the manifest so a new kind reaches the filter automatically. */
 export const KINDS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "all", label: "كل الحالات" },
-  ...[...new Set(cases.map((item) => item.kind))].map((id) => ({ id, label: KIND_LABELS[id] ?? id })),
+  ...[...new Set(cases.map((item) => item.kind))].map((id) => ({ id, label: kindLabel(id) })),
 ];
+
+/** The Arabic name of a case kind, or the raw kind when no name is mapped yet. */
+export function kindLabel(kind: string): string {
+  return KIND_LABELS[kind] ?? kind;
+}
 
 export const PRESETS: ReadonlyArray<{ label: string; text: string }> = [
   { label: "تحية", text: "مَرْحَبًا! هَذَا نَمُوذَجٌ صَغِيرٌ يُحَوِّلُ النَّصَّ إِلَى كَلَامٍ، وَيَعْمَلُ كُلُّهُ فِي مُتَصَفِّحِكَ." },

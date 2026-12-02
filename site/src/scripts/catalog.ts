@@ -5,11 +5,14 @@ import { digitsText, fmt, stampText } from "./format";
 const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause"));
 const dataNode = document.getElementById("case-data");
 const extras: CaseExtra[] = dataNode ? (JSON.parse(dataNode.textContent ?? "[]") as CaseExtra[]) : [];
-// Each list button carries its case's id, kind, status and Arabic text; #case-data holds the rest, in list order.
-const cases: ListCase[] = clauses.map((button, index) => ({
+// Each list button carries its case's id, kind, status, friendly labels and Arabic text; #case-data holds the rest.
+type RowCase = ListCase & { kindLabel: string; voiceLabel: string };
+const cases: RowCase[] = clauses.map((button, index) => ({
   ...extras[index],
   id: button.dataset.id ?? "",
   kind: button.dataset.kind ?? "",
+  kindLabel: button.dataset.kindLabel ?? "",
+  voiceLabel: button.dataset.voiceLabel ?? "",
   status: button.dataset.status === "review" ? "review" : "verified",
   arabic: button.querySelector(".clause-title")?.textContent ?? "",
 }));
@@ -117,7 +120,7 @@ function text(id: string, value: string) {
 
 function renderPairs(item: ListCase) {
   if (!pairs || !pairLinks) return;
-  const rivals = item.pairs.map((id) => byId.get(id)).filter((candidate): candidate is ListCase => Boolean(candidate));
+  const rivals = item.pairs.map((id) => byId.get(id)).filter((candidate): candidate is RowCase => Boolean(candidate));
   pairLinks.replaceChildren();
   for (const rival of rivals) {
     const button = document.createElement("button");
@@ -144,7 +147,7 @@ function select(id: string) {
   }
   const index = cases.indexOf(item) + 1;
   text("detail-number", String(index).padStart(2, "0"));
-  text("detail-id", `${item.id} · ${item.kind} · الصوت ${item.voice}`);
+  text("detail-id", `${item.kindLabel} · ${item.voiceLabel}`);
   text("detail-arabic", item.arabic);
   text("ev-wer", fmt(item.evidence.wer));
   text("ev-teacher", fmt(item.evidence.teacherWer));

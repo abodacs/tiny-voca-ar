@@ -1,6 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { MODEL, PRESETS } from "../data";
+import { MODEL, PRESETS, VOICES } from "../data";
 ---
 
 <SiteLayout title="tiny-voca-ar — الاستوديو" description="نطق العربية المُشكَّلة داخل متصفّحك: نموذج 4.5 مليون معامل يعمل محليًّا، يقرأ النص كما كُتب ولا يترجم، ولا شيء يغادر جهازك.">
@@ -25,9 +25,9 @@ import { MODEL, PRESETS } from "../data";
         <fieldset class="grid gap-1.5 min-w-0">
           <legend class="text-sm font-normal text-muted p-0">الصوت</legend>
           <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
-            {MODEL.voices.map((name, index) => (
+            {VOICES.map((voice, index) => (
               <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
-                <input type="radio" name="voice" value={String(index)} checked={name === MODEL.defaultVoice} class="sr-only" /><span dir="ltr">{name}</span>
+                <input type="radio" name="voice" value={String(index)} checked={voice.id === MODEL.defaultVoice} class="sr-only" /><span>{voice.label}</span>
               </label>
             ))}
           </div>
@@ -68,7 +68,7 @@ import { MODEL, PRESETS } from "../data";
       <audio id="audio" controls class="w-full"></audio>
       <div class="wave h-12 my-3 mb-5" id="wave" role="slider" tabindex="0" aria-label="الموجة الصوتية: انقر أو استخدم الأسهم للتنقل في الصوت." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
       <dl class="evidence grid grid-cols-2 sm:grid-cols-4 gap-0 mb-4 border-t border-line tabular-nums">
-        <div><dt>الصوت</dt><dd id="m-audio">—</dd></div>
+        <div><dt>المدة</dt><dd id="m-audio">—</dd></div>
         <div><dt>زمن التوليد</dt><dd id="m-time">—</dd></div>
         <div><dt>السرعة</dt><dd id="m-speed">—</dd></div>
         <div><dt>التحويل الصوتي</dt><dd id="m-phonemes">—</dd></div>
@@ -89,7 +89,7 @@ import { MODEL, PRESETS } from "../data";
     <dl class="facts grid grid-cols-2 sm:grid-cols-4 gap-0 block-section mb-0 border-t border-line">
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr">4.5M</b><span class="meta text-muted">معامل — مولّد الموجة مضمَّن</span></div>
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr">24 kHz</b><span class="meta text-muted">إخراج أحادي القناة</span></div>
-      <div class="py-4 pe-3 border-b border-line"><b class="figure">صوتان</b><span class="meta text-muted" dir="auto">{MODEL.voices.join(" و ")} — فصحى حديثة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure">صوتان</b><span class="meta text-muted" dir="auto">{VOICES.map((voice) => voice.label).join(" و")} — فصحى حديثة</span></div>
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr" translate="no">Apache-2.0</b><span class="meta text-muted">للشيفرة والأوزان</span></div>
     </dl>
 
