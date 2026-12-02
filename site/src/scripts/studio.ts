@@ -19,6 +19,9 @@ const echoMode = el<HTMLInputElement>("echo-mode");
 const echoOutput = el<HTMLElement>("echo-output");
 
 let ready = false;
+let loading = false;
+// The model may load before speak is pressed (warmUp). Until the first press, its progress stays off screen.
+let pressed = false;
 let busy = false;
 let loadFailed = false;
 let request = 0;
@@ -120,11 +123,12 @@ function ensureWorker(): Worker {
   worker = new Worker("/runtime/worker.js");
   worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
     if (data.type === "status") {
-      setStatus(translateStatus(data.text), data.progress ?? null);
+      if (pressed) setStatus(translateStatus(data.text), data.progress ?? null);
     } else if (data.type === "ready") {
       ready = true;
+      loading = false;
       rate = data.sampleRate;
-      setStatus(translateStatus("Ready."));
+      if (pressed) setStatus(translateStatus("Ready."));
       update();
       if (pendingSpeak) {
         const req = pendingSpeak;
@@ -172,6 +176,7 @@ function ensureWorker(): Worker {
       live?.stop();
       if (!ready) {
         loadFailed = true;
+        loading = false;
         setStatus(data.plain ? translateStatus(data.message) : translateStatus("Could not start the model. Reload the page to try again."), null, "error");
       } else {
         setStatus(data.plain ? translateStatus(data.message) : translateStatus("Synthesis failed. Reload the page and speak again."), null, "error");
@@ -181,11 +186,19 @@ function ensureWorker(): Worker {
   };
   worker.onerror = () => {
     if (!ready) loadFailed = true;
+    loading = false;
     busy = false;
     setStatus(translateStatus("Could not start the model. Reload the page to try again."), null, "error");
     update();
   };
   return worker;
+}
+
+/** Start the model download (about 30 MB) once. Called on a speak press, or earlier on a sign of intent. */
+function warmUp() {
+  if (ready || loading || loadFailed) return;
+  loading = true;
+  ensureWorker().postMessage({ type: "load" });
 }
 
 // Character-echo test: stream the input one character at a time with browser APIs only.
@@ -255,11 +268,12 @@ speak?.addEventListener("click", () => {
   listen();
   update();
   const checked = document.querySelector<HTMLInputElement>('input[name="voice"]:checked');
-  const req = { text: text.value, voice: Number(checked?.value ?? 1), speed: Number(speed?.value ?? 1.3) };
+  const req = { text: text.value, voice: Number(checked?.value ?? 0), speed: Number(speed?.value ?? 1) };
+  pressed = true;
   if (!ready) {
     pendingSpeak = req;
     setStatus("جارٍ تحميل النموذج — يحدث مرة واحدة فقط…", 0);
-    ensureWorker().postMessage({ type: "load" });
+    warmUp();
   } else {
     setStatus(bare ? "يقرأ النص العارى وقد يُخطئ…" : "يقرأ الآن…", 0);
     ensureWorker().postMessage({ type: "speak", id: request, ...req });
@@ -286,6 +300,14 @@ cancel?.addEventListener("click", () => {
 });
 
 text?.addEventListener("input", update);
+
+// Intent: a pointer on speak, focus on it, or the first edit of the text. A page view alone never loads the model.
+function intent() {
+  if (!echoMode?.checked) warmUp();
+}
+speak?.addEventListener("pointerenter", intent);
+speak?.addEventListener("focus", intent);
+text?.addEventListener("input", intent, { once: true });
 text?.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !speak?.disabled) speak?.click();
 });

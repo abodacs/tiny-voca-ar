@@ -15,7 +15,7 @@ Output: `site/dist/`. Deploy on Cloudflare Pages with root directory `site`, bui
 
 ## Data and assets
 
-The source of truth is the Python project. Regenerate the case manifest and audio before a build:
+The source of truth is the Python project. Regenerate the case manifest and audio (both voices of the released checkpoint) before a build:
 
 ```sh
 /home/abdullah/miniconda3/bin/python3 scripts/export_site_cases.py
@@ -25,10 +25,10 @@ Copy the browser runtime and self-hosted assets once:
 
 ```sh
 mkdir -p site/public/runtime/assets site/public/fonts
-cp web/public/worker.js web/public/player.js site/public/runtime/
-cp web/public/assets/text.py site/public/runtime/assets/
-# model + config come from the release repo (step 79,955, v0.1.0):
-# hf download abdullah/tiny-voca-ar onnx/model.onnx onnx/model.json --local-dir /tmp/hf-model
+# The front end must be the exact file that trained the model: the worker refuses a fingerprint mismatch.
+cp src/tiny_voca/text.py site/public/runtime/assets/text.py
+# model + config come from the release repo (v0.2.0, step 35,000, voices 7001 and 7003):
+hf download abdullah/tiny-voca-ar-v2 onnx/model.onnx onnx/model.json --revision v0.2.0 --local-dir /tmp/hf-model
 cp /tmp/hf-model/onnx/model.onnx site/public/runtime/assets/model.onnx
 cp /tmp/hf-model/onnx/model.json site/public/runtime/assets/config.json
 # Thmanyah typeface (licensed font family, woff2): see the licence PDF in the font folder

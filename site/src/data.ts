@@ -1,4 +1,5 @@
 import raw from "./data/cases.json";
+import runtime from "../public/runtime/assets/config.json";
 import { ManifestSchema, type Case } from "./types";
 
 const manifest = ManifestSchema.parse(raw);
@@ -6,6 +7,17 @@ const manifest = ManifestSchema.parse(raw);
 export const cases: readonly Case[] = manifest.cases;
 export const source = manifest.source;
 export const checkpoint = manifest.checkpoint;
+/** Voices of the case register, primary first (from the manifest, never typed here). */
+export const CASE_VOICES: readonly string[] = manifest.voices;
+
+/** The model the studio loads: its voices and step come from the shipped runtime config. */
+export const MODEL = {
+  release: "v0.2.0",
+  step: runtime.step,
+  voices: runtime.voices as readonly string[],
+  /** Checked when the page opens: the primary voice when the model has it, else its first voice. */
+  defaultVoice: runtime.voices.includes("7003") ? "7003" : runtime.voices[0],
+} as const;
 
 const KIND_LABELS: Readonly<Record<string, string>> = {
   short: "قصيرة",

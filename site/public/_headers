@@ -1,3 +1,11 @@
+# Cross-origin isolation, so the studio's model can run on several threads (SharedArrayBuffer).
+# COEP must also be on worker.js and on ONNX Runtime's .mjs (its thread workers), so it covers every path.
+# require-corp: every resource is same-origin, and Safari does not support "credentialless".
+# A cross-origin resource added later needs a Cross-Origin-Resource-Policy header (or CORS), or it is blocked.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
 # Content-hashed build assets never change under the same name.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
@@ -9,3 +17,29 @@
 # Case recordings: regenerated only on a new export.
 /audio/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Studio runtime. The rules below must not overlap: Cloudflare joins two matching Cache-Control values.
+# HTML keeps the host default (revalidate on every visit).
+
+# Pinned Pyodide and ONNX Runtime builds: stable names, the files of one build must match.
+# To upgrade, put the new build in a new folder and point worker.js at it. Never replace files in place.
+/runtime/vendor/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# model.onnx, config.json, and text.py change together, and the worker refuses a front-end fingerprint mismatch.
+# So no max-age here: every use revalidates with the ETag (a 304 costs no body bytes).
+# config.json is fetched without a version, and the HTML (always fresh) holds its voices and step; a cached
+# old copy beside a new text.py breaks the studio. model.onnx and text.py are fetched as ?v=VERSION and kept
+# in the worker's Cache Storage, so a repeat visit does not ask the network for them at all.
+/runtime/assets/*
+  Cache-Control: public, no-cache
+
+# worker.js holds VERSION, which picks the model and text.py, and its messages must match the page script.
+# A stale worker.js beside a fresh config.json fails the fingerprint check. So it revalidates like assets/.
+/runtime/worker.js
+  Cache-Control: public, no-cache
+
+# The studio page's audio player: small, and its interface rarely changes. After a deploy, an old copy can
+# serve for up to 5 minutes, then once more while it refreshes in the background.
+/runtime/player.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600

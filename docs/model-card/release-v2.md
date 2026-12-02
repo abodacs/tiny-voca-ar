@@ -23,9 +23,9 @@ The model was trained from scratch, with no pre-trained weights, for {{STEP}} st
 synthetic speech) that passed every screening check. The model trained on {{TRAIN_CLIPS}} of them; the rest failed
 phoneme alignment or were held out for validation.
 
-**Not cleared for client use.** The voice-rights question is still open, part of the training text has no clear
-redistribution licence (see [Training data](#training-data)), and a native speaker has not yet listened through
-gate H4 (see [Limitations](#limitations)).
+> [!WARNING]
+> Not cleared for client use. The voice-rights question is open, and no native speaker has listened through
+> gate H4 (see [Limitations](#limitations)).
 
 | | |
 |---|---|
@@ -35,7 +35,7 @@ gate H4 (see [Limitations](#limitations)).
 | Input | Fully diacritized Modern Standard Arabic. Digits, phone numbers, dates, order ids and IBANs are spelled out by the front end |
 | Pretrained weights in the model | None |
 | Licence | Apache-2.0 (see NOTICE.md) |
-| Dataset | [{{DATASET}}](https://huggingface.co/datasets/{{DATASET}}) (private) |
+| Dataset | [{{DATASET}}](https://huggingface.co/datasets/{{DATASET}}) |
 
 ## Files
 
@@ -159,7 +159,38 @@ that designed it, has not been settled for this project. Do not use the model fo
 - The number rules cover the forms listed in Input. The front end reads other forms plainly or digit by digit.
   These include currencies beyond plain amounts, ordinals in running text, and mixed scripts.
 
-## Credits
+## Built with
 
-- Model and training code: tiny-voca by Muhammed Nazeem, Apache-2.0.
-- Teacher: VoxCPM2 by OpenBMB, Apache-2.0.
+| Project | Role | Licence |
+|---|---|---|
+| [tiny-voca](https://github.com/n4ze3m/tiny-voca) by Muhammed Nazeem | Model architecture, training recipe, and inference code | Apache-2.0 |
+| [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) ([OpenBMB/VoxCPM](https://github.com/OpenBMB/VoxCPM)) | Teacher: both voice designs and all training audio | Apache-2.0 |
+| [nanovllm-voxcpm](https://github.com/a710128/nanovllm-voxcpm) | Batched teacher inference | MIT |
+| [PyTorch](https://pytorch.org) and [ONNX Runtime](https://onnxruntime.ai) | Training, inference, and the ONNX export | BSD-3-Clause, MIT |
+| [wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) | Forced alignment for training, and judge 1 | Apache-2.0 |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with Whisper large-v3-turbo | Word error rate and digit checks | MIT |
+| [stt-arabic-whisper-finetuned-diactires](https://huggingface.co/NightPrince/stt-arabic-whisper-finetuned-diactires) | Judge 2: vowels heard by a diacritizing ASR | See the model card |
+| [SpeechMOS](https://github.com/tarepan/SpeechMOS) (UTMOS22 strong) | Predicted naturalness | MIT |
+| [librosa](https://librosa.org) | Pitch (pYIN) for training targets and the sound gates | ISC |
+| [Modal](https://modal.com) and [trackio](https://github.com/gradio-app/trackio) | GPU training and run tracking | Service, MIT |
+
+The training data is [{{DATASET}}](https://huggingface.co/datasets/{{DATASET}}); its card cites the text and
+diacritization tools. The code is at [abodacs/tiny-voca-ar](https://github.com/abodacs/tiny-voca-ar).
+
+## Cite
+
+```bibtex
+@misc{tinyvocaar_{{TAG_ID}},
+  title  = {tiny-voca-ar {{TAG}}: a small two-voice Modern Standard Arabic text-to-speech model},
+  author = {Abdullah},
+  year   = {2026},
+  url    = {https://huggingface.co/{{REPO}}}
+}
+
+@software{nazeem_tinyvoca_2026,
+  title  = {tiny-voca: a 4.5M-parameter two-voice English text-to-speech model},
+  author = {Nazeem, Muhammed},
+  year   = {2026},
+  url    = {https://huggingface.co/n4ze3m/tiny-voca}
+}
+```

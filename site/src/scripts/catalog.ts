@@ -1,13 +1,23 @@
-import type { Case } from "../types";
+import type { CaseExtra, ListCase } from "./case-data";
 import { attachSeek, el } from "./dom";
 import { digitsText, fmt, stampText } from "./format";
 
+const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause"));
 const dataNode = document.getElementById("case-data");
-const cases: Case[] = dataNode ? (JSON.parse(dataNode.textContent ?? "{}") as { cases: Case[] }).cases : [];
+const extras: CaseExtra[] = dataNode ? (JSON.parse(dataNode.textContent ?? "[]") as CaseExtra[]) : [];
+// Each list button carries its case's id, kind, status and Arabic text; #case-data holds the rest, in list order.
+const cases: ListCase[] = clauses.map((button, index) => ({
+  ...extras[index],
+  id: button.dataset.id ?? "",
+  kind: button.dataset.kind ?? "",
+  status: button.dataset.status === "review" ? "review" : "verified",
+  arabic: button.querySelector(".clause-title")?.textContent ?? "",
+}));
 const byId = new Map(cases.map((item) => [item.id, item]));
 
 const search = el<HTMLInputElement>("search");
 const kind = el<HTMLSelectElement>("kind");
+const voice = el<HTMLSelectElement>("voice");
 const status = el<HTMLSelectElement>("status");
 const model = el<HTMLSelectElement>("model");
 const count = el<HTMLOutputElement>("count");
@@ -18,11 +28,11 @@ const wave = el<HTMLDivElement>("detail-wave");
 const pairs = el<HTMLDivElement>("detail-pairs");
 const pairLinks = el<HTMLDivElement>("pair-links");
 const note = el<HTMLSpanElement>("copy-status");
-const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause"));
 
 const params = new URLSearchParams(window.location.search);
 if (search) search.value = params.get("q") ?? "";
 if (kind) kind.value = params.get("kind") ?? "all";
+if (voice) voice.value = params.get("voice") ?? "all";
 if (status) status.value = params.get("status") ?? "all";
 if (model) model.value = params.get("model") ?? "student";
 
@@ -32,7 +42,8 @@ function writeUrl() {
   if (!search || !kind || !status || !model) return;
   const next = new URLSearchParams(window.location.search);
   const fields: Array<[string, string, string]> = [
-    ["q", search.value, ""], ["kind", kind.value, "all"], ["status", status.value, "all"], ["model", model.value, "student"],
+    ["q", search.value, ""], ["kind", kind.value, "all"], ["voice", voice?.value ?? "all", "all"], ["status", status.value, "all"],
+    ["model", model.value, "student"],
   ];
   for (const [key, value, fallback] of fields) {
     if (value === fallback) next.delete(key); else next.set(key, value);
@@ -42,9 +53,10 @@ function writeUrl() {
   window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
 }
 
-function visible(item: Case): boolean {
+function visible(item: ListCase): boolean {
   const q = (search?.value ?? "").trim().toLocaleLowerCase();
   if (kind && kind.value !== "all" && item.kind !== kind.value) return false;
+  if (voice && voice.value !== "all" && item.voice !== voice.value) return false;
   if (status && status.value !== "all" && item.status !== status.value) return false;
   if (q && !item.id.toLocaleLowerCase().includes(q) && !item.arabic.toLocaleLowerCase().includes(q)) return false;
   return true;
@@ -86,7 +98,7 @@ function seededHeight(seed: string, index: number): number {
   return 6 + (Math.abs(hash) % 44);
 }
 
-function drawWave(item: Case) {
+function drawWave(item: ListCase) {
   if (!wave) return;
   wave.replaceChildren();
   const bars = Math.max(24, Math.min(240, Math.floor(wave.clientWidth / 5)));
@@ -103,11 +115,9 @@ function text(id: string, value: string) {
   if (node) node.textContent = value;
 }
 
-function renderPairs(item: Case) {
+function renderPairs(item: ListCase) {
   if (!pairs || !pairLinks) return;
-  const rivals = item.rivals
-    .map((arabic) => cases.find((candidate) => candidate.arabic === arabic))
-    .filter((candidate): candidate is Case => Boolean(candidate));
+  const rivals = item.pairs.map((id) => byId.get(id)).filter((candidate): candidate is ListCase => Boolean(candidate));
   pairLinks.replaceChildren();
   for (const rival of rivals) {
     const button = document.createElement("button");
@@ -134,7 +144,7 @@ function select(id: string) {
   }
   const index = cases.indexOf(item) + 1;
   text("detail-number", String(index).padStart(2, "0"));
-  text("detail-id", `${item.id} · ${item.kind}`);
+  text("detail-id", `${item.id} · ${item.kind} · الصوت ${item.voice}`);
   text("detail-arabic", item.arabic);
   text("ev-wer", fmt(item.evidence.wer));
   text("ev-teacher", fmt(item.evidence.teacherWer));
@@ -160,7 +170,7 @@ function select(id: string) {
 for (const button of clauses) {
   button.addEventListener("click", () => select(button.dataset.id ?? ""));
 }
-for (const input of [search, kind, status, model]) {
+for (const input of [search, kind, voice, status, model]) {
   input?.addEventListener("input", applyFilters);
   input?.addEventListener("change", () => {
     if (selectedId) select(selectedId);
@@ -173,6 +183,7 @@ el("copy-link")?.addEventListener("click", () => {
 el("clear-filters")?.addEventListener("click", () => {
   if (search) search.value = "";
   if (kind) kind.value = "all";
+  if (voice) voice.value = "all";
   if (status) status.value = "all";
   applyFilters();
 });

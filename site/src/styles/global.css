@@ -126,6 +126,18 @@
   .clause-state.ok { color: var(--color-ok); }
   .status.error { color: var(--color-accent); }
 
+  /* Case list rows: hundreds, most outside the list's scroll box, so an off-screen row skips style, layout and
+     paint. Its stand-in height is the row's content box (padding and border come on top): an id line, the 2px
+     row gap and a title line; a row under review adds a gap and its flag line. auto keeps a rendered row's height. */
+  .clause {
+    --clause-line: calc(var(--text-sm) * var(--text-sm--line-height));
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--clause-line) + 0.125rem + var(--text-card) * 1.5);
+  }
+  .clause[data-status="review"] {
+    contain-intrinsic-block-size: auto calc(2 * var(--clause-line) + 0.25rem + var(--text-card) * 1.5);
+  }
+
   /* Minimal-pair rival buttons: created by catalog.ts at runtime. */
   .pairs button {
     background: transparent;

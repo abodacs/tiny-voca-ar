@@ -284,7 +284,7 @@ def stage(args):
     accepted_text = ("**Accepted on record:** " + "; ".join(f"`{voice}` {name}" for voice, name in sorted(accepted))
                      + f". {args.accept_note}") if accepted else "Every gate passed for every voice."
     context = {
-        "REPO": args.repo, "DATASET": args.dataset, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
+        "REPO": args.repo, "DATASET": args.dataset, "TAG": args.tag, "TAG_ID": args.tag.replace(".", "_").replace("-", "_"), "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
         "WHEEL": wheel, "SHA_PT": sha256(BUILD / "tiny-voca-ar.pt"), "SHA_ONNX": sha256(BUILD / "onnx" / "model.onnx"),
         "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows, "VOICE_GATE_ROWS": voice_gate_rows,
         "ACCEPTED_MISSES": accepted_text,
