@@ -111,3 +111,28 @@
 {"event": "done", "id": "E24-B2-teacher", "gpu": "A10G", "seconds": 114.0, "cost": 0.0383, "note": "X3 / E24 B2: VoxCPM2 nano read the 43 eval cases x 2 voices (86 clips, 0 rejected), wall of the spawned call", "time": 1796188282}
 {"event": "reserve", "id": "E24-H2-teacher", "cap": 0.6, "time": 1796205219}
 {"event": "done", "id": "E24-H2-teacher", "gpu": "A10G", "seconds": 96.0, "cost": 0.0323, "note": "H2 teacher render: 92 harakat sentences x 2 voices, client wall 96 s", "time": 1796205336}
+{"event": "reserve", "id": "E32-p1-smoke", "cap": 0.15, "time": 1796230989}
+{"event": "done", "id": "E32-p1-smoke", "gpu": "A10G", "seconds": 18.0, "cost": 0.0061, "note": "4-clip pair smoke: device bug found, no data written", "time": 1796231027}
+{"event": "reserve", "id": "E32-p1-smoke2", "cap": 0.15, "time": 1796231048}
+{"event": "done", "id": "E32-p1-smoke2", "gpu": "A10G", "seconds": 14.0, "cost": 0.0047, "note": "4-clip pair smoke green: shapes align, 0.5 s/clip", "time": 1796231070}
+{"event": "reserve", "id": "E32-p1-pairs", "cap": 0.8, "time": 1796231095}
+{"event": "done", "id": "E32-p1-pairs", "gpu": "A10G", "seconds": 9.0, "cost": 0.003, "note": "no-op: vocos_pairs had no CLI, wrote nothing", "time": 1796231320}
+{"event": "reserve", "id": "E32-p1-pairs", "cap": 1.9, "time": 1796231506}
+{"event": "reserve", "id": "E32-p1-pairs", "cap": 1.9, "time": 1796231516}
+{"event": "done", "id": "E32-p1-pairs", "gpu": "A10G", "seconds": 9.0, "cost": 0.003, "note": "NameError: Path not imported; no data written", "time": 1796231573}
+{"event": "reserve", "id": "E32-p1-pairs", "cap": 1.9, "time": 1796231573}
+{"event": "reserve", "id": "E32-p1-pairs", "cap": 1.9, "time": 1796231576}
+{"event": "done", "id": "E32-p1-pairs", "gpu": "A10G", "seconds": 1371.0, "cost": 0.4608, "note": "10,828 train pairs (19.62 h) + 202 validation (0.35 h), 44+1 shards; 0.5 s/clip", "time": 1796232703}
+{"event": "reserve", "id": "E32-p1-probe", "cap": 0.15, "time": 1796232714}
+{"event": "done", "id": "E32-p1-probe", "gpu": "A10G", "seconds": 81.0, "cost": 0.0272, "note": "DataLoader collate: variable frame counts across a batch", "time": 1796232869}
+{"event": "reserve", "id": "E32-p1-probe", "cap": 0.15, "time": 1796233010}
+{"event": "done", "id": "E32-p1-probe", "gpu": "A10G", "seconds": 116.0, "cost": 0.039, "note": "292 steps in 77.5 s = 0.267 s/step, GAN active, mel loss falling", "time": 1796233257}
+{"event": "reserve", "id": "E32-p1-train", "cap": 4.4, "time": 1796233264}
+{"event": "done", "id": "E32-p1-pairs", "gpu": "A10G", "seconds": 0.0, "cost": 0.0, "note": "duplicate reservation closed; the real run is already in the ledger", "time": 1796233407}
+{"event": "done", "id": "E32-p1-train", "gpu": "A10G", "seconds": 0.0, "cost": 0.0, "note": "duplicate reservation closed before launch", "time": 1796233407}
+{"event": "reserve", "id": "E32-p1-train", "cap": 4.4, "time": 1796233417}
+{"event": "done", "id": "E32-p1-train", "gpu": "A10G", "seconds": 9816.0, "cost": 3.2993, "note": "45,000 steps, 2.73 h, mel 34.0 -> ~15, GAN balanced (scale ~1.1)", "time": 1796243272}
+{"event": "reserve", "id": "E32-p1-export", "cap": 0.3, "time": 1796243281}
+{"event": "done", "id": "E32-p1-export", "gpu": "A10G", "seconds": 21.0, "cost": 0.0071, "note": "fp32 54.4 MB + int8 13.9 MB written; parity gate flagged 15% on random noise, to be checked on speech", "time": 1796243443}
+{"event": "reserve", "id": "E32-p1-export2", "cap": 0.3, "time": 1796243726}
+{"event": "done", "id": "E32-p1-export2", "gpu": "A10G", "seconds": 19.0, "cost": 0.0064, "note": "ONNX graph differs from exportable; fetched to diagnose", "time": 1796243859}
