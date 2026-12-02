@@ -510,6 +510,25 @@ Check, in this order:
 After the weights are on Hugging Face, `bash web/fetch_assets.sh <account>/tiny-voca-ar` fetches them instead of
 `--local`.
 
+### 6. The site, measured (v0.2.0)
+
+The site (`site/`) runs the released model in the browser. `site/proof/site_proof.mjs` makes the built site's own
+worker read the 43 eval sentences and the 92 harakat sentences in both voices in headless Chromium. Then
+`site/proof/score_site_proof.sh` scores those clips with the release checks. The commands are in the script header.
+
+Result on 2026-12-02 (local build, v0.2.0 step 35,000; PyTorch release numbers in brackets):
+
+| Voice | Digits | Harakat (H3) | Word error rate | Judge 1 | Speed |
+|---|---|---|---|---|---|
+| `7001` | 67/67 (67/67) | 90/92, misses شِعْرٌ, عِقْدٌ (90/92, the same words) | 0.034 (0.026) | 99.4% (99.9%) | 12.5× real time |
+| `7003` | 67/67 (67/67) | 89/92 (91/92) | 0.041 (0.029) | 99.2% (99.6%) | 12.4× real time |
+
+All 270 clips came back, with no error and no console error, and both voice buttons speak on the page. The browser
+splits text into clauses with short pauses, and its noise is not seeded like the PyTorch run. These are the likely
+causes of the higher word error rate (still inside the release margin of 0.02 over the teacher) and of the one-word
+harakat move. Neither cause has been measured on its own yet. A one-word move is within the noise between
+checkpoints (`docs/training.md` §6).
+
 ### What these tests do not tell you
 
 They show that the pipeline runs and that the phonemes are right. Whether the voice is good enough for a client is
