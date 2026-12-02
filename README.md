@@ -17,8 +17,12 @@ front end, the teacher, and the screening are new.
 
 | Version | Voices | Hugging Face repo | Access |
 |---|---|---|---|
+| v0.2.1 | `7001`, `7003`, plus the optional Vocos post-filter | [`abdullah/tiny-voca-ar-v2`](https://huggingface.co/abdullah/tiny-voca-ar-v2/tree/v0.2.1) | Public |
 | v0.2.0 | `7001`, `7003` (two synthetic voice designs) | [`abdullah/tiny-voca-ar-v2`](https://huggingface.co/abdullah/tiny-voca-ar-v2) | Public |
 | v0.1.0 | `M2` (one male voice) | [`abdullah/tiny-voca-ar`](https://huggingface.co/abdullah/tiny-voca-ar) | Public |
+
+v0.2.1 keeps the v0.2.0 weights and adds `onnx/vocos.onnx`, a Vocos waveform post-filter. The weights, the inputs,
+and the outputs of the TTS model do not change.
 
 v0.2.0 was trained from scratch on 20 hours of VoxCPM2 speech. Voice `7003` passes every release gate. Voice `7001`
 misses the harakat gate by one word (90 of 92), the same score as its teacher. That miss is accepted on record. The
@@ -26,12 +30,12 @@ model card lists every number.
 
 ## Make it speak
 
-To run v0.2.0, install the package from the release, then read a sentence:
+To run v0.2.1, install the package from the release, then read a sentence:
 
 ```bash
 pip install "huggingface-hub>=0.34" torch soundfile numpy
-hf download abdullah/tiny-voca-ar-v2 --revision v0.2.0 --local-dir tiny-voca-ar
-pip install tiny-voca-ar/code/*.whl
+hf download abdullah/tiny-voca-ar-v2 --revision v0.2.1 --local-dir tiny-voca-ar
+pip install tiny-voca-ar/code/tiny_voca_ar-0.2.1-py3-none-any.whl
 tiny-voca-speak --checkpoint tiny-voca-ar/tiny-voca-ar.pt --voice 7003 \
 	--text "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ." --output hello.wav
 ```
@@ -78,6 +82,35 @@ python -m tiny_voca.export --checkpoint tiny-voca-ar/tiny-voca-ar.pt --output mo
 ```
 
 The test method and the full results are in [docs/eval.md](docs/eval.md#optimized-onnx-graph).
+
+## Remove the buzz with the post-filter
+
+The waveform head leaves a buzzy tone on voiced sounds. `onnx/vocos.onnx` is an optional second stage that rebuilds
+the waveform from its own spectrogram. It needs one more ONNX session, not new TTS weights.
+
+```bash
+hf download abdullah/tiny-voca-ar-v2 onnx/vocos.onnx --revision v0.2.1 --local-dir tiny-voca-ar
+pip install -e . onnx onnxruntime
+PYTHONPATH=src python3 scripts/filter_audio.py tiny-voca-ar/onnx/vocos.onnx hello.wav hello-filtered.wav
+```
+
+The stage takes the TTS output and returns the same number of samples. On 20 clips per voice it moves both voices
+toward their teacher recordings:
+
+| Voice | High-band HNR, TTS only | with the filter | UTMOS, TTS only | with the filter |
+|---|---:|---:|---:|---:|
+| 7001 | 3.19 dB | 1.20 dB | 2.12 | 3.15 |
+| 7003 | 8.21 dB | 5.99 dB | 2.81 | 3.43 |
+
+It costs 25 to 50% more synthesis time. In Chrome on four threads, a 3.1 s clause renders at 10.5x real time with
+the filter and 22.6x without it. The file is 16.7 MB, int8.
+
+The filter is apptor's German fine-tune of `charactr/vocos-mel-24khz`, under the MIT licence. It is not
+Arabic-trained. An Arabic fine-tune was trained on 10,828 pairs from this model and rejected by ear; it ships as
+`onnx/vocos-phase1-experimental.onnx` for reference only. Both files carry a JSON sidecar with their hash and inputs.
+
+The browser runtime in `site/public/runtime/worker.js` chains the two models and reads `assets/vocos.json` to find
+the file. Add `?novocos` to the page URL to compare with the filter off.
 
 ## What changed for Arabic
 

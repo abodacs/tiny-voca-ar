@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiny-voca-ar"
-version = "0.2.0"
+version = "0.2.1"
 description = "A 4.5M-parameter two-voice Arabic text-to-speech model, a port of tiny-voca"
 readme = "README.md"
 authors = [{ name = "Muhammed Nazeem" }, { name = "Abdullah" }]
