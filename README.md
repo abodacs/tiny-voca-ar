@@ -14,7 +14,7 @@ front end, the teacher, and the screening are new.
 
 | Version | Voices | Hugging Face repo | Access |
 |---|---|---|---|
-| v0.2.0 | `7001`, `7003` (two synthetic voice designs) | `abdullah/tiny-voca-ar-v2` | Private |
+| v0.2.0 | `7001`, `7003` (two synthetic voice designs) | [`abdullah/tiny-voca-ar-v2`](https://huggingface.co/abdullah/tiny-voca-ar-v2) | Public |
 | v0.1.0 | `M2` (one male voice) | [`abdullah/tiny-voca-ar`](https://huggingface.co/abdullah/tiny-voca-ar) | Public |
 
 v0.2.0 was trained from scratch on 20 hours of VoxCPM2 speech. Voice `7003` passes every release gate. Voice `7001`
@@ -23,18 +23,18 @@ model card lists every number.
 
 ## Make it speak
 
-To run the public v0.1.0 model, install the package from the release, then read a sentence:
+To run v0.2.0, install the package from the release, then read a sentence:
 
 ```bash
 pip install "huggingface-hub>=0.34" torch soundfile numpy
-hf download abdullah/tiny-voca-ar --revision v0.1.0 --local-dir tiny-voca-ar
+hf download abdullah/tiny-voca-ar-v2 --revision v0.2.0 --local-dir tiny-voca-ar
 pip install tiny-voca-ar/code/*.whl
-tiny-voca-speak --checkpoint tiny-voca-ar/tiny-voca-ar.pt --voice M2 --speed 1.3 \
+tiny-voca-speak --checkpoint tiny-voca-ar/tiny-voca-ar.pt --voice 7003 \
 	--text "مَرْحَبًا، أَنَا جَاهِزٌ مَتَى شِئْتَ." --output hello.wav
 ```
 
-For v0.2.0, download `abdullah/tiny-voca-ar-v2` at `--revision v0.2.0` instead and pass `--voice 7003` or
-`--voice 7001`. It reads at the teacher's pace, so `--speed` is not needed.
+Pass `--voice 7001` for the slower narrator. For v0.1.0, download `abdullah/tiny-voca-ar` at `--revision v0.1.0`
+and pass `--voice M2 --speed 1.3`.
 
 From Python:
 
@@ -43,7 +43,7 @@ import soundfile as sf
 from tiny_voca.infer import load_model, speak_text
 
 model = load_model("tiny-voca-ar/tiny-voca-ar.pt")
-wave, _ = speak_text(model, "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567.", voice="M2", speed=1.3)
+wave, _ = speak_text(model, "اِتَّصِلْ بِي عَلَى هَاتِفِي 0501234567.", voice="7003")
 sf.write("phone.wav", wave.numpy(), 24000)
 ```
 
@@ -86,7 +86,6 @@ Training and corpus rendering run on [Modal](https://modal.com) under the cap in
 
 - A diacritizer, so bare text can reach the model after review.
 - The native listening test (gate H4) on both v0.2.0 voices.
-- A public v0.2.0 after that test.
 
 ## Credits and licence
 

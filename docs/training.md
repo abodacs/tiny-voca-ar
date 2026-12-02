@@ -22,12 +22,12 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
 | Training annotations for round 3 | **done 2026-12-02 (E30).** 11,030 of 11,066 clips accepted (36 annotation rejects, 0.33%). Train 10,828, validation 202. `tiny-voca-corpus:r3/annotations`. 2.18 USD | gap G3 closed |
-| v2 training | **Released privately, 2026-12-02: `abdullah/tiny-voca-ar-v2` tag `v0.2.0` (HF commit `7cf94986`), checkpoint 35k, both voices.** X4: arm A won (ears: tie). X5: `v2-a` 14,000 → 40,000, stop rule met at 40k; ears heard no difference between 20k and 40k. Teacher H2: 7001 90/92, 7003 84/92. At 35k, 7003 passes every gate (H3 91/92); 7001 passes all but H3 (90/92, equal to its teacher), **accepted on record by Abdullah** (`--accept-miss 7001:H3`). Public flip is Abdullah's call | E17, section 6 |
+| v2 training | **Released 2026-12-02: `abdullah/tiny-voca-ar-v2` tag `v0.2.0`, public since 2026-12-02 (Abdullah) (HF commit `7cf94986`), checkpoint 35k, both voices.** X4: arm A won (ears: tie). X5: `v2-a` 14,000 → 40,000, stop rule met at 40k; ears heard no difference between 20k and 40k. Teacher H2: 7001 90/92, 7003 84/92. At 35k, 7003 passes every gate (H3 91/92); 7001 passes all but H3 (90/92, equal to its teacher), **accepted on record by Abdullah** (`--accept-miss 7001:H3`). The dataset `abdullah/tiny-voca-ar-v2-r3` stays private | E17, section 6 |
 | Buzz Part A code | done (A1 to A4). **Ran in X4 (E26 A7): arm B lost** (UTMOS lower on 7001, high-band HNR higher on both voices) | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
 | Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"). 2026-12-02 12:00: spent 59.48; reserved 0.30 (E29 aligner tests by another tool); free 2.22. v2 cost 11.27 in total (incl. teacher H2 0.03) | `python3 scripts/budget.py status` |
-| Local tests | 273 OK on CPU | 2026-12-01 |
+| Local tests | 279 OK on CPU (15 release tests) | 2026-12-02 |
 | Front end | `FRONTEND_VERSION = 4` | `src/tiny_voca/text.py:32` |
 
 ### Older docs that are now wrong
@@ -398,7 +398,9 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   on the card). Uploaded with `release.py upload` to the new **private** repo `abdullah/tiny-voca-ar-v2`, tag
   `v0.2.0` (HF commit `7cf94986`). Card: `docs/model-card/release-v2.md`; notice `docs/model-card/NOTICE-v2.md`;
   corpus numbers `work/release/corpus_stats_v2.json`. The old public repo `abdullah/tiny-voca-ar` (v0.1.0) is
-  untouched: the script never publishes to a public repo. Making v2 public is Abdullah's call.
+  untouched: the script never publishes to a public repo. **Abdullah made v2 public on 2026-12-02**
+  (`HfApi.update_repo_settings(private=False)`). The training dataset stays private, so the card's dataset link
+  works only for its owner. Gate H4 (native listening) has still not run; the card says so.
 
   - H3 fails for 7003 at 40k: عِقْدٌ (also fails for v1 and 7001), قَبَّلَ heard as قَبْلَ (margin −0.22), بَعُدَ heard as
     بَعْدَ (−0.07). At 20k: شِعْرٌ, عِقْدٌ, يُعْلَمُ, بَعُدَ (−0.2 to −0.5). The margins are small. 7003 reads fast
@@ -615,7 +617,7 @@ container: arm A about **0.17 USD per 1,000 steps** (2.47 steps/s), arm B about 
 | Evaluations every 5,000 steps (laptop CPU) | 0 | — |
 | Export to ONNX, release gates, HF model upload, site (local + free HF) | 0 | — |
 | Safety margin for a preemption or a failed try (about 10%) | 1.00 | — |
-| **Full training, from the X1 test to the published model** | **about 10.70 (A wins) or 13.30 (B wins)** | **11.24** (2026-12-02; upload not done) |
+| **Full training, from the X1 test to the published model** | **about 10.70 (A wins) or 13.30 (B wins)** | **11.27** (2026-12-02, with the teacher H2 check; uploaded, public) |
 | Every 10,000 extra steps, if v2 still improves at 40,000 | A 1.72, B 2.70 | — |
 
 **From scratch (decided 2026-12-01) costs more than the fine-tune.** Abdullah has about 12 USD for the whole
@@ -640,7 +642,7 @@ Each item has a default. If he does not answer, use the default.
 | 1 | Raise the ledger cap for annotation + A/B + run | **Answered 2026-12-01: yes, cap 62 (both A/B outcomes)** |
 | 2 | Buzz A/B before the long run, arm length | **Answered 2026-12-01: A/B first, the winner continues.** 6,000 steps per arm |
 | 3 | Aligner offset (E29) | **Settled by the rule: keep −19 ms** (human control −14.7 ms) |
-| 4 | Must C1 (153 labels) be done before X4? | **Changed in practice 2026-12-01:** X4 and X5 ran unattended, and G1 is kept because nobody listens to v2 before C1. C1 is now due before any v2 pack is opened |
+| 4 | Must C1 (153 labels) be done before X4? | **Changed in practice 2026-12-01:** X4 and X5 ran unattended, and G1 is kept because nobody listens to v2 before C1. **G1 broken 2026-12-02:** Abdullah heard the v2 packs before C1. C1 is still due; note the bias beside F3 and F5 |
 | 5 | Sheet v3.3 blocks E17? | No. It blocks the next corpus re-score only |
 | 6 | v2 test voice | 7001; score 7003 too |
 | 7 | Book items P3.2 to P3.4 | Next data round, not v2 |
