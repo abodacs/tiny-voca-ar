@@ -6,7 +6,10 @@
     PYTHONPATH=src python3 scripts/release.py upload --repo abdullah/tiny-voca-ar --tag v0.1.0
 
 A model with several trained voices (v2: 7001 and 7003) gives the five evidence flags once per voice, in the same
-order; the voice comes from each eval folder. Every voice is gated, and the card shows every voice:
+order; the voice comes from each eval folder. Every voice is gated, and the card shows every voice.
+A failed gate that Abdullah accepts on record is named with ``--accept-miss VOICE:GATE`` (GATE = the start of the
+gate's name) and ``--accept-note`` (who, when, why). It must match a failed gate exactly once; it is written into
+evaluation.json and the card, and only that miss is let through to upload:
 
     PYTHONPATH=src python3 scripts/release.py stage --run work/release/runs/v2-a-35k --tag v0.2.0 \
         --card docs/model-card/release-v2.md --notice docs/model-card/NOTICE-v2.md --dataset abdullah/tiny-voca-ar-v2-r3 \
@@ -14,7 +17,8 @@ order; the voice comes from each eval folder. Every voice is gated, and the card
         --evals work/evals/student-v2a-35k-7003 --teacher-evals work/evals/teacher-voxcpm2-7003 \
         --h3 work/h3-v2a-35k-7003 --h2 work/h2-voxcpm2-7003 --sound work/release/sound_report-v2a-35k-7003.json \
         --evals work/evals/student-v2a-35k-7001 --teacher-evals work/evals/teacher-voxcpm2-7001 \
-        --h3 work/h3-v2a-35k-7001 --h2 work/h2-voxcpm2-7001 --sound work/release/sound_report-v2a-35k-7001.json
+        --h3 work/h3-v2a-35k-7001 --h2 work/h2-voxcpm2-7001 --sound work/release/sound_report-v2a-35k-7001.json \
+        --accept-miss 7001:H3 --accept-note "Abdullah, 2026-12-02: ..."
 
 ``stage`` reads the evidence, checks the gates and writes build/hf-model/.
 It exits 1 (and writes nothing) when a gate fails:
@@ -194,6 +198,22 @@ def _eval_rows(voices):
     return "\n".join(lines)
 
 
+def accepted_misses(voices, specs, note):
+    """{(voice, gate name)} for each ``VOICE:GATE`` spec, or a refusal string. A spec must name exactly one
+    failed gate, and a note (who accepted it, when, why) is required."""
+    if specs and not (note or "").strip():
+        return "--accept-miss needs --accept-note: who accepted the miss, when and why"
+    accepted = set()
+    for spec in specs:
+        voice, _, prefix = spec.partition(":")
+        failed = [(v["voice"], name) for v in voices if v["voice"] == voice
+                  for name, passed, _ in v["checks"] if not passed and name.startswith(prefix)]
+        if len(failed) != 1:
+            return f"--accept-miss {spec} must match exactly one failed gate; it matches {len(failed)}"
+        accepted.add(failed[0])
+    return accepted
+
+
 def stage(args):
     flags = (args.evals, args.teacher_evals, args.h3, args.h2, args.sound)
     if len({len(flag) for flag in flags}) != 1:
@@ -212,8 +232,14 @@ def stage(args):
     first = voices[0]
     student, teacher, h3, h2 = first["student"], first["teacher"], first["h3"], first["h2"]
     checks = [check for v in voices for check in v["checks"]]
-    ok = all(v["ok"] for v in voices)
+    accepted = accepted_misses(voices, args.accept_miss or [], args.accept_note)
+    if isinstance(accepted, str):
+        print("REFUSED: " + accepted)
+        return 1
+    ok = all(passed or (v["voice"], name) in accepted for v in voices for name, passed, _ in v["checks"])
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
+    if accepted:
+        print("ACCEPTED ON RECORD: " + "; ".join(f"{voice} {name}" for voice, name in accepted) + f" ({args.accept_note})")
     if not ok and not args.allow_failed_gates:
         print("REFUSED: a gate failed; nothing staged, nothing uploaded.")
         return 1
@@ -251,12 +277,17 @@ def stage(args):
     shutil.copy(ROOT / "LICENSE", BUILD / "LICENSE")
     shutil.copy(args.notice or ROOT / "docs" / "model-card" / "NOTICE.md", BUILD / "NOTICE.md")
     gate_rows = "\n".join(f"| {name} | {'pass' if passed else '**fail**'} | {detail} |" for name, passed, detail in checks)
-    voice_gate_rows = "\n".join(f"| `{v['voice']}` | {name} | {'pass' if passed else '**fail**'} | {detail} |"
+    def result(voice, name, passed):
+        return "pass" if passed else "**fail, accepted on record**" if (voice, name) in accepted else "**fail**"
+    voice_gate_rows = "\n".join(f"| `{v['voice']}` | {name} | {result(v['voice'], name, passed)} | {detail} |"
                                  for v in voices for name, passed, detail in v["checks"])
+    accepted_text = ("**Accepted on record:** " + "; ".join(f"`{voice}` {name}" for voice, name in sorted(accepted))
+                     + f". {args.accept_note}") if accepted else "Every gate passed for every voice."
     context = {
         "REPO": args.repo, "DATASET": args.dataset, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
         "WHEEL": wheel, "SHA_PT": sha256(BUILD / "tiny-voca-ar.pt"), "SHA_ONNX": sha256(BUILD / "onnx" / "model.onnx"),
         "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows, "VOICE_GATE_ROWS": voice_gate_rows,
+        "ACCEPTED_MISSES": accepted_text,
         "EVAL_HEADER": "| Check | " + " | ".join(f"`{v['voice']}` student | `{v['voice']}` teacher" for v in voices) + " |",
         "EVAL_RULE": "|---|" + "---|---|" * len(voices), "EVAL_ROWS": _eval_rows(voices),
         "VOICES": ", ".join(f"`{v['voice']}`" for v in voices),
@@ -277,7 +308,9 @@ def stage(args):
     (BUILD / "README.md").write_text(card(context, args.card), encoding="utf-8")
     evidence = {"student": student, "teacher": teacher, "h3": h3, "h2": h2, "corpus": corpus,
                 "voices": {v["voice"]: {key: v[key] for key in ("student", "teacher", "h3", "h2", "ok")} for v in voices},
-                "gates": [{"voice": v["voice"], "gate": n, "passed": p, "detail": d} for v in voices for n, p, d in v["checks"]]}
+                "gates": [{"voice": v["voice"], "gate": n, "passed": p, "detail": d,
+                           **({"accepted": args.accept_note} if (v["voice"], n) in accepted else {})}
+                          for v in voices for n, p, d in v["checks"]]}
     if args.allow_failed_gates:
         evidence["gate_override"] = True
     (BUILD / "evaluation.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -315,7 +348,7 @@ def preflight_upload(build=None):
             if not gates:
                 problems.append("evaluation.json has no gate verdicts")
             for gate in gates or []:
-                if not gate.get("passed"):
+                if not gate.get("passed") and not (gate.get("accepted") or "").strip():
                     problems.append(f"gate failed: {gate.get('gate', '?')} ({gate.get('detail', '')})")
     return problems
 
@@ -355,6 +388,9 @@ def main():
     s.add_argument("--repo", default="abdullah/tiny-voca-ar")
     s.add_argument("--tag", default="v0.1.0")
     s.add_argument("--allow-failed-gates", action="store_true", help="Stage anyway, for a look; never for an upload")
+    s.add_argument("--accept-miss", action="append", metavar="VOICE:GATE",
+                   help="A failed gate Abdullah accepts on record (GATE = start of the gate's name); repeatable")
+    s.add_argument("--accept-note", help="With --accept-miss: who accepted it, when and why; goes into the card")
     u = commands.add_parser("upload")
     u.add_argument("--repo", default="abdullah/tiny-voca-ar")
     u.add_argument("--tag", default="v0.1.0")

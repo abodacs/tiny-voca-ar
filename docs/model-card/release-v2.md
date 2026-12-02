@@ -107,6 +107,8 @@ training corpus. The teacher is VoxCPM2 in the same voice, with the same engine 
 |---|---|---|---|
 {{VOICE_GATE_ROWS}}
 
+{{ACCEPTED_MISSES}}
+
 How to read these numbers:
 
 - Judge 1 is `facebook/wav2vec2-lv-60-espeak-cv-ft` (CTC). A vowel counts as doubtful when another vowel scores
