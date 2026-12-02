@@ -37,6 +37,8 @@ let echoController: AbortController | null = null;
 
 const prefilled = new URLSearchParams(window.location.search).get("text");
 if (prefilled && text) text.value = prefilled;
+// A/B switch for the post-filter: ?novocos runs the old single-stage model.
+const noVocos = new URLSearchParams(window.location.search).has("novocos");
 
 /** رسائل العامل تصل إنجليزية؛ تُعرَض عربيةً عند المستخدم. */
 const STATUS_AR: Record<string, string> = {
@@ -46,6 +48,8 @@ const STATUS_AR: Record<string, string> = {
   "Starting the model": "جارٍ تشغيل النموذج",
   "Loading the model": "جارٍ تحميل النموذج",
   "Loading the phonemizer": "جارٍ تحميل المُحوِّل الصوتي",
+  "Loading the sound filter": "جارٍ تحميل مرشّح الصوت",
+  "Starting the sound filter": "جارٍ تشغيل مرشّح الصوت",
   "Speaking…": "يقرأ الآن…",
   "Could not start the model. Reload the page to try again.": "تعذّر تشغيل النموذج. أعد تحميل الصفحة وحاول مجدداً.",
   "Synthesis failed. Reload the page and speak again.": "فشل التخليق. أعد تحميل الصفحة ثم اضغط نُطِقْ.",
@@ -158,6 +162,11 @@ function ensureWorker(): Worker {
       value("m-audio", long ? `${(seconds / 60).toFixed(1)} دقيقة` : `${seconds.toFixed(1)} ث`);
       value("m-time", `${(data.totalTime / 1000).toFixed(2)} ث`);
       value("m-speed", long ? "—" : `${(seconds / (data.totalTime / 1000)).toFixed(1)}×`);
+      // Read by the browser RTF test; harmless in normal use.
+      (window as Window & { __tinyVocaStats?: Record<string, number> }).__tinyVocaStats = {
+        seconds, modelTime: data.modelTime, vocosTime: data.vocosTime ?? 0,
+        phonemeTime: data.phonemeTime, totalTime: data.totalTime,
+      };
       value("m-phonemes", `${Math.round(data.phonemeTime)} ms`);
       if (phonemesNode) phonemesNode.textContent = phonemes.join("\n");
       if (result) result.hidden = false;
@@ -198,7 +207,7 @@ function ensureWorker(): Worker {
 function warmUp() {
   if (ready || loading || loadFailed) return;
   loading = true;
-  ensureWorker().postMessage({ type: "load" });
+  ensureWorker().postMessage({ type: "load", vocos: !noVocos });
 }
 
 // Character-echo test: stream the input one character at a time with browser APIs only.

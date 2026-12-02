@@ -1,0 +1,12 @@
+{
+  "file": "assets/vocos.onnx",
+  "source": "apptor/apptor-tiny-tts (Phase 0): German fine-tune of charactr/vocos-mel-24khz, int8. Best by ear 2026-12-02; Phase 1 rejected.",
+  "license": "MIT",
+  "n_fft": 1024,
+  "hop": 256,
+  "n_mels": 100,
+  "int8": true,
+  "sha256": "417f2413163d666b23a89dd73b1829a34ac316fb524a02cc6a4120660a40e6eb",
+  "bytes": 16655451,
+  "note": "Waveform post-filter. The TTS weights and model.onnx are unchanged."
+}

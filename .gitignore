@@ -41,3 +41,6 @@ web/public/assets/
 
 # Wrangler local state
 .wrangler/
+
+# Vocos post-filter weights (MIT, apptor/apptor-tiny-tts); served to the browser
+site/public/runtime/assets/vocos.onnx

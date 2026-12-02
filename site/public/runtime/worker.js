@@ -11,6 +11,7 @@ const ORT = "/runtime/vendor/ort/";
 importScripts(PYODIDE + "pyodide.js", ORT + "ort.wasm.min.js");
 
 let pyodide, phonemize, session, config;
+let vocos, vocosConfig, vocosKernels;
 let activeController = null;
 let activeId = null;
 
@@ -31,7 +32,7 @@ const yieldToEvents = () => new Promise((resolve) => setTimeout(resolve, 0));
 const status = (text, progress) => postMessage({ type: "status", text, progress });
 
 // Bump when the files under assets/ change, so browsers fetch them again.
-const VERSION = "ar-2";
+const VERSION = "ar-5";
 
 // Audiobook chunking. The model config allows 3000 frames at 24 kHz / hop 256 = 32 s,
 // and Python's speak_text rejects any utterance over that ceiling. The browser has no
@@ -119,6 +120,63 @@ async function loadModel() {
   session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
 
+// The two-stage chain: the TTS waveform goes through a Vocos post-filter. The
+// ONNX graph takes the waveform plus fixed STFT/ISTFT kernels, so the kernels
+// stay out of the int8 weights and out of the model file.
+function stftKernels(nFft = 1024) {
+  const bins = nFft / 2 + 1;
+  const window = new Float32Array(nFft);
+  for (let n = 0; n < nFft; n++) window[n] = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / nFft);
+  const analysisReal = new Float32Array(bins * nFft);
+  const analysisImaginary = new Float32Array(bins * nFft);
+  const synthesis = new Float32Array(2 * bins * nFft);
+  for (let k = 0; k < bins; k++) {
+    const scale = (k === 0 || k === bins - 1 ? 1 : 2) / nFft;
+    for (let n = 0; n < nFft; n++) {
+      const angle = 2 * Math.PI * k * n / nFft;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      analysisReal[k * nFft + n] = window[n] * cos;
+      analysisImaginary[k * nFft + n] = -window[n] * sin;
+      synthesis[k * nFft + n] = scale * cos * window[n];
+      synthesis[(k + bins) * nFft + n] = -scale * sin * window[n];
+    }
+  }
+  return {
+    a_real: new ort.Tensor("float32", analysisReal, [bins, 1, nFft]),
+    a_imag: new ort.Tensor("float32", analysisImaginary, [bins, 1, nFft]),
+    synth: new ort.Tensor("float32", synthesis, [2 * bins, 1, nFft]),
+  };
+}
+
+async function loadVocos() {
+  const response = await fetch("assets/vocos.json");
+  if (!response.ok) return false;
+  vocosConfig = await response.json();
+  status("Loading the sound filter");
+  const bytes = await download(vocosConfig.file, "Loading the sound filter");
+  status("Starting the sound filter");
+  ort.env.wasm.wasmPaths = ORT;
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  vocosKernels = stftKernels(vocosConfig.n_fft ?? 1024);
+  vocos = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+  return true;
+}
+
+async function filterAudio(audio) {
+  if (!vocos) return { audio, time: 0 };
+  const started = performance.now();
+  const output = await vocos.run({
+    audio: new ort.Tensor("float32", audio, [1, audio.length]),
+    ...vocosKernels,
+  });
+  const filtered = output[vocos.outputNames[0]].data;
+  // The centred STFT can return a few samples more or fewer than the input. Keep
+  // the input length: the clause pause is added after this stage.
+  const heard = new Float32Array(audio.length);
+  heard.set(filtered.subarray(0, Math.min(filtered.length, audio.length)));
+  return { audio: heard, time: performance.now() - started };
+}
+
 const ABBREVIATIONS = /(?:\b(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|no|inc|ltd|co|e\.g|i\.e|a\.m|p\.m)|\b[A-Z])\.$/i;
 
 // Sentences, without breaking after titles, initials or inside numbers.
@@ -195,7 +253,7 @@ async function synthesize(phones, voice, speed) {
     voice: new ort.Tensor("int64", BigInt64Array.from([BigInt(voice)]), [1]),
     speed: scalar(speed), pitch_shift: scalar(0), pitch_range: scalar(1),
   });
-  return output.audio.data;
+  return filterAudio(output.audio.data);
 }
 
 // The model sometimes peaks above 1.0, which would clip in the 16-bit file. Scale the whole clip down then.
@@ -232,15 +290,17 @@ async function speak({ id, text, voice, speed, signal }) {
     }
     const chunks = [];
     let modelTime = 0;
+    let vocosTime = 0;
     let totalSamples = 0;
     let keepFull = true;
     for (let index = 0; index < utterances.length; index++) {
       check(signal);
       const { phones, paragraphEnd } = utterances[index];
       let mark = performance.now();
-      const audio = await synthesize(phones, voice, speed);
+      const { audio, time } = await synthesize(phones, voice, speed);
       check(signal);
       modelTime += performance.now() - mark;
+      vocosTime += time;
       // A breath between clauses, a longer one between paragraphs. The last call has no tail.
       const last = index === utterances.length - 1;
       const gap = last ? 0 : paragraphEnd ? PARAGRAPH_PAUSE_SECONDS : PAUSE_SECONDS;
@@ -265,7 +325,7 @@ async function speak({ id, text, voice, speed, signal }) {
     }
     if (!keepFull) {
       // Long narration: no full WAV in memory. The streamed clauses are the result.
-      postMessage({ type: "done", id, sampleRate: config.sample_rate, phonemeTime, modelTime,
+      postMessage({ type: "done", id, sampleRate: config.sample_rate, phonemeTime, modelTime, vocosTime,
                     totalTime: performance.now() - started, streamOnly: true,
                     seconds: totalSamples / config.sample_rate });
       return;
@@ -275,7 +335,7 @@ async function speak({ id, text, voice, speed, signal }) {
     let offset = 0;
     for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
     limitPeak(audio);
-    postMessage({ type: "done", id, audio, sampleRate: config.sample_rate, phonemeTime, modelTime,
+    postMessage({ type: "done", id, audio, sampleRate: config.sample_rate, phonemeTime, modelTime, vocosTime,
                   totalTime: performance.now() - started });
   } finally {
     if (activeId === id) { activeController = null; activeId = null; }
@@ -287,7 +347,8 @@ onmessage = async ({ data }) => {
     if (data.type === "load") {
       try {
         config = await (await fetch("assets/config.json")).json();
-        await Promise.all([loadPhonemizer(config.frontend_fingerprint), loadModel()]);
+        const withVocos = data.vocos !== false;
+        await Promise.all([loadPhonemizer(config.frontend_fingerprint), loadModel(), withVocos ? loadVocos() : Promise.resolve(false)]);
       } catch (error) {
         if (error instanceof FrontendMismatch) {
           postMessage({ type: "error", message: "The text front end does not match this model — the site build is out of date.", plain: true });
@@ -295,7 +356,7 @@ onmessage = async ({ data }) => {
         }
         throw error;
       }
-      postMessage({ type: "ready", voices: config.voices, sampleRate: config.sample_rate });
+      postMessage({ type: "ready", voices: config.voices, sampleRate: config.sample_rate, vocos: Boolean(vocos) });
     } else if (data.type === "speak") {
       const controller = new AbortController();
       activeController = controller;
