@@ -4,6 +4,8 @@
     PYTHONPATH=src python scripts/run_evals.py --teacher --references work/voices --voice 7001 --output work/evals/silma
     # a trained model:
     PYTHONPATH=src python scripts/run_evals.py --checkpoint runs/NAME/inference.pt --voice 7001 --output work/evals/NAME
+    # audio made elsewhere, one <case id>.flac per case at 24 kHz (X3: the VoxCPM2 teacher rendered on Modal):
+    PYTHONPATH=src python scripts/run_evals.py --audio work/x3-teacher/7001 --voice 7001 --output work/evals/teacher-voxcpm2-7001
 
 For each case of ``tiny_voca.evalset``: the audio (<output>/<id>.flac, for
 listening), Whisper's word error rate against the text, the vowels a phoneme
@@ -113,6 +115,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--teacher", action="store_true")
     source.add_argument("--checkpoint", type=Path)
+    source.add_argument("--audio", type=Path, help="Score existing clips: <dir>/<case id>.flac at 24 kHz, read as they are")
     parser.add_argument("--references", type=Path, help="With --teacher: directory with voices.json")
     parser.add_argument("--voice", required=True, help="Voice id (7001 or 7003 for corpus v2; M2 for v0.1.0); the release pace gate reads it")
     parser.add_argument("--output", type=Path, required=True)
@@ -131,7 +134,21 @@ def main():
     from check_harakat import model_voice, teacher_voice
     from faster_whisper import WhisperModel
     from scipy.signal import resample_poly
-    say = teacher_voice(args.references, args.voice, args.device, args.steps) if args.teacher else model_voice(args.checkpoint, args.voice, args.device)
+    if args.audio:
+        def say(text, seed):            # the clip for this text, as it is (the case id is looked up from the text)
+            wave, rate = sf.read(args.audio / f"{by_text[text]}.flac", dtype="float32", always_2d=False)
+            if rate != RATE:
+                raise ValueError(f"{by_text[text]}: expected {RATE} Hz, got {rate}")
+            return wave if wave.ndim == 1 else wave.mean(axis=1)
+        by_text = {case["text"]: case["id"] for case in cases()}
+        missing = [case["id"] for case in cases() if case["kind"] in args.kinds
+                   and not (args.audio / f"{case['id']}.flac").exists()]
+        if missing:
+            parser.error(f"--audio {args.audio}: no clip for {missing}")
+    elif args.teacher:
+        say = teacher_voice(args.references, args.voice, args.device, args.steps)
+    else:
+        say = model_voice(args.checkpoint, args.voice, args.device)
     asr = WhisperModel(args.asr_model, device=args.device, compute_type="int8_float16" if args.device == "cuda" else "int8")
     recognizer = PhoneRecognizer(args.device)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -175,7 +192,8 @@ def main():
     # The summary covers every row on disk, including the ones an earlier run left.
     with (args.output / "results.jsonl").open(encoding="utf-8") as stream:
         rows = [json.loads(line) for line in stream if line.strip()]
-    summary = {"source": "teacher" if args.teacher else str(args.checkpoint), "voice": args.voice, "kinds": {}}
+    summary = {"source": "teacher" if args.teacher else f"audio:{args.audio}" if args.audio else str(args.checkpoint),
+               "voice": args.voice, "kinds": {}}
     for kind in args.kinds:
         group = [row for row in rows if row["kind"] == kind]
         if group:

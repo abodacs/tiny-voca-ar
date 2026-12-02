@@ -52,7 +52,7 @@ def build(a, b, output, seed=SEED):
         parts.append(f"<section><h3>{html.escape(clip)}</h3><p dir='rtl' lang='ar'><bdi>{html.escape(text)}</bdi></p>"
                      + "".join(players) + "</section>")
         sheet.append({"id": clip, "text": text, "prefer (X/Y/same)": "", "buzzier (X/Y/same)": "", "note": ""})
-    page = ("<!doctype html><meta charset='utf-8'><title>X4 blind A/B</title>"
+    page = ("<!doctype html><meta charset='utf-8'><title>Blind A/B</title>"
             "<style>body{font-family:sans-serif;max-width:52rem;margin:2rem auto}section{border-top:1px solid #ccc;"
             "padding:.5rem 0}p{font-size:1.3rem}</style>"
             f"<h1>Blind A/B: {len(shared)} sentences</h1><p>For each sentence: which one do you prefer, and which "

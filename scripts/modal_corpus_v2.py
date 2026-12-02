@@ -18,6 +18,8 @@ one retry (build stage), never blind best-of-2.
     # adaptive best-of-N (docs/dataset.md §4 C2): failed clips only, seed + k
     modal run --detach scripts/modal_corpus_v2.py --stage regenerate --round-k 1 --shards 4
     modal run --detach scripts/modal_corpus_v2.py --stage score --manifests regen-1
+    # X3 / E24 B2: the teacher reads the 43 eval cases, both voices, the round-3 engine and settings
+    modal run --detach scripts/modal_corpus_v2.py --stage x3-teacher       # -> tiny-voca-corpus-v2:x3-teacher
 
 Teacher facts (read from the pilot, E18): VoxCPM2 ``openbmb/VoxCPM2``
 (Apache-2.0), package from GitHub at 300e426 (PyPI lacks ``seed``). Length is
@@ -806,6 +808,20 @@ def _scale_run(run_id, text, shards, limit, out):
             "manifests": ",".join(f"{tag}-shard-{k}" for k in range(shards)), "per_shard": results}
 
 
+def _x3_rows():
+    """The eval cases as render rows. Written to the volume, never to data/text: no eval sentence may sit
+    where a training-text builder could read it (tiny_voca.evalset)."""
+    import re, sys
+    sys.path.insert(0, "src")
+    from tiny_voca.evalset import cases
+    from tiny_voca.text import normalize_text
+    return [{"id": case["id"], "text": case["text"], "teacher_text": normalize_text(case["text"]),
+             "input_form": "tashkeel", "split": "eval", "category": case["kind"], "subject": "", "grade": "",
+             "has_latin": re.search("[A-Za-z]", case["text"]) is not None, "block": "eval",
+             "origin": "tiny_voca.evalset (X3, E24 B2): eval only, never training text", "source_id": case["id"],
+             "source_license": "project", "source_url": ""} for case in cases()]
+
+
 def _reserve(run_id, cap):
     """The ledger must hold ``cap`` free, or nothing is launched (exit 1 from budget.py)."""
     import subprocess, sys
@@ -843,6 +859,22 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
         print(nano_smoke_r3.remote(text if text != TEXT else "data/text/nano_smoke_r3.jsonl",
                                    out or "nano-smoke-r3"))
         print("close: python3 scripts/budget.py done E23-nano-smoke-r3 --gpu A10G --seconds <billed>")
+    elif stage == "x3-teacher":
+        import json, os, tempfile, time
+        rows = _x3_rows()
+        folder = out or "x3-teacher"
+        with tempfile.TemporaryDirectory() as tmp:
+            local = os.path.join(tmp, "eval_rows.jsonl")
+            with open(local, "w", encoding="utf-8") as stream:
+                stream.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+            with store.batch_upload(force=True) as batch:
+                batch.put_file(local, f"/{folder}/eval_rows.jsonl")
+        _reserve("E24-B2-teacher", NANO_CAPS["nano-smoke-r3"])
+        begun = time.time()
+        # spawn, not remote: a .remote() call dies with the laptop client (DNS drop, 2026-12-01)
+        result = nano_smoke_r3.spawn(f"corpus/{folder}/eval_rows.jsonl", folder, 64).get()
+        print({"rows": len(rows), "out": folder, "wall_seconds": round(time.time() - begun), **result})
+        print(f"close: python3 scripts/budget.py done E24-B2-teacher --gpu A10G --seconds {round(time.time() - begun)}")
     elif stage == "nano-bulk":
         _reserve("E23-nano-bulk", NANO_CAPS["nano-bulk"])
         print(nano_bulk.remote(text, out or "nano-r3", 64))

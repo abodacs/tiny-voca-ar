@@ -330,8 +330,17 @@ with it later. If you skip a step, you cannot compare that part. Write each resu
   `M2` is correct here and only here: it is the v0.1.0 checkpoint's trained voice. When B1 is repeated for the
   v2 checkpoint, the voice is `7001` (A3), not `M2`.
 
-- [ ] **B2. Score the v2 teacher (VoxCPM2, voice from A3) on the same 43 cases.** v2 learns from this teacher. If
+- [x] **B2. Score the v2 teacher (VoxCPM2, voice from A3) on the same 43 cases.** v2 learns from this teacher. If
   the teacher has a fault, v2 can copy it. This score tells you which v2 faults came from the teacher.
+  **Done 2026-12-02 (X3, 0.04 USD).** `modal_corpus_v2.py --stage x3-teacher` rendered the 43 cases × 2 voices
+  with the round-3 engine and settings (nano, continuation, 86 of 86 clips). Scored with
+  `run_evals.py --audio` into `work/evals/teacher-voxcpm2-7001` and `-7003`; buzz and UTMOS in
+  `work/evals/x3-teacher-buzz.json`. Both voices are scored; 7001 is the A3 voice.
+
+  | Teacher | WER | Digits | Judge 1 agreement | High-band HNR | UTMOS |
+  |---|---:|---:|---:|---:|---:|
+  | VoxCPM2 7001 | 0.0298 | 67/67 | 0.9936 | 3.5 dB | 2.67 |
+  | VoxCPM2 7003 | 0.0353 | 67/67 | 0.9922 | 8.7 dB | 2.59 |
 - [ ] **B4. Score v1 on the book test set** (`docs/dataset.md §8`, P2.4 and P2.5).
 - [ ] **B3. Keep the baseline folders.** Do not overwrite `work/evals/baseline-v1` or its sound report.
 
@@ -366,7 +375,7 @@ Write the rule down now, before you hear v2. Then the v2 result cannot change th
 - [x] **F5.** Abdullah listens to v1 and v2 side by side and decides.
 
 **Ticked 2026-12-01 (before any v2 audio):** A1, A2, A3 and F1–F5. The values are in the E24 row of
-`docs/experiments.md`. Still open: B1, B2, B4, C1–C3, D1–D2, E1.
+`docs/experiments.md`. Still open: B1, B4, C1–C3, D1–D2, E1.
 
 **How the overnight v2 run honours G1 (2026-12-01, Abdullah said "never block"):** v2 trains from scratch tonight
 and the buzz A/B winner is picked by the measured part of the E26 rule. Nobody listens to v2 audio before C1 (the

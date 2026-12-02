@@ -22,11 +22,11 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
 | Training annotations for round 3 | **done 2026-12-02 (E30).** 11,030 of 11,066 clips accepted (36 annotation rejects, 0.33%). Train 10,828, validation 202. `tiny-voca-corpus:r3/annotations`. 2.18 USD | gap G3 closed |
-| v2 training | **X4 done, arm A won. X5 running:** `v2-a` resumes from step 14,000 to 40,000 (cap 5.80 USD), CPU eval every 5,000 steps, stop rule in section 7 | E17, section 6 |
+| v2 training | **Trained, 2026-12-02.** X4: arm A won. X5: `v2-a` 14,000 → 40,000 (4.86 USD); the stop rule was met at 40,000 (0.33% gain over 10,000 steps). **Gates:** 7001 passes all at 20k and 40k; 7003 fails only H3 (88/92 and 89/92). **Open:** UTMOS for 7003 falls after step 20,000, so the release checkpoint (20k or 40k) waits for Abdullah's ears (`work/listen-x5-*`) | E17, section 6 |
 | Buzz Part A code | done (A1 to A4). **Ran in X4 (E26 A7): arm B lost** (UTMOS lower on 7001, high-band HNR higher on both voices) | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
-| Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"). 2026-12-02 03:49: spent 54.55; reserved 5.80 (X5) + 0.30 (E29 aligner tests by another tool); free 1.35 | `python3 scripts/budget.py status` |
+| Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"). 2026-12-02 08:00: spent 59.45; reserved 0.30 (E29 aligner tests by another tool); free 2.25. v2 cost 11.24 in total | `python3 scripts/budget.py status` |
 | Local tests | 273 OK on CPU | 2026-12-01 |
 | Front end | `FRONTEND_VERSION = 4` | `src/tiny_voca/text.py:32` |
 
@@ -332,6 +332,51 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   (`pred_mos`): 2.65 and 2.61. So high-band HNR depends on the voice. **Both arms are below their own teacher on
   both voices: v2 does not add buzz over its teacher.** v1's buzz came from SILMA (6.8 dB). Voice 7001 at 1.0 dB
   is *under* its teacher's 3.8 dB: listen for hiss or rough high sounds there, not buzz.
+
+- **X5 done** (E17-c, 4.86 USD, 11,462 s wall). `v2-a --resume`, 14,000 → 40,000 at about 2.5 steps/s. CPU eval
+  every 5,000 steps (`work/evals/student-v2a-<step>-<voice>`, `work/evals/x5-buzz-<step>.json`):
+
+  | Step | `validation_predicted_mel` | Gain over 10k | WER 7001 / 7003 | Digits 7001 / 7003 | HNR 7001 / 7003 (dB) | UTMOS 7001 / 7003 |
+  |---|---:|---:|---|---|---|---|
+  | 14k | 0.4302 | — | 0.031 / 0.039 | 100% / 100% | 1.0 / 7.6 | 2.13 / 2.21 |
+  | 20k | 0.4263 | 1.9% | 0.028 / **0.029** | 100% / 100% | 1.1 / 8.5 | 1.94 / **2.32** |
+  | 25k | 0.4061 | 5.6% | 0.023 / 0.035 | 100% / 100% | 1.8 / 8.2 | 1.85 / 2.25 |
+  | 30k | 0.4033 | 5.4% | **0.022** / 0.035 | 100% / **98.5%** | 1.3 / 8.5 | 1.79 / 2.17 |
+  | 35k | 0.4029 | 0.8% | 0.026 / 0.029 | 100% / 100% | 2.5 / 8.4 | 1.89 / 2.13 |
+  | 40k | **0.4019** | **0.3%** | 0.025 / 0.039 | 100% / 100% | 2.6 / 8.6 | 1.93 / 1.96 |
+  | Teacher (validation clips) | | | | | 3.8 / 9.0 | 2.65 / 2.61 |
+
+  - **Stop rule met at 40,000:** 0.33% gain over 10,000 steps, under 0.5%, and the checks we can run pass. The run
+    ended at its `--steps` at the same time. Do not train further.
+  - **UTMOS for 7003 falls after step 20,000. This is real, not noise.** Paired by clip, 40k is lower than 20k on 42
+    of 43 clips (mean −0.37, 95% interval −0.42 to −0.32). For 7001, 40k and 20k are equal (−0.01, −0.05 to
+    +0.03); 14k is the highest.
+  - The mel stop rule did not see this. `validation_predicted_mel` measures the spectrum, not how natural it
+    sounds. The high-band HNR of 7001 moved toward its teacher (1.0 → 2.6 dB; teacher 3.8).
+  - **Which checkpoint to release is Abdullah's call** (section 8, F5). Blind packs 20k against 40k:
+    `work/listen-x5-7001`, `work/listen-x5-7003` (A = 20k, B = 40k in `key.json`). Default if he does not choose:
+    40k, the checkpoint the registered stop rule picked. UTMOS favours 20k; that is a post-hoc reading, not a rule.
+  - Checkpoints: `step-00020000.pt`, `step-00030000.pt`, `step-00040000.pt` and `last.pt` on Volume
+    `tiny-voca-runs:v2-a`; `inference.pt` for each 5k step in `work/release/runs/v2-a-<step>`.
+- **X3 done** (0.04 USD): the VoxCPM2 teacher read the 43 eval cases in both voices. Numbers in `docs/eval.md` B2.
+- **Release gates** (`release_gates.json` v1, frozen; student against the VoxCPM2 teacher of the same voice;
+  `work/release/gates-v2a-<step>-<voice>.json`; nothing staged):
+
+  | Gate | 20k 7001 | 40k 7001 | 20k 7003 | 40k 7003 |
+  |---|---|---|---|---|
+  | Digits 100% | 67/67 | 67/67 | 67/67 | 67/67 |
+  | **H3 minimal pairs ≥ 98%** | **92/92** | 91/92 | **88/92 FAIL** | **89/92 FAIL** |
+  | WER within 0.02 of the teacher | 0.028 vs 0.030 | 0.025 vs 0.030 | 0.029 vs 0.035 | 0.039 vs 0.035 |
+  | Pace in band | 12.7 | 13.0 | 17.6 | 17.6 |
+  | Pitch movement ≥ 80% of the teacher's | 1.60 vs 1.59 | 1.47 vs 1.59 | 2.80 vs 2.49 | 2.47 vs 2.49 |
+  | Level within 3 dB, lead silence, Latin terms | pass | pass | pass | pass |
+  | **All gates** | **pass** | **pass** | fail | fail |
+
+  - H3 fails for 7003 at 40k: عِقْدٌ (also fails for v1 and 7001), قَبَّلَ heard as قَبْلَ (margin −0.22), بَعُدَ heard as
+    بَعْدَ (−0.07). At 20k: شِعْرٌ, عِقْدٌ, يُعْلَمُ, بَعُدَ (−0.2 to −0.5). The margins are small. 7003 reads fast
+    (17.6 phones/s, its teacher 17.2), which can blur doubling and short vowels.
+  - **Next, cheap (about 0.05 USD):** let the teacher read the H3 sentences in 7003. If the teacher also fails these
+    pairs, they are teacher faults (section 8, F4), and the fix is in the data, not in training.
 
 **Why 6,000 steps per arm.** The GAN fades in over 3,000 steps (`--gan-ramp 3000`). At 6,000 steps, both arms have
 had 3,000 steps at full strength. A shorter arm would compare critics that have barely started.

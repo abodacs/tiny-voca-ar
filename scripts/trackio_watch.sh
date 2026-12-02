@@ -25,9 +25,9 @@ while [ ! -e "$STOP" ] && [ "$(date +%s)" -lt "$end" ]; do
         && [ -s "$dir/metrics.jsonl" ]; then
       config=$( [ -f "$dir/recipe.json" ] && cat "$dir/recipe.json" || echo '{}' )
       out=$("$PY" scripts/trackio_feed.py --project "$PROJECT" --name "$run" --metrics "$dir/metrics.jsonl" \
-            --incremental --no-sync --config "$config" 2>&1 | tail -1)
+            --incremental --no-sync --config "$config" 2>&1 | grep -E '^(fed|nothing new)' | tail -1)
       echo "[$(date +%H:%M:%S)] $run: $out"
-      case "$out" in *"new metric lines"*) fed=1 ;; esac
+      case "$out" in fed*) fed=1 ;; esac      # 'local only' (from --no-sync) is printed after it, so match the fed line
     fi
   done
   if [ "$fed" = 1 ]; then

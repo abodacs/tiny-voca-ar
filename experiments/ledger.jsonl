@@ -106,3 +106,6 @@
 {"event": "done", "id": "E17-a", "gpu": "A10G", "seconds": 3563.0, "cost": 1.1976, "note": "v2-a: closed by the overnight driver from the wrapper's scaled wall time", "time": 1796173105}
 {"event": "done", "id": "E26-A7", "gpu": "A10G", "seconds": 5540.0, "cost": 1.8621, "note": "v2-b: closed by the overnight driver from the wrapper's scaled wall time", "time": 1796174667}
 {"event": "reserve", "id": "E17-c", "cap": 5.8, "time": 1796176148}
+{"event": "reserve", "id": "E24-B2-teacher", "cap": 0.6, "time": 1796176634}
+{"event": "done", "id": "E17-c", "gpu": "A10G", "seconds": 14452.0, "cost": 4.8575, "note": "v2-a X5: closed by the X5 driver from the wrapper's scaled wall time", "time": 1796187620}
+{"event": "done", "id": "E24-B2-teacher", "gpu": "A10G", "seconds": 114.0, "cost": 0.0383, "note": "X3 / E24 B2: VoxCPM2 nano read the 43 eval cases x 2 voices (86 clips, 0 rejected), wall of the spawned call", "time": 1796188282}
