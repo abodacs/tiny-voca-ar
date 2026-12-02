@@ -12,6 +12,7 @@ instead of 24 kHz samples; the recording is stored once.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import torch
 from torch.utils.data import Dataset
@@ -37,7 +38,8 @@ class PairedDataset(Dataset):
     @torch.inference_mode()
     def __getitem__(self, index):
         item = self.annotations[index]
-        batch = collate_annotations([item])
+        # The dataset yields CPU tensors; the model lives on ``device``.
+        batch = {key: value.to(self.device) for key, value in collate_annotations([item]).items()}
         m = self.model
         hidden, token_mask = m.encode(batch["tokens"], batch["stress"], batch["token_lengths"], batch["speakers"])
         frames, frame_mask, lengths = m.expand(hidden, batch["durations"], token_mask, batch["speakers"])
@@ -82,3 +84,37 @@ def write_shards(dataset, output, split, shard_size=250, limit=0, log=print):
     (output / f"{split}.json").write_text(
         __import__("json").dumps({"pairs": written, "audio_seconds": round(seconds, 2)}, indent=1), encoding="utf-8")
     return written, seconds
+
+
+def main() -> None:
+    import argparse
+
+    from .infer import load_model
+    from .vocos_chain import LogMel
+
+    parser = argparse.ArgumentParser(description="Write teacher-forced Vocos pairs (E32 Phase 1).")
+    parser.add_argument("--annotations", default="annotations", help="folder with train/validation.jsonl")
+    parser.add_argument("--checkpoint", required=True, help="TTS checkpoint to render with")
+    parser.add_argument("--output", required=True, help="folder for <split>-NNNNN.pt shards")
+    parser.add_argument("--split", default="train")
+    parser.add_argument("--limit", type=int, default=0, help="stop after N pairs (0 = all)")
+    parser.add_argument("--shard-size", type=int, default=250)
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = parser.parse_args()
+
+    import time
+    begun = time.time()
+    model = load_model(args.checkpoint, device=args.device)
+    analysis = LogMel().to(args.device)
+    manifest = f"{args.annotations}/{args.split}.jsonl"
+    if not Path(manifest).exists():
+        raise SystemExit(f"{manifest}: no such split")
+    dataset = PairedDataset(manifest, model, analysis, device=args.device)
+    print(f"{manifest}: {len(dataset)} rows", flush=True)
+    written, seconds = write_shards(dataset, args.output, args.split,
+                                    shard_size=args.shard_size, limit=args.limit)
+    print(f"done: {written} pairs, {seconds / 3600:.2f} h of audio, {time.time() - begun:.0f} s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

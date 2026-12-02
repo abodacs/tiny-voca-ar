@@ -81,10 +81,34 @@ The German filter moves **the two voices in opposite directions**.
 | 7001 | 95.2% → 94.0% | 3.9% → **5.3%** |
 | 7003 | 90.4% → 93.4% | 8.0% → **5.1%** |
 
-Abdullah's ear 2026-12-02: 7003 **much better**, 7001 **better but cold**.
-"Cold" is the lifted mid band. A fitted per-voice EQ restores 7001
-(3.9 → 4.8%) and over-corrects 7003 (8.0 → 9.8%). It is a patch on the wrong
-weights, not a fix. Phase 1 replaces the weights.
+### Verdict: B, the filter as it is (Abdullah, 2026-12-02)
+
+Abdullah listened to the four-way pack (`work/listen-vocos-ab/final`: teacher,
+dry, Vocos, Vocos mixed 40%) and picked **B, Vocos unmodified**. Earlier the
+same day: 7003 **much better**, 7001 **better but cold**.
+
+The meter disagrees with the ear on 7001, and the ear wins (buzz handoff rule 7,
+"A number alone does not decide"). What the meter says:
+
+| Band, 7001 | Model | + Vocos | Teacher |
+|---|---:|---:|---:|
+| Buzz (3.5-8 kHz) HNR | 3.10 dB | **1.30 dB** | **3.46 dB** |
+| Body (0.5-2 kHz) HNR | 7.99 dB | 7.37 dB | 6.84 dB |
+
+So the filter **overshoots** what 7001's own teacher has in the buzz band.
+
+Two corrections were tried and both failed:
+
+1. An EQ fitted to the model's own dry balance. Wrong reference: it pulls the
+   output *away* from the teacher (mid distance to teacher 2.45 → 2.87).
+2. An EQ fitted to the teacher's band profile. Also overshoots (2.87 with the
+   first EQ, and the mid band lands at 8.31% against the teacher's 11.09).
+
+Mixing the dry signal back (0 to 50%) lowers buzz HNR further, 1.30 → 0.65 dB:
+the lost high-band harmonic structure cannot be restored by blending.
+
+Conclusion: the overshoot is in the weights. Only the Phase 1 Arabic fine-tune
+moves it, so no EQ is shipped.
 
 Not int8: the float32 version differs from the int8 by 0.02% in band balance.
 

@@ -24,7 +24,7 @@ app = modal.App("tiny-voca-ar-vocos")
 image = (modal.Image.debian_slim(python_version="3.11")
          .apt_install("libsndfile1")
          .run_commands("pip install 'torch~=2.9.0' 'torchaudio~=2.9.0' 'numpy<3' scipy soundfile onnx onnxruntime 'einops>=0.7'")
-         .add_local_dir("src", "/root/src"))
+         .add_local_dir("src", "/root/src").add_local_file("scripts/_smoke_pairs.py", "/root/src/_smoke_pairs.py"))
 
 runs = modal.Volume.from_name("tiny-voca-runs", create_if_missing=True)
 corpus = modal.Volume.from_name("tiny-voca-corpus", create_if_missing=True)
@@ -105,6 +105,18 @@ def _reserve(budget_id, cap):
     print(reservation.stdout.strip(), flush=True)
 
 
+@app.function(image=image, gpu="A10G", cpu=2.0, memory=16384, timeout=900,
+              volumes={"/root/runs": runs, "/root/corpus": corpus})
+def smoke():
+    import os
+    import subprocess
+    import sys
+    code = subprocess.call([sys.executable, "/root/src/_smoke_pairs.py"],
+                           env={**os.environ, "PYTHONPATH": "/root/src"})
+    corpus.commit()
+    return {"code": code}
+
+
 @app.local_entrypoint()
 def main(stage: str = "pairs", steps: int = 60000, max_seconds: int = 0, cap: float = 0.40,
          budget_id: str = "", resume: bool = False, fetch: str = "", extra: str = "",
@@ -128,7 +140,9 @@ def main(stage: str = "pairs", steps: int = 60000, max_seconds: int = 0, cap: fl
         max_seconds = limit
     arguments = [x for x in extra.split(" ") if x]
     launched = time.time()
-    if stage == "pairs":
+    if stage == "smoke":
+        call = smoke.spawn()
+    elif stage == "pairs":
         call = pairs.spawn(annotations=annotations, checkpoint=checkpoint, max_seconds=max_seconds)
     elif stage == "train":
         call = train.spawn(steps=steps, max_seconds=max_seconds, resume=resume, extra=tuple(arguments))

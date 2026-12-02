@@ -16,7 +16,15 @@ from pathlib import Path
 import sys
 import time
 
-BUDGET = 62.0   # +4.00 approved 2026-12-01 (Abdullah: "fine with both cases") for v2 from scratch, either A/B winner, about 13.30 with margin (docs/training.md §10); +6.00 earlier the same day for E30 + E17; before that 52.0: 37 original (35 corpus v2 + training, 2.00 WSP round 1) + 15.00 approved 2026-11-27 for the E23 batched dataset run (gates stay frozen; no quality sacrifice)
+BUDGET = 67.20   # 2026-12-02: aligned to the Modal wallet, which is the real constraint. The ledger counts
+                 # lifecycle spend (November 36.85 + December 22.65 = 59.50); Modal's credits meter the billing
+                 # period only and showed 7.69 of 30.00 left for December. 59.50 + 7.69 = 67.19, rounded up.
+                 # Cross-checked three ways: billing summary 22.43 from credits, billing report 22.55 summed over
+                 # 202 app rows, ledger 22.65 for December. Before that 62.0: +4.00 approved 2026-12-01
+                 # (Abdullah: "fine with both cases") for v2 from scratch, either A/B winner, about 13.30 with
+                 # margin (docs/training.md §10); +6.00 earlier the same day for E30 + E17; before that 52.0: 37
+                 # original (35 corpus v2 + training, 2.00 WSP round 1) + 15.00 approved 2026-11-27 for the E23
+                 # batched dataset run (gates stay frozen; no quality sacrifice)
 RATES = {"local": 0.0, "cpu": 0.15, "T4": 0.59, "L4": 0.80, "A10G": 1.10, "L40S": 1.95, "A100": 2.10, "H100": 3.95}
 OVERHEAD = 1.10          # CPU cores and memory billed next to the GPU
 LEDGER = Path(__file__).resolve().parents[1] / "experiments" / "ledger.jsonl"
