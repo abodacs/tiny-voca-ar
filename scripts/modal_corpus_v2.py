@@ -20,6 +20,8 @@ one retry (build stage), never blind best-of-2.
     modal run --detach scripts/modal_corpus_v2.py --stage score --manifests regen-1
     # X3 / E24 B2: the teacher reads the 43 eval cases, both voices, the round-3 engine and settings
     modal run --detach scripts/modal_corpus_v2.py --stage x3-teacher       # -> tiny-voca-corpus-v2:x3-teacher
+    # Gate H2 for the round-3 teacher: the 92 harakat minimal-pair sentences, both voices
+    modal run --detach scripts/modal_corpus_v2.py --stage h2-teacher       # -> tiny-voca-corpus-v2:h2-teacher
 
 Teacher facts (read from the pilot, E18): VoxCPM2 ``openbmb/VoxCPM2``
 (Apache-2.0), package from GitHub at 300e426 (PyPI lacks ``seed``). Length is
@@ -822,6 +824,37 @@ def _x3_rows():
              "source_license": "project", "source_url": ""} for case in cases()]
 
 
+def _h2_rows():
+    """The harakat minimal-pair cases (gate H2 for the teacher, H3 for the student) as render rows. Eval only:
+    written to the volume, never to data/text."""
+    import sys
+    sys.path.insert(0, "src")
+    from tiny_voca.harakat import cases
+    from tiny_voca.text import normalize_text
+    return [{"id": case["id"], "text": case["text"], "teacher_text": normalize_text(case["text"]),
+             "input_form": "tashkeel", "split": "eval", "category": "harakat", "subject": "", "grade": "",
+             "has_latin": False, "block": "eval",
+             "origin": "tiny_voca.harakat (gate H2): eval only, never training text", "source_id": case["id"],
+             "source_license": "project", "source_url": ""} for case in cases()]
+
+
+def _teacher_eval(rows, folder, run_id):
+    """Render eval rows with the round-3 engine and settings, both voices, into tiny-voca-corpus-v2:<folder>."""
+    import json, os, tempfile, time
+    with tempfile.TemporaryDirectory() as tmp:
+        local = os.path.join(tmp, "eval_rows.jsonl")
+        with open(local, "w", encoding="utf-8") as stream:
+            stream.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+        with store.batch_upload(force=True) as batch:
+            batch.put_file(local, f"/{folder}/eval_rows.jsonl")
+    _reserve(run_id, NANO_CAPS["nano-smoke-r3"])
+    begun = time.time()
+    # spawn, not remote: a .remote() call dies with the laptop client (DNS drop, 2026-12-01)
+    result = nano_smoke_r3.spawn(f"corpus/{folder}/eval_rows.jsonl", folder, 64).get()
+    print({"rows": len(rows), "out": folder, "wall_seconds": round(time.time() - begun), **result})
+    print(f"close: python3 scripts/budget.py done {run_id} --gpu A10G --seconds {round(time.time() - begun)}")
+
+
 def _reserve(run_id, cap):
     """The ledger must hold ``cap`` free, or nothing is launched (exit 1 from budget.py)."""
     import subprocess, sys
@@ -860,21 +893,9 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
                                    out or "nano-smoke-r3"))
         print("close: python3 scripts/budget.py done E23-nano-smoke-r3 --gpu A10G --seconds <billed>")
     elif stage == "x3-teacher":
-        import json, os, tempfile, time
-        rows = _x3_rows()
-        folder = out or "x3-teacher"
-        with tempfile.TemporaryDirectory() as tmp:
-            local = os.path.join(tmp, "eval_rows.jsonl")
-            with open(local, "w", encoding="utf-8") as stream:
-                stream.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
-            with store.batch_upload(force=True) as batch:
-                batch.put_file(local, f"/{folder}/eval_rows.jsonl")
-        _reserve("E24-B2-teacher", NANO_CAPS["nano-smoke-r3"])
-        begun = time.time()
-        # spawn, not remote: a .remote() call dies with the laptop client (DNS drop, 2026-12-01)
-        result = nano_smoke_r3.spawn(f"corpus/{folder}/eval_rows.jsonl", folder, 64).get()
-        print({"rows": len(rows), "out": folder, "wall_seconds": round(time.time() - begun), **result})
-        print(f"close: python3 scripts/budget.py done E24-B2-teacher --gpu A10G --seconds {round(time.time() - begun)}")
+        _teacher_eval(_x3_rows(), out or "x3-teacher", "E24-B2-teacher")
+    elif stage == "h2-teacher":
+        _teacher_eval(_h2_rows(), out or "h2-teacher", "E24-H2-teacher")
     elif stage == "nano-bulk":
         _reserve("E23-nano-bulk", NANO_CAPS["nano-bulk"])
         print(nano_bulk.remote(text, out or "nano-r3", 64))

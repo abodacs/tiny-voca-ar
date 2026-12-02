@@ -4,6 +4,9 @@
     PYTHONPATH=src python scripts/check_harakat.py --teacher --references work/voices --voice 7001 --output work/h2
     # Gate H3, the trained model:
     PYTHONPATH=src python scripts/check_harakat.py --checkpoint runs/NAME/inference.pt --voice 7001 --output work/h3
+    # Clips already rendered elsewhere (the round-3 teacher on Modal: modal_corpus_v2.py --stage h2-teacher),
+    # <dir>/<case id>.flac at 24 kHz, scored as they are and copied unchanged:
+    PYTHONPATH=src python scripts/check_harakat.py --audio work/h2-teacher/7003 --voice 7003 --output work/h2-voxcpm2-7003
 
 Each word of ``tiny_voca.harakat.GROUPS`` is spoken inside a carrier sentence.
 The phoneme recogniser used for alignment then scores the audio against the
@@ -18,6 +21,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import shutil
 import sys
 
 import numpy as np
@@ -63,6 +67,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--teacher", action="store_true")
     source.add_argument("--checkpoint", type=Path)
+    source.add_argument("--audio", type=Path, help="Score existing clips: <dir>/<case id>.flac at 24 kHz, read as they are")
     parser.add_argument("--references", type=Path, help="With --teacher: directory with voices.json")
     parser.add_argument("--voice", required=True, help="Voice id (7001 or 7003 for corpus v2; M2 for v0.1.0); the release pace gate reads it")
     parser.add_argument("--output", type=Path, required=True)
@@ -76,16 +81,33 @@ def main():
     args = parser.parse_args()
     if args.teacher and not args.references:
         parser.error("--teacher needs --references")
-    say = teacher_voice(args.references, args.voice, args.device, args.steps) if args.teacher else model_voice(args.checkpoint, args.voice, args.device)
+    chosen = cases() if args.set == "harakat" else cases(groups=SOUND_GROUPS, prefix="s")
+    if args.audio:
+        missing = [case["id"] for case in chosen[:args.limit] if not (args.audio / f"{case['id']}.flac").is_file()]
+        if missing:
+            parser.error(f"{args.audio} lacks {len(missing)} clips, first {missing[:5]}")
+        by_text = {case["text"]: case["id"] for case in chosen}
+
+        def say(text, seed):
+            wave, rate = sf.read(args.audio / f"{by_text[text]}.flac", dtype="float32", always_2d=False)
+            if rate != RATE:
+                raise ValueError(f"{by_text[text]}: {rate} Hz, expected {RATE}")
+            return wave if wave.ndim == 1 else wave.mean(axis=1)
+    elif args.teacher:
+        say = teacher_voice(args.references, args.voice, args.device, args.steps)
+    else:
+        say = model_voice(args.checkpoint, args.voice, args.device)
     recognizer = PhoneRecognizer(args.device, local_files_only=not args.download)
     args.output.mkdir(parents=True, exist_ok=True)
     results, counts = [], {"pass": 0, "fail": 0, "undecidable": 0}
     with (args.output / "results.jsonl").open("w", encoding="utf-8") as stream:
-        chosen = cases() if args.set == "harakat" else cases(groups=SOUND_GROUPS, prefix="s")
         for index, case in enumerate(chosen[:args.limit]):
             wave = say(case["text"], args.seed + index)
-            peak = float(np.max(np.abs(wave))) or 1.0
-            sf.write(args.output / (case["id"] + ".flac"), wave * (0.95 / peak), RATE, subtype="PCM_16")
+            if args.audio:      # copied unchanged: audio from elsewhere is never edited
+                shutil.copyfile(args.audio / f"{case['id']}.flac", args.output / f"{case['id']}.flac")
+            else:
+                peak = float(np.max(np.abs(wave))) or 1.0
+                sf.write(args.output / (case["id"] + ".flac"), wave * (0.95 / peak), RATE, subtype="PCM_16")
             verdict = judge(recognizer.log_probs(wave, RATE), case["text"], case["rivals"], recognizer.vocabulary.__getitem__, recognizer.blank)
             row = {"id": case["id"], "word": case["word"], "text": case["text"], **verdict}
             counts[verdict["verdict"]] += 1
@@ -94,7 +116,8 @@ def main():
             print(f"{case['id']} {case['word']}: {verdict['verdict']} margin {verdict['margin']}"
                   + (f" heard {verdict['heard']}" if verdict["verdict"] == "fail" else ""), flush=True)
     judged = counts["pass"] + counts["fail"]
-    summary = {"source": "teacher" if args.teacher else str(args.checkpoint), "voice": args.voice, "cases": len(results), **counts,
+    source = "teacher" if args.teacher else f"audio:{args.audio}" if args.audio else str(args.checkpoint)
+    summary = {"source": source, "voice": args.voice, "cases": len(results), **counts,
                "pass_share": round(counts["pass"] / judged, 4) if judged else None,
                "failed_words": [row["word"] for row in results if row["verdict"] == "fail"]}
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
