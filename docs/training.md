@@ -22,7 +22,7 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
 | Training annotations for round 3 | **done 2026-12-02 (E30).** 11,030 of 11,066 clips accepted (36 annotation rejects, 0.33%). Train 10,828, validation 202. `tiny-voca-corpus:r3/annotations`. 2.18 USD | gap G3 closed |
-| v2 training | **Released privately, 2026-12-02: `abdullah/tiny-voca-ar-v2` tag `v0.2.0` (HF commit `7cf94986`), checkpoint 35k, both voices.** X4: arm A won (ears: tie). X5: `v2-a` 14,000 → 40,000, stop rule met at 40k; ears heard no difference between 20k and 40k. Teacher H2: 7001 90/92, 7003 84/92. At 35k, 7003 passes every gate (H3 91/92); 7001 passes all but H3 (90/92, equal to its teacher), **accepted on record by Abdullah** (`--accept-miss 7001:H3`). Public flip is Abdullah's call | E17, section 6 |
+| v2 training | **Released 2026-12-02: `abdullah/tiny-voca-ar-v2` tag `v0.2.0`, public since 2026-12-02 (Abdullah) (HF commit `7cf94986`), checkpoint 35k, both voices.** X4: arm A won (ears: tie). X5: `v2-a` 14,000 → 40,000, stop rule met at 40k; ears heard no difference between 20k and 40k. Teacher H2: 7001 90/92, 7003 84/92. At 35k, 7003 passes every gate (H3 91/92); 7001 passes all but H3 (90/92, equal to its teacher), **accepted on record by Abdullah** (`--accept-miss 7001:H3`). The dataset `abdullah/tiny-voca-ar-v2-r3` stays private | E17, section 6 |
 | Buzz Part A code | done (A1 to A4). **Ran in X4 (E26 A7): arm B lost** (UTMOS lower on 7001, high-band HNR higher on both voices) | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
@@ -398,7 +398,9 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   on the card). Uploaded with `release.py upload` to the new **private** repo `abdullah/tiny-voca-ar-v2`, tag
   `v0.2.0` (HF commit `7cf94986`). Card: `docs/model-card/release-v2.md`; notice `docs/model-card/NOTICE-v2.md`;
   corpus numbers `work/release/corpus_stats_v2.json`. The old public repo `abdullah/tiny-voca-ar` (v0.1.0) is
-  untouched: the script never publishes to a public repo. Making v2 public is Abdullah's call.
+  untouched: the script never publishes to a public repo. **Abdullah made v2 public on 2026-12-02**
+  (`HfApi.update_repo_settings(private=False)`). The training dataset stays private, so the card's dataset link
+  works only for its owner. Gate H4 (native listening) has still not run; the card says so.
 
   - H3 fails for 7003 at 40k: عِقْدٌ (also fails for v1 and 7001), قَبَّلَ heard as قَبْلَ (margin −0.22), بَعُدَ heard as
     بَعْدَ (−0.07). At 20k: شِعْرٌ, عِقْدٌ, يُعْلَمُ, بَعُدَ (−0.2 to −0.5). The margins are small. 7003 reads fast
