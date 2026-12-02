@@ -22,7 +22,7 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
 | Training annotations for round 3 | **done 2026-12-02 (E30).** 11,030 of 11,066 clips accepted (36 annotation rejects, 0.33%). Train 10,828, validation 202. `tiny-voca-corpus:r3/annotations`. 2.18 USD | gap G3 closed |
-| v2 training | **Trained, 2026-12-02.** X4: arm A won. X5: `v2-a` 14,000 → 40,000 (4.86 USD); the stop rule was met at 40,000 (0.33% gain over 10,000 steps). **Gates:** 7001 passes all at 20k and 40k; 7003 fails only H3 (88/92 and 89/92). **Open:** UTMOS for 7003 falls after step 20,000, so the release checkpoint (20k or 40k) waits for Abdullah's ears (`work/listen-x5-*`) | E17, section 6 |
+| v2 training | **Trained, 2026-12-02.** X4: arm A won. X5: `v2-a` 14,000 → 40,000 (4.86 USD); the stop rule was met at 40,000 (0.33% gain over 10,000 steps). **Gates:** 7001 passes all at 20k and 40k; 7003 fails only H3 (88/92 and 89/92). **Ears (2026-12-02):** 20k against 40k no preference (Y on every sentence, so the answers follow the player side); X4 a tie. So the defaults hold: release checkpoint 40k, arm A | E17, section 6 |
 | Buzz Part A code | done (A1 to A4). **Ran in X4 (E26 A7): arm B lost** (UTMOS lower on 7001, high-band HNR higher on both voices) | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
@@ -327,6 +327,7 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   lower. **B fails two clauses:** its HNR is higher on both voices, and its UTMOS is lower on 7001 (1.86 against
   2.13). So A continues (X5). Abdullah's blind packs: `work/listen-x4-7001`, `work/listen-x4-7003` (43 sentences
   each). If his ears prefer B, B can resume from its own `v2-b/last.pt` (section 9).
+  **Abdullah listened 2026-12-02: a tie.** B needed both the numbers and his ears, so A stays the winner.
 - **The teacher measured per voice (2026-12-02, CPU, free).** The 202 round-3 validation clips from the HF dataset:
   VoxCPM2 7001 **3.8 dB** (2.8–4.7, 96 clips); VoxCPM2 7003 **9.0 dB** (7.8–10.2, 106 clips). Teacher UTMOS
   (`pred_mos`): 2.65 and 2.61. So high-band HNR depends on the voice. **Both arms are below their own teacher on
@@ -356,6 +357,11 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   - **Which checkpoint to release is Abdullah's call** (section 8, F5). Blind packs 20k against 40k:
     `work/listen-x5-7001`, `work/listen-x5-7003` (A = 20k, B = 40k in `key.json`). Default if he does not choose:
     40k, the checkpoint the registered stop rule picked. UTMOS favours 20k; that is a post-hoc reading, not a rule.
+  - **Abdullah listened 2026-12-02:** he chose Y on all 43 sentences in both packs. Unblinded: 20k 26, 40k 17 in
+    each pack. That is the key's own split of Y between the arms (X and Y swap at random), so the answers follow
+    the player side, not the checkpoint (26 of 43, two-sided p = 0.22). **His ears hear no difference.** So the
+    default holds: **release checkpoint 40k.** For 7001, the likely release voice, 40k is also closer to its
+    teacher's high-band HNR (2.6 against 1.1 dB; teacher 3.8) with equal UTMOS.
   - Checkpoints: `step-00020000.pt`, `step-00030000.pt`, `step-00040000.pt` and `last.pt` on Volume
     `tiny-voca-runs:v2-a`; `inference.pt` for each 5k step in `work/release/runs/v2-a-<step>`.
 - **X3 done** (0.04 USD): the VoxCPM2 teacher read the 43 eval cases in both voices. Numbers in `docs/eval.md` B2.

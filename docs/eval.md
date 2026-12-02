@@ -377,6 +377,9 @@ Write the rule down now, before you hear v2. Then the v2 result cannot change th
 **Ticked 2026-12-01 (before any v2 audio):** A1, A2, A3 and F1–F5. The values are in the E24 row of
 `docs/experiments.md`. Still open: B1, B4, C1–C3, D1–D2, E1.
 
+**G1 broken 2026-12-02:** Abdullah heard the v2 packs (`work/listen-x4-*`, `work/listen-x5-*`) before C1. His C1
+labels may now lean on what he heard in v2; note this beside any F3 or F5 comparison that uses them.
+
 **How the overnight v2 run honours G1 (2026-12-01, Abdullah said "never block"):** v2 trains from scratch tonight
 and the buzz A/B winner is picked by the measured part of the E26 rule. Nobody listens to v2 audio before C1 (the
 153 v1 labels) is done, so the v1 labels cannot be biased by v2. If Abdullah's ears later prefer the other arm, the
