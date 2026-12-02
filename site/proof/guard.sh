@@ -10,7 +10,8 @@ LABEL=$1
 LOOP=${LOOP_DIR:-/tmp/site-loop}
 OUT=$LOOP/$LABEL
 PY=${PY:-python3}
-PORT=${PORT:-8788}
+# A free port per run, so a server left by an earlier run can never answer for this one.
+PORT=${PORT:-$($PY -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}
 rm -rf "$OUT"; mkdir -p "$OUT"
 fail() { echo "{\"label\": \"$LABEL\", \"verdict\": \"FAIL\", \"problems\": [\"$1\"]}" | tee "$OUT/verdict.json"; exit 1; }
 
@@ -20,9 +21,10 @@ npx vitest run > "$OUT/test.log" 2>&1 || fail "vitest failed (see $OUT/test.log)
 npm run lint > "$OUT/lint.log" 2>&1
 grep -c " error " "$OUT/lint.log" > "$OUT/lint_errors" || true
 
-npx wrangler pages dev dist --port "$PORT" --ip 127.0.0.1 > "$OUT/server.log" 2>&1 &
+# Own process group: wrangler starts workerd as a child, and the whole group must stop when this script ends.
+setsid npx wrangler pages dev dist --port "$PORT" --ip 127.0.0.1 > "$OUT/server.log" 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null' EXIT
+trap 'kill -TERM -- -$SERVER 2>/dev/null' EXIT
 for _ in $(seq 60); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 1; done
 node proof/snap.mjs "http://127.0.0.1:$PORT" "$OUT" > "$OUT/snap.log" 2>&1 || fail "screenshots or smoke run failed (see $OUT/snap.log)"
 
