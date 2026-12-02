@@ -88,9 +88,26 @@ The test method and the full results are in [docs/eval.md](docs/eval.md#optimize
 The waveform head leaves a buzzy tone on voiced sounds. `onnx/vocos.onnx` is an optional second stage that rebuilds
 the waveform from its own spectrogram. It needs one more ONNX session, not new TTS weights.
 
+Download the file and filter the audio from the previous step:
+
 ```bash
 hf download abdullah/tiny-voca-ar-v2 onnx/vocos.onnx --revision v0.2.1 --local-dir tiny-voca-ar
-pip install -e . onnx onnxruntime
+pip install onnxruntime
+```
+
+```python
+import onnxruntime as ort
+import soundfile as sf
+from tiny_voca.vocos_filter import filter_wave, stft_kernels
+
+session = ort.InferenceSession("tiny-voca-ar/onnx/vocos.onnx", providers=["CPUExecutionProvider"])
+audio, rate = sf.read("hello.wav", dtype="float32")
+sf.write("hello-filtered.wav", filter_wave(session, audio), rate)
+```
+
+In a clone of this repository, `scripts/filter_audio.py` does the same for one file or a whole folder:
+
+```bash
 PYTHONPATH=src python3 scripts/filter_audio.py tiny-voca-ar/onnx/vocos.onnx hello.wav hello-filtered.wav
 ```
 
