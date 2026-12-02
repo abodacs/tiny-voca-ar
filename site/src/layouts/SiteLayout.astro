@@ -12,6 +12,13 @@ const isStudio = path === "/";
 const isRegister = path.startsWith("/cases");
 const current = "text-ink font-normal after:block after:h-0.5 after:mt-0.5 after:bg-accent after:rounded-sm";
 const idle = "text-muted hover:text-ink transition-colors duration-150";
+// Prerender the other page when the visitor shows intent: "moderate" waits for a hover (about 200 ms) or a
+// pointerdown on its link. Prerender, not prefetch: Chrome already fetches a hovered link's HTML, and only the
+// prerender makes the next page appear at once. A prerendered studio runs its page script, but the model worker
+// starts only on use of speak or the text (studio.ts), so no model bytes move. Other browsers ignore the rule.
+const speculation = JSON.stringify({
+  prerender: [{ where: { href_matches: isStudio ? "/cases/" : "/" }, eagerness: "moderate" }],
+});
 ---
 
 <!doctype html>
@@ -25,6 +32,7 @@ const idle = "text-muted hover:text-ink transition-colors duration-150";
     <link rel="preload" href="/fonts/thmanyahseriftext-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
+    <script type="speculationrules" is:inline set:html={speculation} />
   </head>
   <body>
     <a class="skip-link" href="#main">تجاوز إلى المحتوى</a>
