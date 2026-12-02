@@ -1,6 +1,8 @@
-import { defineConfig } from "vitest/config";
+/// <reference types="vitest/config" />
+import { getViteConfig } from "astro/config";
 
-export default defineConfig({
+// Astro's Vite config, so a test can render .astro components (astro/container).
+export default getViteConfig({
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",

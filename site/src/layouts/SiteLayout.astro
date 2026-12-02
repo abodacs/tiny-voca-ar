@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { OG_IMAGE } from "../og";
 
 interface Props {
   title: string;
@@ -19,6 +20,10 @@ const idle = "text-muted hover:text-ink transition-colors duration-150";
 const speculation = JSON.stringify({
   prerender: [{ where: { href_matches: isStudio ? "/cases/" : "/" }, eagerness: "moderate" }],
 });
+// Social previews need absolute URLs, so they come from `site` in astro.config. The query string is dropped:
+// a shared case link (/cases/?case=…) previews and canonicalises as the register.
+const canonical = new URL(path, Astro.site ?? Astro.url).href;
+const ogImage = new URL(OG_IMAGE.path, Astro.site ?? Astro.url).href;
 ---
 
 <!doctype html>
@@ -32,6 +37,23 @@ const speculation = JSON.stringify({
     <link rel="preload" href="/fonts/thmanyahseriftext-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/thmanyahsans-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="tiny-voca-ar" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content={OG_IMAGE.type} />
+    <meta property="og:image:width" content={String(OG_IMAGE.width)} />
+    <meta property="og:image:height" content={String(OG_IMAGE.height)} />
+    <meta property="og:image:alt" content={OG_IMAGE.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={OG_IMAGE.alt} />
     <script type="speculationrules" is:inline set:html={speculation} />
   </head>
   <body>

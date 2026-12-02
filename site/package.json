@@ -22,6 +22,7 @@
     "@types/node": "^26.6.11",
     "oxlint": "^1.94.0",
     "playwright-core": "1.57",
+    "sharp": "0.35.5",
     "tsrs": "^0.25.0-ts7.1.0-beta",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
