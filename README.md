@@ -4,9 +4,10 @@ An Arabic port of [tiny-voca](https://github.com/n4ze3m/tiny-voca), the
 4.5M-parameter text-to-speech model by Muhammed Nazeem (Apache-2.0). Same
 model, same training recipe; the language-specific parts are replaced.
 
-Status: **v1 (v0.1.0) is published. v2 was trained on 2026-12-02** from scratch on the round-3 corpus (two
-VoxCPM2 narrator voices, 20 h). Voice 7001 passes every release gate; voice 7003 fails one (H3). The v2 release
-waits for listening tests (`docs/training.md` §0 and §6).
+Status: **v1 (v0.1.0) is published. v2 (v0.2.0) is released privately** as `abdullah/tiny-voca-ar-v2`: trained
+from scratch on the round-3 corpus (two VoxCPM2 narrator voices, 20 h), checkpoint 35k. Voice 7003 passes every
+release gate; voice 7001 misses H3 by one word (90/92, the same as its teacher), accepted on record. Making it
+public is Abdullah's call (`docs/training.md` §0 and §6).
 
 ## What changes for Arabic
 
