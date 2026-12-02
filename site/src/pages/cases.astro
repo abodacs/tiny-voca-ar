@@ -1,10 +1,12 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { CASE_VOICES, cases, checkpoint, KINDS, source } from "../data";
+import { caseDataJson } from "../scripts/case-data";
 import { digitsText, fmt, stampText } from "../scripts/format";
 
 const initial = cases[0];
-const caseData = JSON.stringify({ cases }).replace(/</g, "\\u003c");
+// Only what catalog.ts reads beyond what each list button carries (see case-data.ts).
+const caseData = caseDataJson(cases);
 const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 text-sm font-normal text-ink hover:border-muted focus:border-accent transition-colors duration-150 outline-none";
 ---
 
@@ -57,7 +59,6 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
           class:list={[
             "clause",
             "grid grid-cols-[2.2rem_1fr_auto] gap-y-0.5 gap-x-3 w-full text-start bg-transparent border-0 border-b border-line py-2.5 px-1 rounded-md",
-            "[content-visibility:auto] [contain-intrinsic-size:78px]",
             "hover:bg-panel transition-colors duration-150",
             item.id === initial.id && "selected",
           ]}

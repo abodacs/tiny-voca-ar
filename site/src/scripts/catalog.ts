@@ -1,9 +1,18 @@
-import type { Case } from "../types";
+import type { CaseExtra, ListCase } from "./case-data";
 import { attachSeek, el } from "./dom";
 import { digitsText, fmt, stampText } from "./format";
 
+const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause"));
 const dataNode = document.getElementById("case-data");
-const cases: Case[] = dataNode ? (JSON.parse(dataNode.textContent ?? "{}") as { cases: Case[] }).cases : [];
+const extras: CaseExtra[] = dataNode ? (JSON.parse(dataNode.textContent ?? "[]") as CaseExtra[]) : [];
+// Each list button carries its case's id, kind, status and Arabic text; #case-data holds the rest, in list order.
+const cases: ListCase[] = clauses.map((button, index) => ({
+  ...extras[index],
+  id: button.dataset.id ?? "",
+  kind: button.dataset.kind ?? "",
+  status: button.dataset.status === "review" ? "review" : "verified",
+  arabic: button.querySelector(".clause-title")?.textContent ?? "",
+}));
 const byId = new Map(cases.map((item) => [item.id, item]));
 
 const search = el<HTMLInputElement>("search");
@@ -19,7 +28,6 @@ const wave = el<HTMLDivElement>("detail-wave");
 const pairs = el<HTMLDivElement>("detail-pairs");
 const pairLinks = el<HTMLDivElement>("pair-links");
 const note = el<HTMLSpanElement>("copy-status");
-const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause"));
 
 const params = new URLSearchParams(window.location.search);
 if (search) search.value = params.get("q") ?? "";
@@ -45,7 +53,7 @@ function writeUrl() {
   window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
 }
 
-function visible(item: Case): boolean {
+function visible(item: ListCase): boolean {
   const q = (search?.value ?? "").trim().toLocaleLowerCase();
   if (kind && kind.value !== "all" && item.kind !== kind.value) return false;
   if (voice && voice.value !== "all" && item.voice !== voice.value) return false;
@@ -90,7 +98,7 @@ function seededHeight(seed: string, index: number): number {
   return 6 + (Math.abs(hash) % 44);
 }
 
-function drawWave(item: Case) {
+function drawWave(item: ListCase) {
   if (!wave) return;
   wave.replaceChildren();
   const bars = Math.max(24, Math.min(240, Math.floor(wave.clientWidth / 5)));
@@ -107,11 +115,9 @@ function text(id: string, value: string) {
   if (node) node.textContent = value;
 }
 
-function renderPairs(item: Case) {
+function renderPairs(item: ListCase) {
   if (!pairs || !pairLinks) return;
-  const rivals = item.rivals
-    .map((arabic) => cases.find((candidate) => candidate.arabic === arabic && candidate.voice === item.voice))
-    .filter((candidate): candidate is Case => Boolean(candidate));
+  const rivals = item.pairs.map((id) => byId.get(id)).filter((candidate): candidate is ListCase => Boolean(candidate));
   pairLinks.replaceChildren();
   for (const rival of rivals) {
     const button = document.createElement("button");
