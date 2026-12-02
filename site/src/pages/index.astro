@@ -57,7 +57,7 @@ import { MODEL, PRESETS, VOICES } from "../data";
         <button id="speak" type="button" class="btn-primary w-full sm:w-auto sm:min-w-24">نُطِقْ</button>
         <button id="cancel" type="button" class="link-button" disabled>إلغاء فوري</button>
         <div class="flex-1 min-w-0">
-          <p class="text-sm text-muted min-h-6 m-0" id="status" role="status" aria-live="polite">يُحمَّل النموذج عند أول قراءة — لا شيء يغادر متصفّحك.</p>
+          <p class="text-sm text-muted min-h-6 m-0" id="status" role="status" aria-live="polite">يُحمَّل مولّد الصوت ومرشّحه عند أول قراءة — لا شيء يغادر متصفّحك.</p>
           <div class="h-[3px] bg-line rounded-sm overflow-hidden mt-2" id="bar" hidden><i class="block h-full w-full bg-accent scale-x-0 origin-right transition-transform duration-150"></i></div>
         </div>
       </div>
@@ -95,8 +95,8 @@ import { MODEL, PRESETS, VOICES } from "../data";
 
     <footer class="block-section text-muted">
       <p class="text-body m-0 max-w-[65ch] leading-relaxed text-balance">
-        عند الزيارة الأولى يُحمَّل النموذج (الخطوة {MODEL.step.toLocaleString("en")}، الإصدار {MODEL.release}) ووقت تشغيل يُحوِّل النص إلى رموز صوتية، من هذا الموقع نفسه.
-        يقرأ العربية المُشكَّلة فقط: النموذج يقرأ ما كُتب ولا يخمّن الحركات الناقصة.
+        عند الزيارة الأولى يُحمَّل النموذجان: مولّد الصوت ومرشّحه (الإصدار {MODEL.release}، الخطوة {MODEL.step.toLocaleString("en")}). وقت التشغيل يحوّل النص إلى رموز صوتية، من هذا الموقع نفسه.
+        يقرأ العربية المُشكَّلة فقط: مولّد الصوت يقرأ ما كُتب ولا يخمّن الحركات الناقصة.
       </p>
     </footer>
   </section>

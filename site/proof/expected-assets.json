@@ -1,0 +1,25 @@
+{
+ "workerVersion": "ar-5",
+ "assets": {
+  "/runtime/assets/vocos.onnx": {
+   "sha256": "417f2413163d666b23a89dd73b1829a34ac316fb524a02cc6a4120660a40e6eb",
+   "bytes": 16655451,
+   "binary": true
+  },
+  "/runtime/assets/model.onnx": {
+   "sha256": "3f065f5ed0d2f7b932dea86dba3de111ad5b1d24b29b3ab34b138fa9c72d6d89",
+   "bytes": 21388681,
+   "binary": true
+  },
+  "/runtime/assets/config.json": {
+   "sha256": "86de9a2824292c3f932b17bc099fe8e2b4e304071aec568a8d59009da8af7834",
+   "bytes": 1772,
+   "binary": false
+  },
+  "/runtime/assets/text.py": {
+   "sha256": "efa2bd42e08560b1b7e3daa132b56ea97bf15e617cf1822050a6ccb141e84ea6",
+   "bytes": 110917,
+   "binary": false
+  }
+ }
+}

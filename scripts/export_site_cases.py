@@ -5,7 +5,7 @@ manifest. No invented cases and no generated audio are added here. Every voice
 of the released checkpoint gets its own cases (student, its VoxCPM2 teacher in
 the same voice, and the H3 minimal pairs with their real verdicts).
 
-    /home/abdullah/miniconda3/bin/python3 scripts/export_site_cases.py
+    python3 scripts/export_site_cases.py
 """
 
 import ast

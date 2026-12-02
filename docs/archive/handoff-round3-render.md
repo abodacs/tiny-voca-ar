@@ -110,7 +110,7 @@ Hours: ~24 h raw audio at full render → ~13–15 h accepted at 55% (ق hold li
 ## 4. Render sequence (no Modal without Abdullah's go)
 
 ```
-M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
+# Requires the Modal CLI on PATH.
 # 1. paired smoke: 40 round-1 rows + 20 long passages, both voices, nano engine ($0.60 cap)
 python3 scripts/budget.py check E23-smoke-r3 --cap 0.60
 modal run --detach scripts/modal_corpus_v2.py --stage nano-smoke-r3

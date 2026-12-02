@@ -6,7 +6,7 @@
 > `docs/plan-round3.md` defines them, and no row in this plan is written for them.
 
 Abdullah, 2026-11-24: the education part of V2 still misses diversity. Build high-quality text from `data/text/raw/` and the Arabic
-general-education (تعليم عام) books in `/mnt/f32b06de-7703-4583-ba3f-b589b79c0001/home/abdullah/personal/books/moe_pdfs`,
+general-education (تعليم عام) books in the local `moe_pdfs` folder,
 ready to render once Modal credit exists. **No Modal call in this plan.** Everything runs on the laptop.
 
 ## What we have (measured 2026-11-24)

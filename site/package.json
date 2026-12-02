@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/fetch-assets.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "check:assets": "node scripts/fetch-assets.mjs --check",
+    "fetch:assets": "node scripts/fetch-assets.mjs",
     "lint": "oxlint --type-aware --type-check",
     "test": "vitest run"
   },
