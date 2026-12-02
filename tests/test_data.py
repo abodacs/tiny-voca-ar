@@ -234,6 +234,7 @@ class DataTests(unittest.TestCase):
             self.assertLess(float(stored["prosody"][voiced, 0].abs().median()), 0.1)   # 200 Hz -> log(F0/200) = 0
             self.assertEqual(len(load_acoustic_rows(output, "train", c)), 2)
 
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "requires preparation extras")
     def test_train_preparation_rejects_rows_that_leak_an_eval_sentence(self):
         import pyarrow as pa
         import pyarrow.parquet as pq
