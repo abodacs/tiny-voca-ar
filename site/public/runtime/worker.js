@@ -32,7 +32,7 @@ const yieldToEvents = () => new Promise((resolve) => setTimeout(resolve, 0));
 const status = (text, progress) => postMessage({ type: "status", text, progress });
 
 // Bump when the files under assets/ change, so browsers fetch them again.
-const VERSION = "ar-4";
+const VERSION = "ar-5";
 
 // Audiobook chunking. The model config allows 3000 frames at 24 kHz / hop 256 = 32 s,
 // and Python's speak_text rejects any utterance over that ceiling. The browser has no

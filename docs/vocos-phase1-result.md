@@ -1,6 +1,8 @@
 # E32 Phase 1 result · Arabic Vocos trained
 
-Status: **trained, measured, applied to the site, branch pushed.** Abdullah's ear has not heard it yet.
+Status: **REJECTED by ear 2026-12-02.** Phase 1 was trained, measured and briefly applied; Abdullah
+preferred Phase 0 (the German weights). The site is back on Phase 0, worker `VERSION` `ar-5`.
+Full analysis of this and the other failed candidates: `docs/vocos-failed-experiments.md`.
 
 ## What ran
 

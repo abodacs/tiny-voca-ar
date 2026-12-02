@@ -81,7 +81,10 @@ The German filter moves **the two voices in opposite directions**.
 | 7001 | 95.2% → 94.0% | 3.9% → **5.3%** |
 | 7003 | 90.4% → 93.4% | 8.0% → **5.1%** |
 
-### Verdict: B, the filter as it is (Abdullah, 2026-12-02)
+### Verdict: B, the filter as it is (Abdullah, 2026-12-02) — final
+
+**This is the deployed filter.** Phase 1, the Arabic fine-tune, was rejected by
+ear on the same day. The failure analysis is `docs/vocos-failed-experiments.md`.
 
 Abdullah listened to the four-way pack (`work/listen-vocos-ab/final`: teacher,
 dry, Vocos, Vocos mixed 40%) and picked **B, Vocos unmodified**. Earlier the
