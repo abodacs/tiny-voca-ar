@@ -10,9 +10,9 @@ export const checkpoint = manifest.checkpoint;
 /** Voices of the case register, primary first (from the manifest, never typed here). */
 export const CASE_VOICES: readonly string[] = manifest.voices;
 
-/** The model the studio loads: its voices and step come from the shipped runtime config. */
+/** The release the studio ships: v0.2.1 keeps the v0.2.0 weights and adds the Vocos post-filter. */
 export const MODEL = {
-  release: "v0.2.0",
+  release: "v0.2.1",
   step: runtime.step,
   voices: runtime.voices as readonly string[],
   /** Checked when the page opens: the primary voice when the model has it, else its first voice. */

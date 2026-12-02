@@ -544,7 +544,7 @@ Hours: ~24 h raw audio at full render → ~13–15 h accepted at 55% (ق hold li
 ### 4. Render sequence (no Modal without Abdullah's go)
 
 ```
-M=/home/abdullah/miniconda3/bin; export PATH=$M:$PATH
+# Requires the Modal CLI on PATH (pip install modal, or conda).
 # 1. paired smoke: 40 round-1 rows + 20 long passages, both voices, nano engine ($0.60 cap)
 python3 scripts/budget.py check E23-smoke-r3 --cap 0.60
 modal run --detach scripts/modal_corpus_v2.py --stage nano-smoke-r3
@@ -845,7 +845,7 @@ these. Abdullah's verdicts become calibration data for the next sheet.
 > `docs/dataset.md §1` defines them, and no row in this plan is written for them.
 
 Abdullah, 2026-11-24: the education part of V2 still misses diversity. Build high-quality text from `data/text/raw/` and the Arabic
-general-education (تعليم عام) books in `/mnt/f32b06de-7703-4583-ba3f-b589b79c0001/home/abdullah/personal/books/moe_pdfs`,
+general-education (تعليم عام) books in the local `moe_pdfs` folder,
 ready to render once Modal credit exists. **No Modal call in this plan.** Everything runs on the laptop.
 
 ### What we have (measured 2026-11-24)
