@@ -46,8 +46,8 @@ export interface LivePlayer {
 /** The fixed message shapes runtime/worker.js posts (verified against its payloads). */
 export type WorkerMessage =
   | { type: "status"; text: string; progress?: number }
-  | { type: "ready"; voices: string[]; sampleRate: number }
+  | { type: "ready"; voices: string[]; sampleRate: number; vocos?: boolean }
   | { type: "sentence"; id: number; index: number; total: number; phonemes: string; audio: Float32Array; sampleRate: number }
-  | { type: "done"; id: number; audio: Float32Array | null; sampleRate: number; phonemeTime: number; modelTime: number; totalTime: number; streamOnly?: boolean; seconds?: number }
+  | { type: "done"; id: number; audio: Float32Array | null; sampleRate: number; phonemeTime: number; modelTime: number; vocosTime?: number; totalTime: number; streamOnly?: boolean; seconds?: number }
   | { type: "cancelled"; id: number }
   | { type: "error"; id?: number; message: string; plain?: boolean };

@@ -1,0 +1,10 @@
+{
+  "file": "assets/vocos.onnx",
+  "source": "apptor/apptor-tiny-tts",
+  "license": "MIT",
+  "n_fft": 1024,
+  "hop": 256,
+  "n_mels": 100,
+  "int8": true,
+  "note": "Phase 0 baseline: a German fine-tune of charactr/vocos-mel-24khz, applied as a waveform post-filter. The TTS weights are unchanged."
+}
