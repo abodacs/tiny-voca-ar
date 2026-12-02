@@ -2,8 +2,8 @@
  "sample_rate": 24000,
  "hop": 256,
  "voices": [
-  "F2",
-  "M2"
+  "7001",
+  "7003"
  ],
  "symbols": [
   "<pad>",
@@ -88,9 +88,9 @@
  ],
  "max_tokens": 512,
  "max_frames": 3000,
- "step": 79955,
+ "step": 35000,
  "frontend": "rules",
- "frontend_fingerprint": "eaf8efe872bb2dd98a0a942fc290ba640e2c07bc96353cc7bb30075d5342e045",
+ "frontend_fingerprint": "16cefb6ac47d36785d5230c2576aad82d9b9449a5c0567ccb50a5f025d952898",
  "inputs": [
   "tokens",
   "stress",
@@ -111,8 +111,8 @@
   "f0_min": 50.0,
   "f0_max": 600.0,
   "speakers": [
-   "F2",
-   "M2"
+   "7001",
+   "7003"
   ],
   "vocab_size": 79,
   "channels": 192,

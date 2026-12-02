@@ -1,6 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { PRESETS } from "../data";
+import { MODEL, PRESETS } from "../data";
 ---
 
 <SiteLayout title="tiny-voca-ar — الاستوديو" description="نطق العربية المُشكَّلة داخل متصفّحك: نموذج 4.5 مليون معامل يعمل محليًّا، يقرأ النص كما كُتب ولا يترجم، ولا شيء يغادر جهازك.">
@@ -25,18 +25,17 @@ import { PRESETS } from "../data";
         <fieldset class="grid gap-1.5 min-w-0">
           <legend class="text-sm font-normal text-muted p-0">الصوت</legend>
           <div class="inline-flex border border-line rounded-[9px] overflow-hidden w-fit">
-            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
-              <input type="radio" name="voice" value="0" class="sr-only" /><span>F2</span>
-            </label>
-            <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
-              <input type="radio" name="voice" value="1" checked class="sr-only" /><span>M2</span>
-            </label>
+            {MODEL.voices.map((name, index) => (
+              <label class="py-2 px-3.5 cursor-pointer text-muted has-checked:bg-panel-2 has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:-outline-offset-2">
+                <input type="radio" name="voice" value={String(index)} checked={name === MODEL.defaultVoice} class="sr-only" /><span dir="ltr">{name}</span>
+              </label>
+            ))}
           </div>
         </fieldset>
         <label class="grid gap-1.5 text-sm font-normal text-muted">
           السرعة
           <span class="flex items-center gap-2.5 text-sm text-muted">
-            <input id="speed" name="speed" type="range" min="0.7" max="1.4" step="0.05" value="1.3" class="slider" /><output id="speed-value" class="num text-ink min-w-10">1.30</output>
+            <input id="speed" name="speed" type="range" min="0.7" max="1.4" step="0.05" value="1" class="slider" /><output id="speed-value" class="num text-ink min-w-10">1.00</output>
           </span>
         </label>
         <fieldset class="grid gap-1.5 min-w-0">
@@ -90,13 +89,13 @@ import { PRESETS } from "../data";
     <dl class="facts grid grid-cols-2 sm:grid-cols-4 gap-0 block-section mb-0 border-t border-line">
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr">4.5M</b><span class="meta text-muted">معامل — مولّد الموجة مضمَّن</span></div>
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr">24 kHz</b><span class="meta text-muted">إخراج أحادي القناة</span></div>
-      <div class="py-4 pe-3 border-b border-line"><b class="figure">صوتان</b><span class="meta text-muted">F2 و M2 — فصحى حديثة</span></div>
+      <div class="py-4 pe-3 border-b border-line"><b class="figure">صوتان</b><span class="meta text-muted" dir="auto">{MODEL.voices.join(" و ")} — فصحى حديثة</span></div>
       <div class="py-4 pe-3 border-b border-line"><b class="figure" dir="ltr" translate="no">Apache-2.0</b><span class="meta text-muted">للشيفرة والأوزان</span></div>
     </dl>
 
     <footer class="block-section text-muted">
       <p class="text-body m-0 max-w-[65ch] leading-relaxed text-balance">
-        عند الزيارة الأولى يُحمَّل النموذج (الخطوة 79,955، الإصدار v0.1.0) ووقت تشغيل يُحوِّل النص إلى رموز صوتية، من هذا الموقع نفسه.
+        عند الزيارة الأولى يُحمَّل النموذج (الخطوة {MODEL.step.toLocaleString("en")}، الإصدار {MODEL.release}) ووقت تشغيل يُحوِّل النص إلى رموز صوتية، من هذا الموقع نفسه.
         يقرأ العربية المُشكَّلة فقط: النموذج يقرأ ما كُتب ولا يخمّن الحركات الناقصة.
       </p>
     </footer>

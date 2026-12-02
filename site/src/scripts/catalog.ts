@@ -8,6 +8,7 @@ const byId = new Map(cases.map((item) => [item.id, item]));
 
 const search = el<HTMLInputElement>("search");
 const kind = el<HTMLSelectElement>("kind");
+const voice = el<HTMLSelectElement>("voice");
 const status = el<HTMLSelectElement>("status");
 const model = el<HTMLSelectElement>("model");
 const count = el<HTMLOutputElement>("count");
@@ -23,6 +24,7 @@ const clauses = Array.from(document.querySelectorAll<HTMLButtonElement>(".clause
 const params = new URLSearchParams(window.location.search);
 if (search) search.value = params.get("q") ?? "";
 if (kind) kind.value = params.get("kind") ?? "all";
+if (voice) voice.value = params.get("voice") ?? "all";
 if (status) status.value = params.get("status") ?? "all";
 if (model) model.value = params.get("model") ?? "student";
 
@@ -32,7 +34,8 @@ function writeUrl() {
   if (!search || !kind || !status || !model) return;
   const next = new URLSearchParams(window.location.search);
   const fields: Array<[string, string, string]> = [
-    ["q", search.value, ""], ["kind", kind.value, "all"], ["status", status.value, "all"], ["model", model.value, "student"],
+    ["q", search.value, ""], ["kind", kind.value, "all"], ["voice", voice?.value ?? "all", "all"], ["status", status.value, "all"],
+    ["model", model.value, "student"],
   ];
   for (const [key, value, fallback] of fields) {
     if (value === fallback) next.delete(key); else next.set(key, value);
@@ -45,6 +48,7 @@ function writeUrl() {
 function visible(item: Case): boolean {
   const q = (search?.value ?? "").trim().toLocaleLowerCase();
   if (kind && kind.value !== "all" && item.kind !== kind.value) return false;
+  if (voice && voice.value !== "all" && item.voice !== voice.value) return false;
   if (status && status.value !== "all" && item.status !== status.value) return false;
   if (q && !item.id.toLocaleLowerCase().includes(q) && !item.arabic.toLocaleLowerCase().includes(q)) return false;
   return true;
@@ -106,7 +110,7 @@ function text(id: string, value: string) {
 function renderPairs(item: Case) {
   if (!pairs || !pairLinks) return;
   const rivals = item.rivals
-    .map((arabic) => cases.find((candidate) => candidate.arabic === arabic))
+    .map((arabic) => cases.find((candidate) => candidate.arabic === arabic && candidate.voice === item.voice))
     .filter((candidate): candidate is Case => Boolean(candidate));
   pairLinks.replaceChildren();
   for (const rival of rivals) {
@@ -134,7 +138,7 @@ function select(id: string) {
   }
   const index = cases.indexOf(item) + 1;
   text("detail-number", String(index).padStart(2, "0"));
-  text("detail-id", `${item.id} · ${item.kind}`);
+  text("detail-id", `${item.id} · ${item.kind} · الصوت ${item.voice}`);
   text("detail-arabic", item.arabic);
   text("ev-wer", fmt(item.evidence.wer));
   text("ev-teacher", fmt(item.evidence.teacherWer));
@@ -160,7 +164,7 @@ function select(id: string) {
 for (const button of clauses) {
   button.addEventListener("click", () => select(button.dataset.id ?? ""));
 }
-for (const input of [search, kind, status, model]) {
+for (const input of [search, kind, voice, status, model]) {
   input?.addEventListener("input", applyFilters);
   input?.addEventListener("change", () => {
     if (selectedId) select(selectedId);
@@ -173,6 +177,7 @@ el("copy-link")?.addEventListener("click", () => {
 el("clear-filters")?.addEventListener("click", () => {
   if (search) search.value = "";
   if (kind) kind.value = "all";
+  if (voice) voice.value = "all";
   if (status) status.value = "all";
   applyFilters();
 });

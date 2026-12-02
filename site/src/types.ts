@@ -13,6 +13,7 @@ export const EvidenceSchema = z.object({
 
 export const CaseSchema = z.object({
   id: z.string(),
+  voice: z.string(),
   kind: z.string(),
   group: z.string().nullable(),
   word: z.string().nullable(),
@@ -26,6 +27,7 @@ export const CaseSchema = z.object({
 export const ManifestSchema = z.object({
   source: z.string(),
   checkpoint: z.string(),
+  voices: z.array(z.string()).min(1),
   cases: z.array(CaseSchema),
 });
 

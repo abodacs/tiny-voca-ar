@@ -1,6 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { cases, checkpoint, KINDS, source } from "../data";
+import { CASE_VOICES, cases, checkpoint, KINDS, source } from "../data";
 import { digitsText, fmt, stampText } from "../scripts/format";
 
 const initial = cases[0];
@@ -16,6 +16,13 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
     <label class="grid gap-1.5 text-sm font-normal text-muted">
       بحث
       <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="رَقْم، 31/02…" class={fieldClass} />
+    </label>
+    <label class="grid gap-1.5 text-sm font-normal text-muted">
+      الصوت
+      <select id="voice" name="voice" class={fieldClass}>
+        <option value="all">كل الأصوات</option>
+        {CASE_VOICES.map((voice) => <option value={voice} dir="ltr">{voice}</option>)}
+      </select>
     </label>
     <label class="grid gap-1.5 text-sm font-normal text-muted">
       النوع
@@ -78,7 +85,7 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
         </h2>
       </div>
       <p class="num text-muted text-sm mt-2 mb-0">
-        <span id="detail-id">{initial.id} · {initial.kind}</span>
+        <span id="detail-id">{initial.id} · {initial.kind} · الصوت {initial.voice}</span>
         <span id="detail-stamp" class="clause-state ok ms-2">مُتحقَّق منه</span>
       </p>
       <p class="reading mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>

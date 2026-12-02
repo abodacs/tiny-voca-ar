@@ -255,7 +255,7 @@ speak?.addEventListener("click", () => {
   listen();
   update();
   const checked = document.querySelector<HTMLInputElement>('input[name="voice"]:checked');
-  const req = { text: text.value, voice: Number(checked?.value ?? 1), speed: Number(speed?.value ?? 1.3) };
+  const req = { text: text.value, voice: Number(checked?.value ?? 0), speed: Number(speed?.value ?? 1) };
   if (!ready) {
     pendingSpeak = req;
     setStatus("جارٍ تحميل النموذج — يحدث مرة واحدة فقط…", 0);
