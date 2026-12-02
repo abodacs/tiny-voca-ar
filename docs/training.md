@@ -9,7 +9,7 @@ The four project documents are `docs/training.md` (this file), `docs/dataset.md`
 
 It uses Simplified Technical English (ASD-STE100 style). Each sentence gives one instruction or one fact.
 
-Status checked on 2026-12-01. Register rows: E17 (the v2 training run), E24 (eval baseline), E26 (buzz Part A),
+Status checked on 2026-12-02. Register rows: E17 (the v2 training run), E24 (eval baseline), E26 (buzz Part A),
 E29 (aligner check), E30 (round-3 annotations, new).
 
 ---
@@ -21,11 +21,12 @@ E29 (aligner check), E30 (round-3 annotations, new).
 | Round-3 audio | **11,066 of 15,343 clips accepted (72%), 20.06 h.** 7001: 5,550. 7003: 5,516. Train 10,864, validation 202. On Modal Volume `tiny-voca-corpus-v2` and private HF `abdullah/tiny-voca-ar-v2-r3` | E28, dataset card |
 | Round-3 text | 7,672 rows: prose 5,411, utility 1,918, course 343. Includes the 200 E23 long passages | `data/text/corpus_v2_r3.jsonl` |
 | v1 checkpoint | step 79,955, `v1/last.pt` on Volume `tiny-voca-runs` | E5b |
-| Training annotations for round 3 | **being built.** Stage `scripts/modal_annotate_r3.py` (E30) written 2026-12-01; X1 smoke passed; full run (E30) prepared 11,066 clips with 0 rejects, annotation running | gap G3 |
-| Buzz Part A code | done (A1 to A4). Never run on a GPU | E26 |
+| Training annotations for round 3 | **done 2026-12-02 (E30).** 11,030 of 11,066 clips accepted (36 annotation rejects, 0.33%). Train 10,828, validation 202. `tiny-voca-corpus:r3/annotations`. 2.18 USD | gap G3 closed |
+| v2 training | **X4 done, arm A won. X5 running:** `v2-a` resumes from step 14,000 to 40,000 (cap 5.80 USD), CPU eval every 5,000 steps, stop rule in section 7 | E17, section 6 |
+| Buzz Part A code | done (A1 to A4). **Ran in X4 (E26 A7): arm B lost** (UTMOS lower on 7001, high-band HNR higher on both voices) | E26 |
 | Eval baseline (E24) | almost empty. 0 of 153 v1 clips labelled by ear | `docs/eval.md` |
 | Aligner offset | **keep −19 ms.** Synthetic clips measured +4.2 ms (weak). A human ClArTTS control measured −14.7 ms, inside the ±5 ms keep window | E29, `work/corpus-v2/audit/aligner_onset_ar_human.json` |
-| Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"), spent 48.48, free 9.62 with E30 reserved | `python3 scripts/budget.py status` |
+| Budget | cap **62.00** (raised by 6 and then 4 on 2026-12-01, Abdullah: "fine with both cases"). 2026-12-02 03:49: spent 54.55; reserved 5.80 (X5) + 0.30 (E29 aligner tests by another tool); free 1.35 | `python3 scripts/budget.py status` |
 | Local tests | 273 OK on CPU | 2026-12-01 |
 | Front end | `FRONTEND_VERSION = 4` | `src/tiny_voca/text.py:32` |
 
@@ -304,6 +305,34 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
 - **Memory fix before X4:** the round-3 feature cache is about 8.4 GiB of tensors (v1: 5.0). The trainer container
   had 12 GiB, so `scripts/modal_train.py` now asks for 24 GiB (the scale for the ledger is 29/23).
 
+- **E30 passed** (2.18 USD: prepare 0.70 on CPU, annotate 1.48 on one T4). 11,030 of 11,066 clips accepted. 36
+  annotation rejects (0.33%), 0 feature rejects. Train 10,828, validation 202.
+- **v2-base** (0.83 USD): from scratch to step 8,000 in about 33 minutes. `validation_predicted_mel` 0.511 (2k) →
+  0.421 (8k). `validation_pause_accuracy` 0.989 → 0.992. The −19 ms aligner offset is fine.
+- **X4 done: arm A wins** (arm A 1.20 USD, arm B 1.86 USD). Both arms from `v2-base/last.pt`, 8,000 → 14,000.
+  CPU evals on the 43 eval cases, `scripts/buzz_meter.py --utmos`:
+
+  | Step 14,000 | A 7001 | B 7001 | A 7003 | B 7003 |
+  |---|---:|---:|---:|---:|
+  | Mean WER | **0.0308** | 0.0337 | 0.0390 | **0.0365** |
+  | Digits | 67/67 | 67/67 | 67/67 | 67/67 |
+  | Judge 1 agreement | 1.0 | 1.0 | 0.9993 | 0.9986 |
+  | High-band HNR, median (dB) | **1.04** | 1.40 | **7.64** | 8.60 |
+  | UTMOS, median | **2.13** | 1.86 | 2.21 | 2.21 |
+  | 1–4 kHz flatness (report only) | 0.037 | 0.036 | 0.109 | 0.116 |
+  | `validation_predicted_mel` | **0.4302** | 0.4327 | (both voices) | |
+  | Speed (steps/s) | 2.47 | 1.57 | | |
+
+  Rule (section 6, X4): B wins only if its HNR is lower, its WER is not worse by more than 0.01 and its UTMOS is not
+  lower. **B fails two clauses:** its HNR is higher on both voices, and its UTMOS is lower on 7001 (1.86 against
+  2.13). So A continues (X5). Abdullah's blind packs: `work/listen-x4-7001`, `work/listen-x4-7003` (43 sentences
+  each). If his ears prefer B, B can resume from its own `v2-b/last.pt` (section 9).
+- **The teacher measured per voice (2026-12-02, CPU, free).** The 202 round-3 validation clips from the HF dataset:
+  VoxCPM2 7001 **3.8 dB** (2.8–4.7, 96 clips); VoxCPM2 7003 **9.0 dB** (7.8–10.2, 106 clips). Teacher UTMOS
+  (`pred_mos`): 2.65 and 2.61. So high-band HNR depends on the voice. **Both arms are below their own teacher on
+  both voices: v2 does not add buzz over its teacher.** v1's buzz came from SILMA (6.8 dB). Voice 7001 at 1.0 dB
+  is *under* its teacher's 3.8 dB: listen for hiss or rough high sounds there, not buzz.
+
 **Why 6,000 steps per arm.** The GAN fades in over 3,000 steps (`--gan-ramp 3000`). At 6,000 steps, both arms have
 had 3,000 steps at full strength. A shorter arm would compare critics that have barely started.
 
@@ -452,6 +481,10 @@ python3 scripts/buzz_meter.py work/evals/student-<arm A> work/evals/student-<arm
   | SILMA, v1's teacher | 6.8 dB (5.3–8.2) |
   | VoxCPM2, v2's teacher | 3.7 dB (1.7–5.1) |
   | Human ASC | 4.2 dB (3.3–5.0) |
+  | VoxCPM2 7001, round-3 validation (96 clips, 2026-12-02) | 3.8 dB (2.8–4.7) |
+  | VoxCPM2 7003, round-3 validation (106 clips, 2026-12-02) | **9.0 dB (7.8–10.2)** |
+
+  The meter depends on the voice. Compare a student with its own teacher voice, not with one number.
 
 - **Report only: `flatness_1_4k`**, the 1–4 kHz voiced flatness that the buzz handoff first planned. It cannot see
   this buzz: v1 measures 0.099 and its own teacher SILMA 0.088, so the buzzy student looks *less* buzzy.

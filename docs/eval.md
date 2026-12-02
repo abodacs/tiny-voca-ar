@@ -160,6 +160,12 @@ These are proposed severity levels. Abdullah decides. If he does not answer, use
     | SILMA teacher (v1's teacher) | 43 | 6.8 dB (5.3–8.2) |
     | VoxCPM2 teacher (v2's teacher) | 40 | 3.7 dB (1.7–5.1) |
     | Human ASC | 40 | 4.2 dB (3.3–5.0) |
+    | VoxCPM2 7001, round-3 validation (2026-12-02) | 96 | 3.8 dB (2.8–4.7) |
+    | VoxCPM2 7003, round-3 validation (2026-12-02) | 106 | 9.0 dB (7.8–10.2) |
+    | v2 arm A at step 14,000, 7001 / 7003 (X4) | 43 / 43 | 1.0 / 7.6 dB |
+
+    - The value depends on the voice: VoxCPM2 7003 is 9.0 dB by itself. Compare each student voice with
+      the same teacher voice.
 
     - The v1 and human ranges do not overlap. The buzz is too much harmonic energy in the high band.
     - v1 copied it from SILMA. The v2 teacher is close to the human voice.

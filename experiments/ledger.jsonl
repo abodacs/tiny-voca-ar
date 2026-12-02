@@ -97,3 +97,12 @@
 {"event": "reserve", "id": "E26-A6", "cap": 0.6, "time": 1796158628}
 {"event": "done", "id": "E17-smoke-a", "gpu": "A10G", "seconds": 223.0, "cost": 0.075, "note": "X2 arm A (mpd,mrd): 300-step branch from v1/last.pt on r3-smoke; branched, losses finite (29.7 -> 10.6), 2.47 steps/s, val predicted_mel 1.24 -> 0.594, duration_length_ratio 1.38 -> 1.00, pause_accuracy 0.872 -> 0.974; 189 s wall x 13/11", "time": 1796158846}
 {"event": "done", "id": "E26-A6", "gpu": "A10G", "seconds": 305.0, "cost": 0.1025, "note": "X2 arm B (mpd,mrd,mrd-complex,msd): 300-step branch from v1/last.pt on r3-smoke; 8 critics loaded, 6 fresh (mrdc512/1024/2048, msd1/2/4), GAN ramp restarted; 8.56M critic params fit at batch-frames 9000; 1.57 steps/s (arm A 2.47); val predicted_mel 1.24 -> 0.590; 258 s wall x 13/11", "time": 1796158927}
+{"event": "done", "id": "E30-prepare", "gpu": "cpu", "seconds": 15275.0, "cost": 0.7001, "note": "E30 full: 16 prepare shards (container seconds) + orchestrator at 0.5 cpu (wall/4)", "time": 1796168276}
+{"event": "done", "id": "E30-annotate", "gpu": "T4", "seconds": 8232.0, "cost": 1.484, "note": "E30 full: annotate on one T4; output tiny-voca-corpus:r3/annotations", "time": 1796168276}
+{"event": "reserve", "id": "E17-base", "cap": 1.2, "time": 1796168282}
+{"event": "done", "id": "E17-base", "gpu": "A10G", "seconds": 2455.0, "cost": 0.8252, "note": "v2-base: closed by the overnight driver from the wrapper's scaled wall time", "time": 1796170235}
+{"event": "reserve", "id": "E17-a", "cap": 1.6, "time": 1796170271}
+{"event": "reserve", "id": "E26-A7", "cap": 2.3, "time": 1796170272}
+{"event": "done", "id": "E17-a", "gpu": "A10G", "seconds": 3563.0, "cost": 1.1976, "note": "v2-a: closed by the overnight driver from the wrapper's scaled wall time", "time": 1796173105}
+{"event": "done", "id": "E26-A7", "gpu": "A10G", "seconds": 5540.0, "cost": 1.8621, "note": "v2-b: closed by the overnight driver from the wrapper's scaled wall time", "time": 1796174667}
+{"event": "reserve", "id": "E17-c", "cap": 5.8, "time": 1796176148}
