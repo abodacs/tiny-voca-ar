@@ -631,6 +631,40 @@ with headroom for start-up and preload; the ledger is closed with the measured t
 Price each stage before it runs. Round 3 showed why: the render cap did not cover scoring, and the real cost was
 about 10.60 USD, not 8 (`docs/dataset.md §3`).
 
+### What v0.1.0 and v0.2.0 cost
+
+All numbers are USD from `experiments/ledger.jsonl`. The ledger uses Modal list prices plus 10% for CPU and memory, so
+the bill on the Modal dashboard can differ. Work on the laptop costs 0. Failed runs are included.
+
+| Step | v0.1.0 | Ledger IDs | v0.2.0 | Ledger IDs |
+|---|---:|---|---:|---|
+| Speech corpus: render, screen, and publish | 8.85 | E7-pilot, E13, E3, E7-dataset | 9.26 | E28 |
+| Features and alignment | 1.42 | E4 | 2.28 | E30 |
+| Training | 12.63 | E5 | 8.92 | E17, E26 |
+| Teacher evaluation | 0 | local | 0.07 | E24 |
+| **Total** | **22.90** | | **20.53** | |
+| Accepted speech | 12.12 h | | 20.06 h | |
+| Corpus cost per accepted hour | 0.73 | | 0.46 | |
+| Training steps in the release | 79,955 | | 35,000 | |
+
+Why the numbers differ:
+
+- **Corpus.** Batched rendering made the teacher cheap: 15,343 clips cost 2.56. Screening then became the largest part.
+  It cost 6.67, and 3.45 of that was one run that failed on a number in a transcript.
+- **Training.** v0.2.0 trained for half the steps (40,000 against 79,955). Its 8.92 includes 1.86 for critic arm B,
+  which lost the A/B test.
+
+Experiments that are in neither total cost 16.05:
+
+| Experiment | Cost |
+|---|---:|
+| Corpus rounds 1 and 2 (E16). They set the voices and the score sheet, but v0.2.0 trained on round 3 only | 12.14 |
+| Batched rendering tests (E23, E27) | 2.03 |
+| Teacher pilot (E18), weight compression (E19), and aligner calibration (E29) | 1.88 |
+
+The whole project cost **59.48**: 36.85 in November 2026 and 22.63 in December 2026. Modal gives 30 USD of free credits
+a month on its Starter plan. Those credits helped pay for this project.
+
 ---
 
 ## 11. Decisions waiting on Abdullah

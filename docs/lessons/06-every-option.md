@@ -205,6 +205,7 @@ These are two steps. `scripts/export_checkpoint.py` turns a full training checkp
 | `--output` | required | The inference checkpoint or ONNX file |
 | `--opset` | 17 | ONNX operator set version (`tiny_voca.export` only) |
 | `--external-noise` | off | Noise as an input, for exact comparisons with PyTorch (`tiny_voca.export` only) |
+| `--optimized` | off | A faster graph with the same audio, inputs, and outputs. Needs opset 16 or later (`tiny_voca.export` only) |
 
 Then always run `scripts/check_onnx.py --checkpoint <pt> --onnx <onnx>`. It compares the ONNX audio with the PyTorch
 audio, with a maximum error of 0.05.
@@ -465,6 +466,7 @@ v1 المحفوظة. وتظل بقية خيارات المدرّب بحاجة إ
 | `--output` | مطلوب | نقطة حفظ الاستنتاج أو ملف ONNX |
 | `--opset` | 17 | إصدار عمليات ONNX، في `tiny_voca.export` فقط |
 | `--external-noise` | متوقف | إدخال الضوضاء كمدخل لمقارنة دقيقة مع PyTorch، في `tiny_voca.export` فقط |
+| `--optimized` | متوقف | رسم بياني أسرع بالصوت والمدخلات والمخرجات نفسها. يحتاج إلى opset 16 أو أحدث، في `tiny_voca.export` فقط |
 
 بعد ذلك شغّل دائمًا `scripts/check_onnx.py --checkpoint <pt> --onnx <onnx>`. يقارن صوت ONNX بصوت PyTorch،
 بحد أقصى للخطأ قدره 0.05.

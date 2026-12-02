@@ -488,6 +488,33 @@ PYTHONPATH=src python scripts/check_onnx.py --checkpoint runs/NAME/inference.pt 
 The script compares the ONNX audio with PyTorch sample by sample, times the release file on the CPU and writes
 audio to listen to. `build/model.json` is written next to the model; the browser needs it in step 5.
 
+#### Optimized ONNX graph
+
+Add `--optimized` to both export commands to write the faster graph. Then run the same check. The default graph does
+not change: without the flag, the export of the v0.2.0 checkpoint is byte-identical to the released `onnx/model.onnx`.
+
+Measured on 2026-12-02 with the v0.2.0 checkpoint (E31). The numbers show how much less time the optimized graph takes:
+
+| Clip length | Chrome, ONNX Runtime Web 1.20.1, 1 thread | ONNX Runtime 1.32.0, 1 thread | ONNX Runtime 1.32.0, 4 threads |
+|---|---:|---:|---:|
+| under 1 s | 4% | 4% | not measurable |
+| 5 s | 7% | 16% | 30% |
+| 10 s | 10% | 25% | 40% |
+| 21 s | 14% | 34% | 51% |
+| 28 to 29 s | 16% | 44% | 53% |
+
+- **Method.** The released graph, a second copy of it, and the optimized graph ran in random order in each round. The
+  second copy is the control. It shows the noise of the test. Each number is a median of 11 to 25 rounds on an
+  i7-11800H laptop.
+- **Noise.** With 1 thread, the control is within 1% of the released graph, and within 3% at 28 s. With 4 threads, it
+  is within 3% from 2 s up. Under 3 s, the 4-thread gain is inside the noise.
+- **Audio.** With the same noise signal, 510 renderings (85 Arabic texts, both voices, three settings) have the same
+  durations and the same length. The largest difference is 3.0e-7 of full scale, at most 1 step in 16-bit audio.
+  170 renderings in Chrome give the same result.
+- **Why it is faster.** It finds the token of each frame with a running count, and not with a comparison of every
+  frame with every token. It also removes masks that are always true, and merges pairs of convolutions.
+- **File size.** The file is only 0.1% smaller (21.36 MB against 21.39 MB). The gain is speed, not size.
+
 ### 5. The model in the browser
 
 ```bash
