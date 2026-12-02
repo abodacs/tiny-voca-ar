@@ -575,15 +575,15 @@ container: arm A about **0.17 USD per 1,000 steps** (2.47 steps/s), arm B about 
 |---|---:|---:|
 | X1 annotation smoke | 0.05–0.10 | **0.09** |
 | X2 trainer smoke, both arms | 0.10–0.20 | **0.18** |
-| X3 teacher on 43 cases | 0.05–0.10 | not run (needs a VoxCPM2 eval stage) |
-| E30 full annotation (11,066 clips) | 2.00–2.60 | running |
-| X4 from scratch: shared start 0 → 8,000 (no critics, about 8 steps/s) | 0.55 | — |
-| X4 arms, 8,000 → 14,000: A 1.10 + B 1.70 | 2.80 | — |
-| X5 winner, 14,000 → 40,000 | 4.60 (A wins) or 7.20 (B wins) | — |
+| X3 teacher on 43 cases | 0.05–0.10 | **0.04** |
+| E30 full annotation (11,066 clips) | 2.00–2.60 | **2.18** |
+| X4 from scratch: shared start 0 → 8,000 (no critics, about 8 steps/s) | 0.55 | **0.83** |
+| X4 arms, 8,000 → 14,000: A 1.10 + B 1.70 | 2.80 | **3.06** (A 1.20, B 1.86) |
+| X5 winner, 14,000 → 40,000 | 4.60 (A wins) or 7.20 (B wins) | **4.86** (A) |
 | Evaluations every 5,000 steps (laptop CPU) | 0 | — |
 | Export to ONNX, release gates, HF model upload, site (local + free HF) | 0 | — |
 | Safety margin for a preemption or a failed try (about 10%) | 1.00 | — |
-| **Full training, from the X1 test to the published model** | **about 10.70 (A wins) or 13.30 (B wins)** | E30 at 1.50 (13 of 16 prepare shards done in 13 minutes, 0 rejects) |
+| **Full training, from the X1 test to the published model** | **about 10.70 (A wins) or 13.30 (B wins)** | **11.24** (2026-12-02; upload not done) |
 | Every 10,000 extra steps, if v2 still improves at 40,000 | A 1.72, B 2.70 | — |
 
 **From scratch (decided 2026-12-01) costs more than the fine-tune.** Abdullah has about 12 USD for the whole
@@ -608,7 +608,7 @@ Each item has a default. If he does not answer, use the default.
 | 1 | Raise the ledger cap for annotation + A/B + run | **Answered 2026-12-01: yes, cap 62 (both A/B outcomes)** |
 | 2 | Buzz A/B before the long run, arm length | **Answered 2026-12-01: A/B first, the winner continues.** 6,000 steps per arm |
 | 3 | Aligner offset (E29) | **Settled by the rule: keep −19 ms** (human control −14.7 ms) |
-| 4 | Must C1 (153 labels) be done before X4? | Yes |
+| 4 | Must C1 (153 labels) be done before X4? | **Changed in practice 2026-12-01:** X4 and X5 ran unattended, and G1 is kept because nobody listens to v2 before C1. C1 is now due before any v2 pack is opened |
 | 5 | Sheet v3.3 blocks E17? | No. It blocks the next corpus re-score only |
 | 6 | v2 test voice | 7001; score 7003 too |
 | 7 | Book items P3.2 to P3.4 | Next data round, not v2 |
