@@ -10,6 +10,8 @@ After this lesson, you can:
 
 This lesson uses E16 for corpus v2 and E17 for training in the register. It is a plan and checklist, not a record that the second run has happened.
 
+> **Live status and the current plan are in `docs/training.md`.** The status, budget and blockers below are dated 2026-11-25. Several are out of date: round-3 audio exists, the budget changed, and the 47 adjudicated errors are not in the rendered corpus.
+
 ## Current status
 
 Status checked on 2026-11-25. The budget snapshot is from 2026-11-24.
@@ -213,6 +215,8 @@ To stop early on purpose, the trainer watches `--stop-file`. There is no flag fo
 - تنفيذ فحص ما قبل التشغيل، ومراقبة التشغيل، وإيقافه في الوقت المناسب.
 
 يستخدم هذا الدرس E16 لمجموعة البيانات الصوتية v2 وE17 للتدريب في السجل. وهو خطة وقائمة تحقق، وليس سجلًا يثبت أن التشغيل الثاني قد حدث.
+
+> **الحالة الحالية والخطة الحالية موجودتان في `docs/training.md`.** الحالة والميزانية والعوائق أدناه بتاريخ 2026-11-25، وبعضها لم يعد صحيحًا.
 
 #### الحالة الحالية
 

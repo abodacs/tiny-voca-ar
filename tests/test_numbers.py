@@ -341,7 +341,7 @@ class RoundThreeReadings(unittest.TestCase):
 
 
 class FrontEndV4Tests(unittest.TestCase):
-    """Root causes fixed for FRONTEND_VERSION 4 (docs/plan-entities-r3.md). Each case failed on v3."""
+    """Root causes fixed for FRONTEND_VERSION 4 (docs/dataset.md §6). Each case failed on v3."""
 
     def test_a_hijri_numeric_date_keeps_its_hijri_month(self):
         said = normalize_text("عِيدُ الْأَضْحَى يَوْمَ 10/12/1448هـ.")
@@ -435,6 +435,11 @@ class FrontEndV4Tests(unittest.TestCase):
         self.assertIn("الْعَاشِرَةِ وَالنِّصْفِ صَبَاحًا", normalize_text("فِي 10:30 AM نَبْدَأُ."))
         self.assertNotIn("َبَاحًا َبَاحًا", normalize_text("أَبْوَابَهُ 8:00 صَبَاحًا"))   # the ص of صباحا is no marker
         self.assertIn("مِنَ التَّاسِعَةِ صَبَاحًا إِلَى الْخَامِسَةِ عَصْرًا", normalize_text("الْعَمَلُ 9:00-17:00 يَوْمِيًّا."))
+
+
+class PercentRangeTests(unittest.TestCase):
+    def test_huge_percent_in_a_transcript_does_not_crash_scoring(self):
+        self.assertIsInstance(scoring_text("سَمِعْتُ 9999999999999% فِي التَّسْجِيلِ."), str)
 
 
 class PhonemizerV4Tests(unittest.TestCase):

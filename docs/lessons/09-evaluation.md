@@ -142,7 +142,7 @@ Rough rules for this repo's eval set:
 
 ## The listening gate (H4)
 
-`docs/listening.md` explains how to listen to the pack in `work/listen-v0.1.0/`. H4 has not run. The retro adds a rule: give 3 native listeners the pack and an open field, "what sounds wrong?". Group the answers. A new group is an unknown unknown.
+`docs/eval.md ("Listening guide")` explains how to listen to the pack in `work/listen-v0.1.0/`. H4 has not run. The retro adds a rule: give 3 native listeners the pack and an open field, "what sounds wrong?". Group the answers. A new group is an unknown unknown.
 
 ## Where to go next
 
@@ -308,7 +308,7 @@ scripts/eval_student.sh work/release/runs/v1/inference.pt v1
 
 #### بوابة الاستماع البشري (H4)
 
-يشرح `docs/listening.md` كيفية الاستماع إلى الحزمة الموجودة في `work/listen-v0.1.0/`. لم تُنفَّذ H4. تضيف قاعدة المراجعة إعطاء الحزمة إلى 3 مستمعين أصليين مع حقل مفتوح: «ما الذي يبدو خاطئًا؟». اجمع الإجابات في مجموعات. المجموعة الجديدة هي مشكلة لم تكن متوقعة.
+يشرح `docs/eval.md ("Listening guide")` كيفية الاستماع إلى الحزمة الموجودة في `work/listen-v0.1.0/`. لم تُنفَّذ H4. تضيف قاعدة المراجعة إعطاء الحزمة إلى 3 مستمعين أصليين مع حقل مفتوح: «ما الذي يبدو خاطئًا؟». اجمع الإجابات في مجموعات. المجموعة الجديدة هي مشكلة لم تكن متوقعة.
 
 #### إلى أين تذهب بعد ذلك
 

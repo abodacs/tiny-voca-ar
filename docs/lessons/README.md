@@ -79,6 +79,6 @@ All charts in `img/` are drawn from the real v1 log:
 
 ## Sources
 
-`docs/training.md` (first-timer guide), `docs/experiments.md` (register and gates),
-`docs/retro-2026-11-18-release-v0.1.0.md` (retro), `docs/plan-teacher-pilot.md` (pilot plan), `docs/listening.md`
+`docs/training.md` (training guide and v2 plan), `docs/experiments.md` (register and gates),
+`docs/archive/retro-2026-11-18-release-v0.1.0.md` (retro), `docs/archive/plan-teacher-pilot.md` (pilot plan), `docs/eval.md ("Listening guide")`
 (H4), and the code in `src/tiny_voca/` and `scripts/`.

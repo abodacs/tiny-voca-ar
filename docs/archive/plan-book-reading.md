@@ -15,7 +15,7 @@ hours. Every word and number is correct.
 
 - `docs/eval.md`: failure types F1 to F9, and the v2 baseline checklist.
 - `docs/plan-round3.md`: the E23 long passages.
-- `docs/plan-corpus-v2.md`: the OCR route and the earlier use of both sources.
+- `docs/archive/plan-corpus-v2.md`: the OCR route and the earlier use of both sources.
 
 ---
 
@@ -118,7 +118,7 @@ hours. Every word and number is correct.
     - spectral flatness about 0.000, so the buzz gate did not fire.
 
     So the robotic sound is not mainly pace or pitch range. It points to the buzz in voiced sound (the waveform
-    head, `docs/handoff-buzz-reduction.md`), which no gate measures yet (`docs/eval.md`, F7).
+    head, `docs/training.md` §9), which no gate measures yet (`docs/eval.md`, F7).
   - For a book, hours of buzz are the main obstacle. **Decision (Abdullah, 2026-11-27): the buzz fix comes
     before v2 training** (decision 7 below). A buzz detector was found (`docs/eval.md`, F7). **No Modal for this
     work without Abdullah's go.**
@@ -319,7 +319,7 @@ Write every file to `work/book/<book-id>/`.
 
 These steps change the v2 data and the front end. Do them before v2 training.
 
-- [ ] **P3.1 Finish E23, the long passages.** Only 10 of 200 are done. They teach the model how one sentence
+- [x] **P3.1 Finish E23, the long passages.** Done: all 200 are written and are in the round-3 render input (2026-12-01). They teach the model how one sentence
   leads into the next.
 - [ ] **P3.2 Give book prose a larger share** of the v2 text: modern prose, classical text, and dialogue in
   quotes. Do not take rows from the test books.
@@ -330,7 +330,7 @@ These steps change the v2 data and the front end. Do them before v2 training.
 - [ ] **P3.6 Choose the pause rule** between units (decision 6).
 - [ ] **P3.7 Test that the same text gives the same audio.** Render one chapter twice with the same seed. The
   two results must be the same.
-- [ ] **P3.8 Buzz** (`docs/handoff-buzz-reduction.md`). This is not scheduled. After hours of listening, even a
+- [ ] **P3.8 Buzz** (`docs/training.md` §9). This is not scheduled. After hours of listening, even a
   little buzz is tiring. Decision 7.
 
 ## Phase 4. Train v2

@@ -1,4 +1,4 @@
-"""Book text for long-form reading (E25, docs/plan-book-reading.md): any book PDF -> reading units.
+"""Book text for long-form reading (E25, docs/dataset.md §8): any book PDF -> reading units.
 
 Each book is a small JSON config (``data/books/<id>.json``); nothing in the code names a particular book:
 

@@ -1,4 +1,4 @@
-"""E21 education-diversity report (docs/plan-dataset-v2-education-diversity.md, "Education diversity axes").
+"""E21 education-diversity report (docs/dataset.md §5, "Education diversity axes").
 
 Education rows only. Each input is ``NAME=PATH``; a set may be named several times and is
 then pooled:

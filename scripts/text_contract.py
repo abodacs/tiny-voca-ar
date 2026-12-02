@@ -1,4 +1,4 @@
-"""The text contract (docs/corpus-quality-design.md, A): checks a row's text must
+"""The text contract (docs/dataset.md §4, A): checks a row's text must
 pass before any GPU second is spent on it. Shared by the corpus builder (hard
 gate) and the audit (report on an existing corpus).
 

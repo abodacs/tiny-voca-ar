@@ -85,7 +85,7 @@ def cases():
     return rows
 
 
-# Leak check (docs/plan-round3.md, lesson L4). A 4.5M model can memorize its training text, so an
+# Leak check (docs/dataset.md §1, lesson L4). A 4.5M model can memorize its training text, so an
 # eval sentence must not reach training whole, inside a longer row, or as a long shared run of words.
 LEAK_RUN_WORDS = 8
 

@@ -435,6 +435,7 @@ class PageTests(Times):
     def setUpClass(cls):
         cls.facts = node(PAGE, str(PUBLIC / "player.js"), str(PUBLIC / "index.html"))
 
+    @unittest.skipUnless((PUBLIC / "assets" / "config.json").is_file(), "web assets not fetched (web/fetch_assets.sh)")
     def test_the_page_opens_with_the_m2_voice(self):
         # F2 is still there and still the first button. M2 is the one chosen when the page opens, and its value is
         # M2's place among the model's voices.

@@ -949,7 +949,10 @@ _PERCENT = re.compile(r"(?<![\d.,])(\d+(?:,\d{3})*)(?:\.(\d+))?\s?%")
 
 def _spell_percent(match):
     case = _case_before(match.string, match.start())
-    words = cardinal(match[1].replace(",", ""), case) + _decimal_part(match[2], case)
+    try:
+        words = cardinal(match[1].replace(",", ""), case) + _decimal_part(match[2], case)
+    except ValueError:
+        return match.group(0)   # a Whisper transcript can hold a number past the cardinal range
     return _say(match, words + " بِالْمِئَةِ", case)
 
 

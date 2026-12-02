@@ -15,9 +15,13 @@ one retry (build stage), never blind best-of-2.
     python3 scripts/budget.py check E16-score --cap 1.5
     modal run --detach scripts/modal_corpus_v2.py --stage score
     modal volume get tiny-voca-corpus-v2 / work/corpus-v2/modal/ --force
-    # adaptive best-of-N (docs/corpus-quality-design.md C2): failed clips only, seed + k
+    # adaptive best-of-N (docs/dataset.md §4 C2): failed clips only, seed + k
     modal run --detach scripts/modal_corpus_v2.py --stage regenerate --round-k 1 --shards 4
     modal run --detach scripts/modal_corpus_v2.py --stage score --manifests regen-1
+    # X3 / E24 B2: the teacher reads the 43 eval cases, both voices, the round-3 engine and settings
+    modal run --detach scripts/modal_corpus_v2.py --stage x3-teacher       # -> tiny-voca-corpus-v2:x3-teacher
+    # Gate H2 for the round-3 teacher: the 92 harakat minimal-pair sentences, both voices
+    modal run --detach scripts/modal_corpus_v2.py --stage h2-teacher       # -> tiny-voca-corpus-v2:h2-teacher
 
 Teacher facts (read from the pilot, E18): VoxCPM2 ``openbmb/VoxCPM2``
 (Apache-2.0), package from GitHub at 300e426 (PyPI lacks ``seed``). Length is
@@ -102,7 +106,12 @@ nano_image = _with_project(modal.Image.from_registry("nvidia/cuda:12.6.3-devel-u
     .run_commands("python -c 'import flash_attn, nanovllm_voxcpm'"))
 # Abdullah, 2026-11-21: Modal runs only when the ledger has the credit. Each stage's cap is checked
 # (budget.py check) before launch AND bounds its function timeout, so a runaway cannot pass the cap.
-NANO_CAPS = {"nano-smoke": 0.25, "nano-smoke-r3": 0.60, "nano-bulk": 10.0}
+NANO_CAPS = {"nano-smoke": 0.25, "nano-smoke-r3": 0.60, "nano-bulk": 10.0, "nano-sweep": 2.0,
+             "nano-scale": 2.0, "nano-full": 8.0}
+# 2026-12-01: 0.9 OOMed on an A10G at concurrency 64 (prefill diffusion graph needs ~2.5 GB more
+# than the engine's KV-cache budget accounts for). Upstream's own high-concurrency note uses 0.7.
+NANO_GPU_MEMORY_UTILIZATION = 0.7
+SCORE_CAP = 7.0         # 15,344 clips on 8 T4 shards; one T4 would need more than an hour
 A10G_PER_HOUR = 1.10 * 1.10                     # budget.RATES["A10G"] * OVERHEAD
 
 
@@ -352,7 +361,7 @@ def generate_shard(shard: int = 0, shards: int = 8, text: str = TEXT, condition:
 
 @app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
 def ab_smoke(text: str = "data/text/ab_smoke_r2.jsonl"):
-    """Narrator A/B (docs/corpus-quality-design.md B): every row x {7001, 7003} x
+    """Narrator A/B (docs/dataset.md §4 B): every row x {7001, 7003} x
     {reference-only, continuation}. Continuation = VoxCPM2 "ultimate cloning": the same clip as
     reference and as prompt, with its exact transcript (the design calibration line). Score with
     ``--stage score --manifests ab --text <text> --sheet scripts/score_sheet_v3.json``."""
@@ -391,7 +400,7 @@ def ab_smoke(text: str = "data/text/ab_smoke_r2.jsonl"):
 @app.function(image=voxcpm_image, gpu="A10G", timeout=3600, volumes=VOLUMES)
 def regenerate_shard(round_k: int, shard: int = 0, shards: int = 4, scored: str = "scored_manifest.jsonl",
                      text: str = TEXT, condition: str = "reference", pairs_file: str = ""):
-    """Adaptive best-of-N (docs/corpus-quality-design.md C2): re-render ONLY the clips a
+    """Adaptive best-of-N (docs/dataset.md §4 C2): re-render ONLY the clips a
     scored manifest did not accept, on seed SEED + round_k, into regen-<k>/ with its own
     journal. Score it with ``--stage score --manifests regen-<k>``; the selection keeps the
     best candidate per (row, voice) that passes the sheet. Never re-renders accepted clips."""
@@ -503,10 +512,10 @@ def _score_one(record, row, asr, recognizer, mos_model, sheet):
     return record
 
 
-@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES, memory=8192)
-def score(manifests: str = "shards", text: str = TEXT, sheet_path: str = SCORE_SHEET):
-    """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
-    import json, os, time
+def _score_records(records, text, sheet_path, target):
+    """Load the judges once, score ``records``, and write ``target`` on the volume."""
+    import json
+    import time
     import torch
     _setup()
     from faster_whisper import WhisperModel
@@ -518,20 +527,37 @@ def score(manifests: str = "shards", text: str = TEXT, sheet_path: str = SCORE_S
     recognizer = PhoneRecognizer("cuda", local_files_only=False)
     mos_model = torch.hub.load("tarepan/SpeechMOS:v1.0.0", "utmos22_strong", trust_repo=True).cuda().eval()
     hf_cache.commit()
+    sheet = _sheet(sheet_path)
+    for number, record in enumerate(records, 1):
+        record = _score_one(record, rows[record["text_id"]], asr, recognizer, mos_model, sheet)
+        print(f"[score] {number}/{len(records)} {record['id']} wer {record['normalized_wer']:.3f} "
+              f"cer {record['normalized_cer']:.3f} pace {record['phones_per_second']} {record['review_reasons']}",
+              flush=True)
+    with open(target, "w", encoding="utf-8") as stream:
+        stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    store.commit()
+    return {"scored": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
+            "seconds": round(time.time() - begun)}
 
+
+def _manifest_records(manifests):
+    """Read one manifest set. ``manifests`` is a name, a comma list of shard names, or 'shards'."""
+    import json
+    import os
     if manifests == "shards":
-        manifest_paths = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)]
+        paths = [f"/root/corpus/shard-{k}.jsonl" for k in range(8)]
+    elif "," in manifests:
+        paths = [f"/root/corpus/{name}/manifest.jsonl" for name in manifests.split(",") if name]
     elif os.path.exists(f"/root/corpus/{manifests}/manifest.jsonl"):
-        manifest_paths = [f"/root/corpus/{manifests}/manifest.jsonl"]
-    else:                             # a regenerate round: its shard journals
+        paths = [f"/root/corpus/{manifests}/manifest.jsonl"]
+    else:
         import glob
-        manifest_paths = sorted(glob.glob(f"/root/corpus/{manifests}/shard-*.jsonl")) or [f"/root/corpus/{manifests}"]
-    records = []
-    seen = set()
-    missing = [path for path in manifest_paths if not os.path.exists(path)]
-    if missing:                       # a skipped shard used to shrink the scored set without a word
+        paths = sorted(glob.glob(f"/root/corpus/{manifests}/shard-*.jsonl")) or [f"/root/corpus/{manifests}"]
+    missing = [path for path in paths if not os.path.exists(path)]
+    if missing:
         raise SystemExit(f"missing manifests: {missing}")
-    for path in manifest_paths:
+    records, seen = [], set()
+    for path in paths:
         for line in open(path, encoding="utf-8"):
             if not line.strip():
                 continue
@@ -541,20 +567,29 @@ def score(manifests: str = "shards", text: str = TEXT, sheet_path: str = SCORE_S
                 continue
             seen.add(key)
             records.append(record)
+    return records
 
-    sheet = _sheet(sheet_path)
-    for number, record in enumerate(records, 1):
-        record = _score_one(record, rows[record["text_id"]], asr, recognizer, mos_model, sheet)
-        print(f"[score] {number}/{len(records)} {record['id']} wer {record['normalized_wer']:.3f} "
-              f"cer {record['normalized_cer']:.3f} pace {record['phones_per_second']} {record['review_reasons']}",
-              flush=True)
-    # round 1 owns scored_manifest.jsonl; any other manifest set scores next to itself (never overwrite round 1)
-    target = "/root/corpus/scored_manifest.jsonl" if manifests == "shards" else f"/root/corpus/{manifests}/scored.jsonl"
-    with open(target, "w", encoding="utf-8") as stream:
-        stream.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
-    store.commit()
-    return {"scored": len(records), "accepted": sum(r["status"] == "accepted" for r in records),
-            "seconds": round(time.time() - begun)}
+
+@app.function(image=score_image, gpu="T4", timeout=3600, volumes=VOLUMES, memory=8192)
+def score(manifests: str = "shards", text: str = TEXT, sheet_path: str = SCORE_SHEET):
+    """Whisper round-trip, digits, vowel judge, pace, sound, MOS on every clip."""
+    records = _manifest_records(manifests)
+    if manifests == "shards":
+        target = "/root/corpus/scored_manifest.jsonl"
+    elif "," in manifests:
+        target = f"/root/corpus/{manifests.split(',')[0]}/scored.jsonl"
+    else:
+        target = f"/root/corpus/{manifests}/scored.jsonl"
+    return _score_records(records, text, sheet_path, target)
+
+
+@app.function(image=score_image, gpu="T4", timeout=7200, volumes=VOLUMES, memory=8192)
+def score_shard(manifests: str, text: str, sheet_path: str, shard: int, shards: int, out: str):
+    """Score one slice of a large render. The local ``score-scale`` stage combines the outputs."""
+    import os
+    os.makedirs(f"/root/corpus/{out}", exist_ok=True)
+    records = _manifest_records(manifests)[shard::shards]
+    return _score_records(records, text, sheet_path, f"/root/corpus/{out}/score-shard-{shard}.jsonl")
 
 
 def longest_mid_silence(wave, rate):
@@ -676,7 +711,7 @@ def _nano_batch(text, out, concurrency):
         journal.flush()
 
     async def run():
-        teacher = NanoTeacher(max_num_seqs=concurrency)
+        teacher = NanoTeacher(max_num_seqs=concurrency, gpu_memory_utilization=NANO_GPU_MEMORY_UTILIZATION)
         await teacher.start()
         for v in VOICES:
             await teacher.add_voice(v, "/root/" + ("voice-7001.wav" if "7001" in v else "voice-7003.wav"), prompt_text)
@@ -714,6 +749,112 @@ def nano_bulk(text: str = TEXT, out: str = "nano-r3", concurrency: int = 64):
     return _nano_batch(text, out, concurrency)
 
 
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-sweep"]), volumes=VOLUMES)
+def nano_sweep(text: str = "data/text/nano_smoke_r3.jsonl", levels: str = "1,8,32,64", out: str = "nano-sweep"):
+    """Same rows, several concurrency levels, one GPU. Empirical speed curve.
+
+    ``throughput_rtf`` is wall seconds divided by audio seconds (lower is faster). The PyTorch
+    Way 2 A10G baseline for this comparison is RTF 0.732 (E16 smoke). Each level gets a fresh
+    journal so a resumed run cannot fake a speed number by skipping clips.
+    """
+    import time
+    tag = f"{out}-{int(time.time())}"
+    results = []
+    for level in [int(x) for x in levels.split(",") if x.strip()]:
+        result = _nano_batch(text, f"{tag}-{level}", level)
+        result["concurrency"] = level
+        result["speedup_vs_pytorch"] = round(0.732 / max(result["throughput_rtf"], 1e-6), 1)
+        results.append(result)
+    return {"tag": tag, "baseline_rtf_pytorch": 0.732, "levels": results}
+
+
+@app.function(image=nano_image, gpu="A10G", timeout=_timeout_for(NANO_CAPS["nano-scale"]), volumes=VOLUMES)
+def nano_shard(text: str, shard: int, shards: int, tag: str, concurrency: int = 64, limit: int = 0):
+    """Render one disjoint slice of the text on its own GPU. ``tag`` is set once by the local stage."""
+    import json
+    import os
+    os.makedirs(f"/root/corpus/{tag}", exist_ok=True)
+    _setup()
+    from tiny_voca.text import phonemize
+    rows = _rows(text)
+    if limit:
+        rows = rows[:limit]
+    rows.sort(key=lambda row: len(phonemize(row["text"]).ids), reverse=True)  # balance long passages across shards
+    subset = f"corpus/{tag}/text.jsonl"
+    with open("/root/" + subset, "w", encoding="utf-8") as stream:
+        for row in rows[shard::shards]:
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+    result = _nano_batch(subset, f"{tag}-shard-{shard}", concurrency)
+    result.update({"shard": shard, "shards": shards})
+    return result
+
+
+def _scale_run(run_id, text, shards, limit, out):
+    """Spawn ``shards`` disjoint renders at once and report aggregate speed. Free on the laptop."""
+    import time
+    begun = time.time()
+    tag = f"{out}-{int(time.time())}"
+    calls = [nano_shard.spawn(text, k, shards, tag, 64, limit) for k in range(shards)]
+    results = [call.get() for call in calls]
+    wall = time.time() - begun
+    audio = sum(r["audio_seconds"] for r in results)
+    clips = sum(r["clips"] for r in results)
+    generation = max(r["generate_seconds"] for r in results)
+    load = max(r["load_seconds"] for r in results)
+    return {"run_id": run_id, "tag": tag, "shards": shards, "limit_rows": limit, "clips": clips,
+            "audio_seconds": audio, "wall_all_seconds": round(wall, 1), "max_load_seconds": load,
+            "max_generate_seconds": generation, "generation_rtf": round(generation / max(audio, 1), 4),
+            "generation_speedup_vs_pytorch": round(0.732 * audio / max(generation, 1e-6), 1),
+            "end_to_end_rtf": round(wall / max(audio, 1), 4),
+            "end_to_end_speedup_vs_pytorch": round(0.732 * audio / max(wall, 1e-6), 1),
+            "manifests": ",".join(f"{tag}-shard-{k}" for k in range(shards)), "per_shard": results}
+
+
+def _x3_rows():
+    """The eval cases as render rows. Written to the volume, never to data/text: no eval sentence may sit
+    where a training-text builder could read it (tiny_voca.evalset)."""
+    import re, sys
+    sys.path.insert(0, "src")
+    from tiny_voca.evalset import cases
+    from tiny_voca.text import normalize_text
+    return [{"id": case["id"], "text": case["text"], "teacher_text": normalize_text(case["text"]),
+             "input_form": "tashkeel", "split": "eval", "category": case["kind"], "subject": "", "grade": "",
+             "has_latin": re.search("[A-Za-z]", case["text"]) is not None, "block": "eval",
+             "origin": "tiny_voca.evalset (X3, E24 B2): eval only, never training text", "source_id": case["id"],
+             "source_license": "project", "source_url": ""} for case in cases()]
+
+
+def _h2_rows():
+    """The harakat minimal-pair cases (gate H2 for the teacher, H3 for the student) as render rows. Eval only:
+    written to the volume, never to data/text."""
+    import sys
+    sys.path.insert(0, "src")
+    from tiny_voca.harakat import cases
+    from tiny_voca.text import normalize_text
+    return [{"id": case["id"], "text": case["text"], "teacher_text": normalize_text(case["text"]),
+             "input_form": "tashkeel", "split": "eval", "category": "harakat", "subject": "", "grade": "",
+             "has_latin": False, "block": "eval",
+             "origin": "tiny_voca.harakat (gate H2): eval only, never training text", "source_id": case["id"],
+             "source_license": "project", "source_url": ""} for case in cases()]
+
+
+def _teacher_eval(rows, folder, run_id):
+    """Render eval rows with the round-3 engine and settings, both voices, into tiny-voca-corpus-v2:<folder>."""
+    import json, os, tempfile, time
+    with tempfile.TemporaryDirectory() as tmp:
+        local = os.path.join(tmp, "eval_rows.jsonl")
+        with open(local, "w", encoding="utf-8") as stream:
+            stream.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+        with store.batch_upload(force=True) as batch:
+            batch.put_file(local, f"/{folder}/eval_rows.jsonl")
+    _reserve(run_id, NANO_CAPS["nano-smoke-r3"])
+    begun = time.time()
+    # spawn, not remote: a .remote() call dies with the laptop client (DNS drop, 2026-12-01)
+    result = nano_smoke_r3.spawn(f"corpus/{folder}/eval_rows.jsonl", folder, 64).get()
+    print({"rows": len(rows), "out": folder, "wall_seconds": round(time.time() - begun), **result})
+    print(f"close: python3 scripts/budget.py done {run_id} --gpu A10G --seconds {round(time.time() - begun)}")
+
+
 def _reserve(run_id, cap):
     """The ledger must hold ``cap`` free, or nothing is launched (exit 1 from budget.py)."""
     import subprocess, sys
@@ -724,7 +865,7 @@ def _reserve(run_id, cap):
 @app.local_entrypoint()
 def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests: str = "shards", batch: int = 40,
          every: int = 50, round_k: int = 1, text: str = TEXT, sheet: str = SCORE_SHEET, condition: str = "reference",
-         out: str = "", pairs: str = ""):
+         out: str = "", pairs: str = "", levels: str = "1,8,32,64"):
     _check_voices(VOICES)            # before any GPU second: the samples must be the pinned originals
     if stage == "calibrate":
         print(calibrate.remote())
@@ -751,12 +892,40 @@ def main(stage: str, shard: int = 0, shards: int = 8, limit: int = 0, manifests:
         print(nano_smoke_r3.remote(text if text != TEXT else "data/text/nano_smoke_r3.jsonl",
                                    out or "nano-smoke-r3"))
         print("close: python3 scripts/budget.py done E23-nano-smoke-r3 --gpu A10G --seconds <billed>")
+    elif stage == "x3-teacher":
+        _teacher_eval(_x3_rows(), out or "x3-teacher", "E24-B2-teacher")
+    elif stage == "h2-teacher":
+        _teacher_eval(_h2_rows(), out or "h2-teacher", "E24-H2-teacher")
     elif stage == "nano-bulk":
         _reserve("E23-nano-bulk", NANO_CAPS["nano-bulk"])
         print(nano_bulk.remote(text, out or "nano-r3", 64))
         print("close: python3 scripts/budget.py done E23-nano-bulk --gpu A10G --seconds <billed>")
+    elif stage == "nano-sweep":
+        _reserve("E27-nano-sweep", NANO_CAPS["nano-sweep"])
+        print(nano_sweep.remote(text if text != TEXT else "data/text/nano_smoke_r3.jsonl", levels, out or "nano-sweep"))
+        print("close: python3 scripts/budget.py done E27-nano-sweep --gpu A10G --seconds <billed>")
+    elif stage == "nano-scale":
+        _reserve("E27-nano-scale", NANO_CAPS["nano-scale"])
+        print(_scale_run("E27-nano-scale", text, shards, limit, out or "nano-scale"))
+        print("close: python3 scripts/budget.py done E27-nano-scale --gpu A10G --seconds <billed>")
+    elif stage == "nano-full":
+        _reserve("E28-r3-bulk", NANO_CAPS["nano-full"])
+        print(_scale_run("E28-r3-bulk", text, 8, 0, out or "nano-r3"))
+        print("close: python3 scripts/budget.py done E28-r3-bulk --gpu A10G --seconds <billed>")
     elif stage == "score":
         print(score.remote(manifests, text, sheet))
+    elif stage == "score-scale":
+        _reserve("E28-r3-score", SCORE_CAP)
+        import time
+        begun = time.time()
+        tag = f"score-{int(time.time())}"
+        calls = [score_shard.spawn(manifests, text, sheet, k, 8, tag) for k in range(8)]
+        results = [call.get() for call in calls]
+        print({"run_id": "E28-r3-score", "tag": tag, "shards": 8,
+               "scored": sum(r["scored"] for r in results),
+               "accepted": sum(r["accepted"] for r in results),
+               "wall_seconds": round(time.time() - begun, 1), "per_shard": results})
+        print("close: python3 scripts/budget.py done E28-r3-score --gpu T4 --seconds <billed>")
     elif stage == "canary":
         print(canary.remote(every, batch))
     else:

@@ -85,6 +85,18 @@ Held rows are replaced by core rows, so the total stays 6,800.
   from that cap. Today it is **refused** ($0.15 free, $0.25 cap).
 - Before round 3: run the smoke on the 40 A/B rows × 2 voices, then compare the gates and Abdullah's ears against
   the PyTorch Way 2 takes.
+- **Measured 2026-12-01 (E27, not the upstream claim):** `gpu_memory_utilization=0.9` OOMed at 64 concurrency on
+  A10G; 0.7 works. One A10G, 64 concurrent requests: RTF 0.065 = 11.3× the PyTorch Way 2 A10G baseline (0.732).
+  Split across 12 concurrent A10G shards: generation RTF 0.0221 = 33.1×, but 8.5× end-to-end because each shard
+  spends about 50 s loading the model. Across 24 shards: generation 43.7×, end-to-end 7.0×. Across 48 shards:
+  generation 48.3×, end-to-end 4.4×. With 600 rows (1,200 clips) on 12 full shards: generation **75.7×**,
+  end-to-end **28.3×**. Small shards give fewer requests per shard, so batching gets weaker and model load dominates.
+  The 100× target is **not proven on this setup**; best measured generation speedup is 75.7×. Pilot spend $1.97 of
+  $5. Quality on the 120-clip one-GPU pilot: frozen sheet accepted 77/120 (64.2%); on the 80 rows with a
+  PyTorch twin, nano 56/80 vs PyTorch 34/80. Blind A/B pack is in `work/listen-nano-vs-pytorch/`: all 80 tied.
+  Full round-3 render (E28, 8 A10G shards, 15,343 clips): generation RTF 0.0082 = 89.0x, end-to-end 81.4x.
+  100x is still not reached on this setup. Scoring runs on 8 T4 shards. Budget and crash lessons:
+  `docs/lessons-round3-dataset.md`.
 
 ## "Correct" means all of these
 
@@ -272,7 +284,7 @@ higher-quality dataset. Candidates, most promising first:
 
 Default: record these as candidates only. When this is scheduled, register an E-number, then run an A/B from the same
 checkpoint with the same number of steps. Compare the 1–4 kHz voiced-band flatness gap against the teacher, UTMOS
-and Whisper WER, then decide by ear. Step-by-step handoff: `docs/handoff-buzz-reduction.md`.
+and Whisper WER, then decide by ear. Step-by-step handoff: `docs/training.md` §9.
 
 ## Possible enhancement: speaking styles (not scheduled)
 

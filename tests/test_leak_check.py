@@ -1,4 +1,4 @@
-"""Eval-set leak checks (docs/plan-round3.md, lesson L4)."""
+"""Eval-set leak checks (docs/dataset.md §1, lesson L4)."""
 
 import sys
 import unittest

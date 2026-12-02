@@ -1,4 +1,4 @@
-"""Book text for long-form reading (docs/plan-book-reading.md): page text in, reading units out.
+"""Book text for long-form reading (docs/dataset.md §8): page text in, reading units out.
 
 Pure functions only; reading PDFs and caching live in ``scripts/book_text.py``. Nothing here knows a particular
 book: what differs between books (which pages to read, extra lines to drop) comes from the book's config.

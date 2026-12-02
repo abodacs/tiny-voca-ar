@@ -5,6 +5,21 @@
         --sound work/release/sound_report.json
     PYTHONPATH=src python3 scripts/release.py upload --repo abdullah/tiny-voca-ar --tag v0.1.0
 
+A model with several trained voices (v2: 7001 and 7003) gives the five evidence flags once per voice, in the same
+order; the voice comes from each eval folder. Every voice is gated, and the card shows every voice.
+A failed gate that Abdullah accepts on record is named with ``--accept-miss VOICE:GATE`` (GATE = the start of the
+gate's name) and ``--accept-note`` (who, when, why). It must match a failed gate exactly once; it is written into
+evaluation.json and the card, and only that miss is let through to upload:
+
+    PYTHONPATH=src python3 scripts/release.py stage --run work/release/runs/v2-a-35k --tag v0.2.0 \
+        --card docs/model-card/release-v2.md --notice docs/model-card/NOTICE-v2.md --dataset abdullah/tiny-voca-ar-v2-r3 \
+        --corpus work/release/corpus_stats_v2.json \
+        --evals work/evals/student-v2a-35k-7003 --teacher-evals work/evals/teacher-voxcpm2-7003 \
+        --h3 work/h3-v2a-35k-7003 --h2 work/h2-voxcpm2-7003 --sound work/release/sound_report-v2a-35k-7003.json \
+        --evals work/evals/student-v2a-35k-7001 --teacher-evals work/evals/teacher-voxcpm2-7001 \
+        --h3 work/h3-v2a-35k-7001 --h2 work/h2-voxcpm2-7001 --sound work/release/sound_report-v2a-35k-7001.json \
+        --accept-miss 7001:H3 --accept-note "Abdullah, 2026-12-02: ..."
+
 ``stage`` reads the evidence, checks the gates and writes build/hf-model/.
 It exits 1 (and writes nothing) when a gate fails:
 
@@ -136,8 +151,8 @@ def gates(student, teacher, h3, sound=(), voice="", unread=frozenset(), cfg=None
     return all(ok for _, ok, _ in checks), checks
 
 
-def card(context):
-    template = (ROOT / "docs" / "model-card" / "release-v1.md").read_text(encoding="utf-8")
+def card(context, template_path=None):
+    template = Path(template_path or ROOT / "docs" / "model-card" / "release-v1.md").read_text(encoding="utf-8")
     for key, value in context.items():
         template = template.replace("{{" + key + "}}", str(value))
     if "{{" in template:
@@ -145,17 +160,86 @@ def card(context):
     return template
 
 
-def stage(args):
-    student, teacher = eval_numbers(args.evals), eval_numbers(args.teacher_evals)
-    h3, h2 = harakat_numbers(args.h3), harakat_numbers(args.h2)
-    corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
-    sound = json.loads(args.sound.read_text(encoding="utf-8"))
+def voice_evidence(evals, teacher_evals, h3_dir, h2_dir, sound_path):
+    """One voice's numbers and gate verdicts, or a refusal string."""
+    sound = json.loads(sound_path.read_text(encoding="utf-8"))
     missing = {"student", "teacher"} - set(sound)
     if missing:
-        print(f"REFUSED: {args.sound} has no {sorted(missing)} run (sound_report.py --eval student=... --eval teacher=...)")
+        return f"{sound_path} has no {sorted(missing)} run (sound_report.py --eval student=... --eval teacher=...)"
+    voice = json.loads((evals / "summary.json").read_text(encoding="utf-8"))["voice"]
+    student, teacher = eval_numbers(evals), eval_numbers(teacher_evals)
+    h3, h2 = harakat_numbers(h3_dir), harakat_numbers(h2_dir)
+    print(f"-- voice {voice}", flush=True)
+    ok, checks = gates(student, teacher, h3, sound, voice, unread_words(evals), cfg=release_config())
+    return {"voice": voice, "student": student, "teacher": teacher, "h3": h3, "h2": h2, "ok": ok, "checks": checks}
+
+
+def _share(numbers):
+    return f"{numbers['share']:.2%} ({numbers['passed']}/{numbers['passed'] + numbers['failed']}, {numbers.get('undecidable', 0)} undecidable)"
+
+
+def _eval_rows(voices):
+    """Card rows: one column per voice for the student and for the teacher."""
+    def judge(numbers, key, agreed, total):
+        return "not run" if numbers.get(key) is None else f"{numbers[key]:.2%} ({agreed}/{total})"
+    rows = [("Whisper large-v3-turbo word error rate, diacritics stripped", lambda n, h: n["mean_wer"]),
+            ("Judge 1: written vowels the phoneme recogniser hears as written",
+             lambda n, h: judge(n, "judge1_agreement", n["judge1_vowels"] - n["judge1_doubtful"], n["judge1_vowels"])),
+            ("Judge 2: vowels that agree with a diacritizing Arabic ASR",
+             lambda n, h: judge(n, "judge2_agreement", n.get("judge2_agreed"), n.get("judge2_vowels"))),
+            ("Digits heard back right (phone numbers and order ids)", lambda n, h: f"{n['digits_correct']}/{n['digits_expected']}"),
+            ("Harakat minimal pairs (set H3 for the student, set H2 for the teacher)", lambda n, h: _share(h))]
+    lines = []
+    for name, cell in rows:
+        cells = []
+        for v in voices:
+            cells += [str(cell(v["student"], v["h3"])), str(cell(v["teacher"], v["h2"]))]
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def accepted_misses(voices, specs, note):
+    """{(voice, gate name)} for each ``VOICE:GATE`` spec, or a refusal string. A spec must name exactly one
+    failed gate, and a note (who accepted it, when, why) is required."""
+    if specs and not (note or "").strip():
+        return "--accept-miss needs --accept-note: who accepted the miss, when and why"
+    accepted = set()
+    for spec in specs:
+        voice, _, prefix = spec.partition(":")
+        failed = [(v["voice"], name) for v in voices if v["voice"] == voice
+                  for name, passed, _ in v["checks"] if not passed and name.startswith(prefix)]
+        if len(failed) != 1:
+            return f"--accept-miss {spec} must match exactly one failed gate; it matches {len(failed)}"
+        accepted.add(failed[0])
+    return accepted
+
+
+def stage(args):
+    flags = (args.evals, args.teacher_evals, args.h3, args.h2, args.sound)
+    if len({len(flag) for flag in flags}) != 1:
+        print("REFUSED: give --evals, --teacher-evals, --h3, --h2 and --sound once per voice, in the same order")
         return 1
-    voice = json.loads((args.evals / "summary.json").read_text(encoding="utf-8"))["voice"]
-    ok, checks = gates(student, teacher, h3, sound, voice, unread_words(args.evals), cfg=release_config())
+    voices = []
+    for paths in zip(*flags):
+        evidence_or_refusal = voice_evidence(*paths)
+        if isinstance(evidence_or_refusal, str):
+            print("REFUSED: " + evidence_or_refusal)
+            return 1
+        voices.append(evidence_or_refusal)
+    if len({v["voice"] for v in voices}) != len(voices):
+        print("REFUSED: the same voice is given twice")
+        return 1
+    first = voices[0]
+    student, teacher, h3, h2 = first["student"], first["teacher"], first["h3"], first["h2"]
+    checks = [check for v in voices for check in v["checks"]]
+    accepted = accepted_misses(voices, args.accept_miss or [], args.accept_note)
+    if isinstance(accepted, str):
+        print("REFUSED: " + accepted)
+        return 1
+    ok = all(passed or (v["voice"], name) in accepted for v in voices for name, passed, _ in v["checks"])
+    corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
+    if accepted:
+        print("ACCEPTED ON RECORD: " + "; ".join(f"{voice} {name}" for voice, name in accepted) + f" ({args.accept_note})")
     if not ok and not args.allow_failed_gates:
         print("REFUSED: a gate failed; nothing staged, nothing uploaded.")
         return 1
@@ -184,34 +268,49 @@ def stage(args):
     import soundfile as sf
     from tiny_voca.infer import default_voice, speak_text
     rows = []
-    voices = [default_voice(model)] + [v for v in model.config.speakers if v != default_voice(model) and v != "F2"]
-    for voice_name in voices:                            # v0.1.0's F2 slot was never trained on Arabic: no samples
+    sample_voices = [default_voice(model)] + [v for v in model.config.speakers if v != default_voice(model) and v != "F2"]
+    for voice_name in sample_voices:                            # v0.1.0's F2 slot was never trained on Arabic: no samples
         for name, text in SMOKE:
             wave, _ = speak_text(model, text, voice=voice_name)
             sf.write(BUILD / "samples" / f"{voice_name}-{name}.wav", wave.numpy(), 24000, subtype="PCM_16")
             rows.append(f"| {voice_name} | {text} | <audio controls src=\"https://huggingface.co/{args.repo}/resolve/main/samples/{voice_name}-{name}.wav\"></audio> |")
     shutil.copy(ROOT / "LICENSE", BUILD / "LICENSE")
-    shutil.copy(ROOT / "docs" / "model-card" / "NOTICE.md", BUILD / "NOTICE.md")
+    shutil.copy(args.notice or ROOT / "docs" / "model-card" / "NOTICE.md", BUILD / "NOTICE.md")
     gate_rows = "\n".join(f"| {name} | {'pass' if passed else '**fail**'} | {detail} |" for name, passed, detail in checks)
+    def result(voice, name, passed):
+        return "pass" if passed else "**fail, accepted on record**" if (voice, name) in accepted else "**fail**"
+    voice_gate_rows = "\n".join(f"| `{v['voice']}` | {name} | {result(v['voice'], name, passed)} | {detail} |"
+                                 for v in voices for name, passed, detail in v["checks"])
+    accepted_text = ("**Accepted on record:** " + "; ".join(f"`{voice}` {name}" for voice, name in sorted(accepted))
+                     + f". {args.accept_note}") if accepted else "Every gate passed for every voice."
     context = {
-        "REPO": args.repo, "DATASET": DATASET, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
+        "REPO": args.repo, "DATASET": args.dataset, "TAG": args.tag, "PARAMETERS": f"{parameters:,}", "STEP": f"{state['step']:,}",
         "WHEEL": wheel, "SHA_PT": sha256(BUILD / "tiny-voca-ar.pt"), "SHA_ONNX": sha256(BUILD / "onnx" / "model.onnx"),
-        "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows,
-        "CORPUS_HOURS": corpus["accepted_hours"], "TRAIN_CLIPS": f"{json.loads((args.run / 'recipe.json').read_text())['train_utterances']:,}", "CORPUS_CLIPS": f"{corpus['accepted']:,}", "CORPUS_REJECTED": f"{corpus['rejected']:,}",
-        "CORPUS_CLASSICAL": corpus["classical_share"], "CORPUS_STRUCTURED": corpus["structured_share"],
+        "SAMPLE_ROWS": "\n".join(rows), "GATE_ROWS": gate_rows, "VOICE_GATE_ROWS": voice_gate_rows,
+        "ACCEPTED_MISSES": accepted_text,
+        "EVAL_HEADER": "| Check | " + " | ".join(f"`{v['voice']}` student | `{v['voice']}` teacher" for v in voices) + " |",
+        "EVAL_RULE": "|---|" + "---|---|" * len(voices), "EVAL_ROWS": _eval_rows(voices),
+        "VOICES": ", ".join(f"`{v['voice']}`" for v in voices),
+        "TRAIN_CLIPS": f"{json.loads((args.run / 'recipe.json').read_text())['train_utterances']:,}",
+        **{"CORPUS_" + key.upper(): f"{value:,}" if isinstance(value, int) else value for key, value in corpus.items()},
+        "CORPUS_HOURS": corpus["accepted_hours"], "CORPUS_CLIPS": f"{corpus['accepted']:,}", "CORPUS_REJECTED": f"{corpus['rejected']:,}",
         "S_WER": student["mean_wer"], "T_WER": teacher["mean_wer"],
         "S_J1": f"{student['judge1_agreement']:.2%} ({student['judge1_vowels'] - student['judge1_doubtful']}/{student['judge1_vowels']})",
         "T_J1": f"{teacher['judge1_agreement']:.2%} ({teacher['judge1_vowels'] - teacher['judge1_doubtful']}/{teacher['judge1_vowels']})",
         "S_J2": f"{student.get('judge2_agreement', 0):.2%} ({student.get('judge2_agreed')}/{student.get('judge2_vowels')})",
         "T_J2": f"{teacher.get('judge2_agreement', 0):.2%} ({teacher.get('judge2_agreed')}/{teacher.get('judge2_vowels')})",
         "S_DIGITS": f"{student['digits_correct']}/{student['digits_expected']}", "T_DIGITS": f"{teacher['digits_correct']}/{teacher['digits_expected']}",
-        "S_H": f"{h3['share']:.2%} ({h3['passed']}/{h3['passed'] + h3['failed']}, {h3.get('undecidable', 0)} undecidable)",
-        "T_H": f"{h2['share']:.2%} ({h2['passed']}/{h2['passed'] + h2['failed']}, {h2.get('undecidable', 0)} undecidable)",
+        "S_H": _share(h3), "T_H": _share(h2),
         "CASES": student["cases"],
     }
-    (BUILD / "README.md").write_text(card(context), encoding="utf-8")
+    if "classical_share" in corpus:                      # the v1 card's names
+        context.update(CORPUS_CLASSICAL=corpus["classical_share"], CORPUS_STRUCTURED=corpus["structured_share"])
+    (BUILD / "README.md").write_text(card(context, args.card), encoding="utf-8")
     evidence = {"student": student, "teacher": teacher, "h3": h3, "h2": h2, "corpus": corpus,
-                "gates": [{"gate": n, "passed": p, "detail": d} for n, p, d in checks]}
+                "voices": {v["voice"]: {key: v[key] for key in ("student", "teacher", "h3", "h2", "ok")} for v in voices},
+                "gates": [{"voice": v["voice"], "gate": n, "passed": p, "detail": d,
+                           **({"accepted": args.accept_note} if (v["voice"], n) in accepted else {})}
+                          for v in voices for n, p, d in v["checks"]]}
     if args.allow_failed_gates:
         evidence["gate_override"] = True
     (BUILD / "evaluation.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -249,7 +348,7 @@ def preflight_upload(build=None):
             if not gates:
                 problems.append("evaluation.json has no gate verdicts")
             for gate in gates or []:
-                if not gate.get("passed"):
+                if not gate.get("passed") and not (gate.get("accepted") or "").strip():
                     problems.append(f"gate failed: {gate.get('gate', '?')} ({gate.get('detail', '')})")
     return problems
 
@@ -279,11 +378,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     s = commands.add_parser("stage")
-    for name in ("run", "evals", "teacher_evals", "h3", "h2", "corpus", "sound"):
+    for name in ("run", "corpus"):
         s.add_argument("--" + name.replace("_", "-"), type=Path, required=True)
+    for name in ("evals", "teacher_evals", "h3", "h2", "sound"):      # once per voice, same order
+        s.add_argument("--" + name.replace("_", "-"), type=Path, required=True, action="append")
+    s.add_argument("--card", type=Path, help="Model card template (default docs/model-card/release-v1.md)")
+    s.add_argument("--notice", type=Path, help="NOTICE file (default docs/model-card/NOTICE.md)")
+    s.add_argument("--dataset", default=DATASET, help="The training dataset's HF repo, for the card")
     s.add_argument("--repo", default="abdullah/tiny-voca-ar")
     s.add_argument("--tag", default="v0.1.0")
     s.add_argument("--allow-failed-gates", action="store_true", help="Stage anyway, for a look; never for an upload")
+    s.add_argument("--accept-miss", action="append", metavar="VOICE:GATE",
+                   help="A failed gate Abdullah accepts on record (GATE = start of the gate's name); repeatable")
+    s.add_argument("--accept-note", help="With --accept-miss: who accepted it, when and why; goes into the card")
     u = commands.add_parser("upload")
     u.add_argument("--repo", default="abdullah/tiny-voca-ar")
     u.add_argument("--tag", default="v0.1.0")

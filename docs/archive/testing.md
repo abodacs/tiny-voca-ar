@@ -57,10 +57,12 @@ the word to `tests/test_frontend.py` first, then fix `src/tiny_voca/text.py`.
 ## 3. The model on the CPU (PyTorch)
 
 ```bash
-python -m tiny_voca.infer --checkpoint runs/NAME/inference.pt --voice F2 \
+python -m tiny_voca.infer --checkpoint runs/NAME/inference.pt \
   --text "مَرْحَبًا! هَذَا نَمُوذَجٌ صَغِيرٌ." --output hello.wav
 ```
 
+`--voice` is optional and defaults to the checkpoint's first trained voice. Naming a voice the checkpoint does
+not have is an error, so `--voice F2` fails on a corpus-v2 checkpoint and `--voice 7001` fails on v0.1.0.
 `--device` defaults to `cpu`. Use `--text-file` for long text. Upstream measured about 70 times real time on four
 CPU threads for the same network; measure ours with step 4.
 

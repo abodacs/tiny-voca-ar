@@ -101,7 +101,7 @@ def main(mode, text=TEXT):
             hits.append(row["id"])
         missing |= {"has_latin", "has_digits", "block", "teacher_text", "category"} - set(row)
     checks.append(check("evalset.drop_verified", not hits, f"{len(rows)} rows, hits: {hits[:5]}" if hits else f"{len(rows)} rows clean"))
-    # Lesson L4 (docs/plan-round3.md): an eval sentence inside a longer row, or a shared 8-word run.
+    # Lesson L4 (docs/dataset.md §1): an eval sentence inside a longer row, or a shared 8-word run.
     near = [h for h in leaks(rows) if h["check"] != "exact"]
     checks.append(check("evalset.no_near_leak", not near,
                         f"{len(near)} hits: {[(h['id'], h['check'], h['eval_id']) for h in near[:5]]}"

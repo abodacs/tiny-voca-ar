@@ -19,7 +19,7 @@ import release  # noqa: E402
 ARTIFACTS = ("README.md", "evaluation.json", "onnx/model.onnx", "tiny-voca-ar.pt", "config.json")
 
 
-def staged(root, gates=(True,), override=False, missing=None):
+def staged(root, gates=(True,), override=False, missing=None, accepted=()):
     build = Path(root) / "hf-model"
     for name in ARTIFACTS:
         if name == missing:
@@ -28,7 +28,8 @@ def staged(root, gates=(True,), override=False, missing=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("stub", encoding="utf-8")
     if missing != "evaluation.json":
-        evidence = {"gates": [{"gate": f"gate-{i}", "passed": ok, "detail": ""}
+        evidence = {"gates": [{"gate": f"gate-{i}", "passed": ok, "detail": "",
+                               **({"accepted": "Abdullah, test"} if i in accepted else {})}
                               for i, ok in enumerate(gates)]}
         if override:
             evidence["gate_override"] = True
@@ -97,6 +98,18 @@ class UploadPreflight(unittest.TestCase):
         self.assertTrue(problems)
         self.assertTrue(any("allow-failed-gates" in p for p in problems), problems)
 
+    def test_accepted_miss_is_uploadable(self):
+        self.assertEqual(release.preflight_upload(self.build(gates=(True, False), accepted=(1,))), [])
+
+    def test_accepted_miss_does_not_cover_another_failed_gate(self):
+        problems = release.preflight_upload(self.build(gates=(False, False), accepted=(1,)))
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("gate-0", problems[0])
+
+    def test_accepted_miss_does_not_lift_an_override(self):
+        problems = release.preflight_upload(self.build(gates=(True, False), accepted=(1,), override=True))
+        self.assertTrue(any("allow-failed-gates" in p for p in problems), problems)
+
     def test_missing_gate_record_blocks_upload(self):
         self.assertTrue(release.preflight_upload(self.build(gates=())))
 
@@ -111,6 +124,22 @@ class UploadPreflight(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 release.upload(SimpleNamespace(repo="test/repo", tag="test"))
         hub.HfApi.assert_not_called()
+
+
+class AcceptedMisses(unittest.TestCase):
+    VOICES = [{"voice": "7001", "checks": [("digits 100%", True, ""), ("H3 minimal pairs >= 98%", False, "90/92")]},
+              {"voice": "7003", "checks": [("H3 minimal pairs >= 98%", True, "91/92")]}]
+
+    def test_one_failed_gate_is_accepted(self):
+        self.assertEqual(release.accepted_misses(self.VOICES, ["7001:H3"], "Abdullah, test"),
+                         {("7001", "H3 minimal pairs >= 98%")})
+
+    def test_note_is_required(self):
+        self.assertIsInstance(release.accepted_misses(self.VOICES, ["7001:H3"], ""), str)
+
+    def test_a_passed_gate_cannot_be_accepted(self):
+        self.assertIsInstance(release.accepted_misses(self.VOICES, ["7003:H3"], "Abdullah, test"), str)
+        self.assertIsInstance(release.accepted_misses(self.VOICES, ["7001:digits"], "Abdullah, test"), str)
 
 
 if __name__ == "__main__":

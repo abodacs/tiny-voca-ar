@@ -147,7 +147,7 @@ without this carve-out every long take would flag pace_slow).
    the default hold scope; revisit the target with him before adding families.
 4. **Front-end v4 annotation rebuild** (E22 fingerprint changed; v3 annotations stale) and
    **Cohere ASR wiring** (keyword rule, not built). Default: not this run; both are eval-side.
-5. **Buzz fix** is scheduled before v2 training (Abdullah, 2026-11-27, `docs/handoff-buzz-reduction.md`)
+5. **Buzz fix** is scheduled before v2 training (Abdullah, 2026-11-27, `docs/training.md` §9)
    — budget cap for it still his call. Default: propose Part-A-scoped cap.
 
 ## 6. Reproducibility (fresh agent rebuilds every count from this file alone)

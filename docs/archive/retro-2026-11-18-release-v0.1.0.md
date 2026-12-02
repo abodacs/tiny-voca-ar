@@ -13,7 +13,7 @@ slow and robotic. Every number below is measured unless it says *estimate*.
 | Gates | WER 0.0532 (teacher 0.070), judge 1 99.13%, judge 2 98.87%, digits 67/67, H3 91/92 |
 | Clean-venv check | 3 smoke sentences, WER 0, phone digits 10/10 |
 | Money | 22.90 of 25 USD. Corpus 8.2, features and alignment 1.4, training 12.2 (two legs), dataset upload 0.03 |
-| Listening pack | `work/listen-v0.1.0/index.html`, steps in [listening.md](listening.md) |
+| Listening pack | `work/listen-v0.1.0/index.html`, steps in [listening.md](../listening.md) |
 
 The gates passed. That is the main lesson of this retro: **they measured whether the words and vowels were right,
 not whether the voice sounds human.** Nothing in the pipeline could fail on "slow" or "robotic".

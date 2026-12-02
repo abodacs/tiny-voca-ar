@@ -1,4 +1,4 @@
-"""Narrator A/B smoke report (docs/corpus-quality-design.md B): which voice x cloning mode
+"""Narrator A/B smoke report (docs/dataset.md §4 B): which voice x cloning mode
 renders round 2. Inputs fetched from the corpus volume:
 
     modal volume get tiny-voca-corpus-v2 /ab work/corpus-v2/ab --force

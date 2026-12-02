@@ -15,6 +15,16 @@ huggingface-hub 1.x, which the base environment cannot take.
 
 Replay is not live tracking. It shows the whole run once it has ended; a
 PRO subscription would make trackio stream to a live Space instead.
+
+Near-live during a run: ``--incremental`` feeds only the metrics.jsonl lines added since the last
+feed (count kept in ``<metrics>.trackio.json``) into the same trackio run, so a watcher can fetch
+and feed every few minutes without duplicate points (``scripts/trackio_watch.sh``):
+
+    .venvs/trackio/bin/python scripts/trackio_feed.py --project tiny-voca-ar-v2 --name v2-a \
+        --metrics work/release/runs/v2-a-live/metrics.jsonl --incremental
+
+Single numbers (an eval aggregate, the buzz meter) go in with ``--values '{"hnr_high_db": 4.1}' --step 14000``.
+Points are logged at the training step recorded in each line.
 """
 
 import argparse
@@ -32,15 +42,42 @@ def main():
     parser.add_argument("--name", default="", help="Run name for the trackio dashboard")
     parser.add_argument("--config", default="{}", help="JSON dict recorded with the run")
     parser.add_argument("--no-sync", action="store_true", help="Keep the run local (view with: trackio show)")
+    parser.add_argument("--incremental", action="store_true",
+                        help="Feed only the metrics lines added since the last feed, into the same run (needs --name)")
+    parser.add_argument("--values", default="", help="JSON dict of numbers to log once (with --step)")
+    parser.add_argument("--step", type=int, help="Training step for --values")
     args = parser.parse_args()
+    if args.incremental and not (args.metrics and args.name):
+        parser.error("--incremental needs --metrics and --name")
+    lines, state_path, fed = [], None, 0
+    if args.metrics:
+        lines = [line for line in args.metrics.read_text(encoding="utf-8").split("\n") if line.strip()]
+        if args.incremental:
+            state_path = args.metrics.with_name(args.metrics.name + ".trackio.json")
+            if state_path.exists():
+                state = json.loads(state_path.read_text(encoding="utf-8"))
+                fed = state["fed_lines"] if state.get("run") == args.name and state.get("project") == args.project else 0
+            if fed > len(lines):        # the file was replaced (a fresh fetch of a restarted run): start over
+                fed = 0
+            if fed == len(lines) and not args.values:
+                print(f"nothing new in {args.metrics} ({fed} lines fed)")
+                return
     import trackio
     config = json.loads(args.config or "{}")
-    trackio.init(project=args.project, config=config, name=args.name or None)
-    if args.metrics:
-        for line in args.metrics.read_text(encoding="utf-8").split("\n"):
-            if line.strip():
-                record = json.loads(line)
-                trackio.log({key: value for key, value in record.items() if isinstance(value, (int, float))})
+    trackio.init(project=args.project, config=config, name=args.name or None,
+                 resume="allow" if args.incremental or args.values else "never")
+    for line in lines[fed:]:
+        record = json.loads(line)
+        numbers = {key: value for key, value in record.items()
+                   if isinstance(value, (int, float)) and not isinstance(value, bool) and key != "step"}
+        step = record.get("step")
+        trackio.log(numbers, step=int(step) if isinstance(step, (int, float)) else None)
+    if state_path:
+        state_path.write_text(json.dumps({"project": args.project, "run": args.name, "fed_lines": len(lines)}),
+                              encoding="utf-8")
+    if args.values:
+        trackio.log({key: value for key, value in json.loads(args.values).items() if isinstance(value, (int, float))},
+                    step=args.step)
     if args.summary:
         summary = json.loads(args.summary.read_text(encoding="utf-8"))
         flat = {}
@@ -50,7 +87,8 @@ def main():
                     flat[f"{kind}_{key}"] = value
         trackio.log(flat)
     trackio.finish()
-    print(f"fed {args.metrics or args.summary} into trackio project {args.project}")
+    print(f"fed {args.metrics or args.summary or 'values'} into trackio project {args.project} "
+          f"({len(lines) - fed} new metric lines)")
     if args.no_sync:
         print("local only; view with: .venvs/trackio/bin/trackio show --project " + args.project)
     else:

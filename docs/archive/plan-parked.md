@@ -12,8 +12,8 @@ run. Measure only — no adoption inside this plan.
 Why: the onset offset is language-dependent. A Portuguese re-calibration measured −12 ms on
 814 utterances vs the −19 ms English value; pauses did not move; phoneme durations shifted
 1–3 ms. Our constant is English-era: `AlignmentSettings.onset_offset_seconds = -0.019`
-(src/tiny_voca/align.py:61), measured on F2/M2 via `scripts/calibrate_aligner_timing.py`;
-no report JSON was ever saved.
+(src/tiny_voca/align.py:61), measured on the v1 voices via
+`scripts/calibrate_aligner_timing.py`; no report JSON was ever saved.
 
 Changes at execution:
 
@@ -41,6 +41,15 @@ Decision rule: suggested offset within ±5 ms of −19 ms → keep the constant;
 Abdullah decides; default adopt BEFORE the v2 annotation run (`AlignmentSettings.to_dict()`
 is embedded in annotation identity, so adopting before annotation avoids a re-annotate).
 
+**Measured 2026-12-01 (E29, $0.0303, Modal cpu).** Suggested **+4.2 ms** (7001 +1.3,
+7003 +7.0) against the current −19 ms, so the keep-window test fails and the constant is
+unchanged. The measurement itself is weak: the slow narrator's voicing flips are found only
+28–43% of the time, the two bracketing transition kinds mirror each other, and the sample is
+the published validation split's **202** clips rather than 800. `--compare-offsets` shows
+0/60 clips with identical durations and a 5.98 ms mean shift (the Portuguese re-calibration
+moved 1–3 ms). Not enough to justify +4.2 ms. Options and the default are in `E29` of
+`docs/experiments.md`.
+
 Defaults: local RTX 3060 over Modal (modal CLI not installed locally); e0 features excluded
 (77 .pt, F2/M2 — may hold English audio); teacher venv needs `PYTHONPATH=src` (tiny_voca is
 not installed in it); torchaudio optional (align.py falls back to the numpy CTC path).
@@ -66,8 +75,19 @@ Tier 1 — scripts. Trigger: WSP round 2, or any eval against a v2 checkpoint.
 - Fix: defaults → `default_voice(model)` / checkpoint-driven lookup; guard the `index()`
   call; make `check_harakat.py` schema-aware.
 
-Tier 2 — docs, anytime: PRODUCT.md:27,32; docs/testing.md:60 (`--voice F2` now errors —
-infer rejects it); docs/eval.md:206,213 ("always --voice M2" is v1-only).
+Tier 2 — docs, **done 2026-12-01**:
+
+- `PRODUCT.md:27,32` — no longer names F2/M2; the voice list now follows the shipped checkpoint.
+- `docs/testing.md:60` — dropped `--voice F2`; the section now states that `--voice` defaults to the
+  checkpoint's first trained voice and that a voice the checkpoint lacks is an error.
+- `docs/eval.md:206,213` — `--voice <voice>` plus the rule "name the voice you are testing, never copy it from
+  another run". The B1 command at :317 keeps `--voice M2` (correct: it scores v0.1.0) with a note that a v2
+  repeat uses `7001`.
+- Also fixed: `docs/listening.md:58` ("the default is F2" was wrong since G7), and
+  `docs/model-card/release-v1.md:87` (now scoped to this build, with a pointer to the corpus-v2 names).
+- Left alone on purpose: `docs/plan-book-reading.md:102` (dated v1 pilot record),
+  `docs/annotations-v3.md` and `docs/plan-round3.md` (F2 = acoustic formant), `docs/eval.md` F1–F9 codes,
+  `docs/model-card/README.md` (upstream tiny-voca's English card, not ours).
 
 Tier 3 — site labels. Trigger: v2 export/release ONLY, together with the runtime
 config.json regeneration: `site/src/pages/index.astro:28,31,87` hardcodes F2/M2 labels over

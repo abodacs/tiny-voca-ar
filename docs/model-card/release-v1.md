@@ -84,8 +84,9 @@ wave, _ = speak_text(model, "اِتَّصِلْ بِي عَلَى هَاتِفِ
 sf.write("phone.wav", wave.numpy(), 24000)
 ```
 
-Always pass `--voice M2`. The checkpoint keeps the upstream two-voice layout, but this version was trained on `M2`
-only, so the `F2` slot is untrained and makes noise.
+Always pass `--voice M2` for this v0.1.0 build. The checkpoint keeps the upstream two-voice layout, but this
+version was trained on `M2` only, so the `F2` slot is untrained and makes noise. Later corpus-v2 builds keep
+two voices under different names (`7001` and `7003`); a voice the checkpoint does not carry is rejected.
 
 The default speed of 1.0 follows the teacher's pace and sounds slow. Set `--speed 1.3`; it reads at about 13.6
 phones per second, the human narrator's pace, with word error rate 0 on the check sentences.
