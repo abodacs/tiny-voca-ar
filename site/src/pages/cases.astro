@@ -1,6 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { CASE_VOICES, cases, checkpoint, KINDS, source } from "../data";
+import { CASE_VOICES, cases, checkpoint, KINDS, kindLabel, source, VOICES, voiceLabel } from "../data";
 import { caseDataJson } from "../scripts/case-data";
 import { digitsText, fmt, stampText } from "../scripts/format";
 
@@ -23,7 +23,7 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
       الصوت
       <select id="voice" name="voice" class={fieldClass}>
         <option value="all">كل الأصوات</option>
-        {CASE_VOICES.map((voice) => <option value={voice} dir="ltr">{voice}</option>)}
+        {VOICES.filter((voice) => CASE_VOICES.includes(voice.id)).map((voice) => <option value={voice.id}>{voice.label}</option>)}
       </select>
     </label>
     <label class="grid gap-1.5 text-sm font-normal text-muted">
@@ -64,11 +64,13 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
           ]}
           data-id={item.id}
           data-kind={item.kind}
+          data-kind-label={kindLabel(item.kind)}
+          data-voice-label={voiceLabel(item.voice)}
           data-status={item.status}
           aria-pressed={item.id === initial.id}
         >
           <span class="num text-sm text-muted row-span-2">{String(index + 1).padStart(2, "0")}</span>
-          <span class="text-muted text-sm">{item.id}</span>
+          <span class="text-muted text-sm">{kindLabel(item.kind)} · {voiceLabel(item.voice)}</span>
           <span class="clause-title font-serif col-span-2 truncate" dir="rtl" lang="ar">{item.arabic}</span>
           {item.status !== "verified" && (
             <span class="clause-flag col-span-2 justify-self-start text-sm">
@@ -86,7 +88,7 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
         </h2>
       </div>
       <p class="num text-muted text-sm mt-2 mb-0">
-        <span id="detail-id">{initial.id} · {initial.kind} · الصوت {initial.voice}</span>
+        <span id="detail-id">{kindLabel(initial.kind)} · {voiceLabel(initial.voice)}</span>
         <span id="detail-stamp" class="clause-state ok ms-2">مُتحقَّق منه</span>
       </p>
       <p class="reading mt-4 mb-6" id="detail-arabic" dir="rtl" lang="ar">{initial.arabic}</p>
@@ -124,7 +126,10 @@ const fieldClass = "bg-panel border border-line rounded-md px-2.5 py-2 min-w-32 
   </output>
 
   <footer class="flex flex-wrap gap-x-10 gap-y-2 justify-between max-w-[68rem] mx-auto px-5 sm:px-12 py-7 border-t border-line text-sm text-muted">
-    <span>المصدر · {source}</span>
+    <details>
+      <summary class="cursor-pointer">مصدر الأدلة</summary>
+      <p class="m-0 mt-1.5 max-w-[44ch] break-all" dir="ltr">{source}</p>
+    </details>
     <span>نقطة التحقق · {checkpoint}</span>
   </footer>
 

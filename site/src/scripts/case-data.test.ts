@@ -48,7 +48,7 @@ describe("case data sent to the case page", () => {
 
   it("matches the fields the case page puts on each list button", () => {
     const page = readFileSync(fileURLToPath(new URL("../pages/cases.astro", import.meta.url)), "utf8");
-    for (const field of ["data-id={item.id}", "data-kind={item.kind}", "data-status={item.status}"]) expect(page).toContain(field);
+    for (const field of ["data-id={item.id}", "data-kind={item.kind}", "data-kind-label={kindLabel(item.kind)}", "data-voice-label={voiceLabel(item.voice)}", "data-status={item.status}"]) expect(page).toContain(field);
     expect(page).toMatch(/class="clause-title[^"]*"[^>]*>\{item\.arabic\}</);
   });
 });
