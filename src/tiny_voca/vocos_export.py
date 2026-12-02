@@ -68,7 +68,9 @@ class Exportable(nn.Module):
         spectrum = torch.nn.functional.conv1d(centred, torch.cat((a_real, a_imag)), stride=HOP)  # [B, 2*bins, frames]
         real, imaginary = spectrum[:, :bins], spectrum[:, bins:]
         mel = torch.matmul(self.mel_scale, torch.sqrt(real.square() + imaginary.square()))
-        features = torch.log(torch.clamp(mel, min=1e-5))                                    # [B, n_mels, frames]
+        # safe_log's floor is 1e-7, not 1e-5: a mismatch shifts every silent frame
+        # by ln(100) = 4.605 and the error leaks through the whole backbone.
+        features = torch.log(torch.clamp(mel, min=1e-7))                                    # [B, n_mels, frames]
         hidden = self.model.backbone(features)
         coefficients = self.model.head.out(hidden).transpose(1, 2)                            # [B, fft+2, frames]
         magnitude, phase = coefficients.chunk(2, dim=1)
@@ -78,22 +80,19 @@ class Exportable(nn.Module):
         # Inverse STFT as a transposed convolution over [real; imaginary].
         stacked = torch.cat((complex_real, complex_imaginary), dim=1)
         out = torch.nn.functional.conv_transpose1d(stacked, synth, stride=HOP)
+        # torch.istft(center=True) returns exactly (frames - 1) * hop samples: the
+        # first and last half window are the padding and do not survive.
+        length = (stacked.shape[-1] - 1) * HOP
         # The overlap-add window envelope is the sum of squared windows placed every
         # hop, which is exactly a transposed convolution of ones with the squared
         # window. `fold` cannot export with dynamic shapes; this can.
         ones = torch.ones(1, 1, stacked.shape[-1], dtype=out.dtype, device=out.device)
         squared = self.window.square()[None, None, :]
         envelope = torch.nn.functional.conv_transpose1d(ones, squared, stride=HOP)
-        envelope = envelope[..., N_FFT // 2:]
-        # Trim or pad to the audio length. The envelope is flat in its interior, so
-        # this only ever touches the ramp at the two ends.
-        if envelope.shape[-1] > out.shape[-1]:
-            envelope = envelope[..., : out.shape[-1]]
-        elif envelope.shape[-1] < out.shape[-1]:
-            envelope = torch.nn.functional.pad(envelope, (0, out.shape[-1] - envelope.shape[-1]))
+        # Same slice for both: drop the leading half window, keep length samples.
+        out = out[..., N_FFT // 2:N_FFT // 2 + length]
+        envelope = envelope[..., N_FFT // 2:N_FFT // 2 + length]
         out = out / envelope.clamp_min(1e-8)
-        # Centre padding: the first n_fft // 2 samples line up with the last ones.
-        out = out[..., N_FFT // 2:]
         # [B, 1, samples] -> [B, samples]: the contract every consumer expects.
         return out.squeeze(1)[..., : wave.shape[-1]]
 
