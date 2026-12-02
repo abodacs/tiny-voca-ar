@@ -1,3 +1,11 @@
+# Cross-origin isolation, so the studio's model can run on several threads (SharedArrayBuffer).
+# COEP must also be on worker.js and on ONNX Runtime's .mjs (its thread workers), so it covers every path.
+# require-corp: every resource is same-origin, and Safari does not support "credentialless".
+# A cross-origin resource added later needs a Cross-Origin-Resource-Policy header (or CORS), or it is blocked.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
 # Content-hashed build assets never change under the same name.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

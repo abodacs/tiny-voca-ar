@@ -113,7 +113,9 @@ async function loadModel() {
   const bytes = await download("assets/model.onnx", "Loading the model");
   status("Starting the model");
   ort.env.wasm.wasmPaths = ORT;
-  ort.env.wasm.numThreads = 1;
+  // Threads need SharedArrayBuffer, which only a cross-origin isolated page has (COOP and COEP in _headers).
+  // Without isolation the model runs on this worker's own thread, as before.
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
 
