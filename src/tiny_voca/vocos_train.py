@@ -77,21 +77,23 @@ class PairShards(Dataset):
         raise IndexError(index)
 
     def __getitem__(self, index):
+        """One fixed-length window. The crop start is rounded to the mel hop, so the
+        mel carries exactly the same number of frames for every pair in a batch."""
         shard, position = self.locate(index)
         pair = self._shard(shard)[position]
         mel, real = pair["mel"].float(), pair["real"].float()
-        if real.numel() < self.num_samples:
-            repeats = 1 + (self.num_samples - real.numel()) // real.numel() + 1
-            real = real.repeat(repeats)[: self.num_samples]
-        elif self.train:
-            start = random.randint(0, real.numel() - self.num_samples)
-            real = real[start:start + self.num_samples]
-            # The mel is the TTS side of the same clip; crop it with the recording
-            # so the pair stays aligned in identity, not sample by sample (Vocos
-            # reconstructs from its own analysis of the whole clip, then crops).
-        else:
-            real = real[: self.num_samples]
-        return mel, real
+        # One frame count for every pair, whatever path it takes below.
+        frames = self.num_samples // HOP + 1
+        if real.numel() < self.num_samples or mel.shape[-1] < frames:
+            # Short clip: tile both sides to the crop length so the pair stays whole.
+            repeats = 1 + self.num_samples // max(real.numel(), 1)
+            wide = 1 + frames // max(mel.shape[-1], 1)
+            # mel is [n_mels, frames] per pair; tile along time only.
+            return mel.repeat(1, wide)[..., :frames], real.repeat(repeats)[: self.num_samples]
+        longest = real.numel() - self.num_samples
+        start = random.randint(0, longest // HOP) * HOP if self.train else 0
+        first = start // HOP
+        return mel[..., first:first + frames], real[start:start + self.num_samples]
 
 
 def crops(fake, real, size, count):
