@@ -109,3 +109,5 @@
 {"event": "reserve", "id": "E24-B2-teacher", "cap": 0.6, "time": 1796176634}
 {"event": "done", "id": "E17-c", "gpu": "A10G", "seconds": 14452.0, "cost": 4.8575, "note": "v2-a X5: closed by the X5 driver from the wrapper's scaled wall time", "time": 1796187620}
 {"event": "done", "id": "E24-B2-teacher", "gpu": "A10G", "seconds": 114.0, "cost": 0.0383, "note": "X3 / E24 B2: VoxCPM2 nano read the 43 eval cases x 2 voices (86 clips, 0 rejected), wall of the spawned call", "time": 1796188282}
+{"event": "reserve", "id": "E24-H2-teacher", "cap": 0.6, "time": 1796205219}
+{"event": "done", "id": "E24-H2-teacher", "gpu": "A10G", "seconds": 96.0, "cost": 0.0323, "note": "H2 teacher render: 92 harakat sentences x 2 voices, client wall 96 s", "time": 1796205336}

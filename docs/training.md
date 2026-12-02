@@ -378,11 +378,30 @@ Run them in this order. Each one is cheap, and each one protects a bigger spend.
   | Level within 3 dB, lead silence, Latin terms | pass | pass | pass | pass |
   | **All gates** | **pass** | **pass** | fail | fail |
 
+  **25k and 35k added 2026-12-02** (Abdullah wants 7003 released, both voices if possible):
+
+  | Checkpoint | H3 7001 | H3 7003 | WER 7001 / 7003 | All gates 7001 | All gates 7003 |
+  |---|---|---|---|---|---|
+  | 20k | 92/92 | 88/92 | 0.028 / 0.029 | pass | fail (H3) |
+  | 25k | 92/92 | 90/92 (عِقْدٌ, بَعُدَ) | 0.023 / 0.035 | pass | fail (H3) |
+  | 30k | not run | not run | 0.022 / 0.035 | — | fail (digits 98.5%) |
+  | **35k** | 90/92 (شِعْرٌ, عِقْدٌ) | **91/92** (عِقْدٌ) | 0.026 / 0.029 | fail (H3) | **pass** |
+  | 40k | 91/92 | 89/92 | 0.025 / 0.039 | pass | fail (H3) |
+  | Teacher (H2) | 90/92 | **84/92** | 0.030 / 0.035 | — | — |
+
+  No checkpoint passes every gate in both voices. H3 moves by 1 to 3 words between checkpoints and most margins are
+  under 0.5, so the 98% line sits inside the noise; a checkpoint picked because it crosses the line is partly luck
+  (4 checkpoints were tried). Other gates pass everywhere except 30k digits.
+
   - H3 fails for 7003 at 40k: عِقْدٌ (also fails for v1 and 7001), قَبَّلَ heard as قَبْلَ (margin −0.22), بَعُدَ heard as
     بَعْدَ (−0.07). At 20k: شِعْرٌ, عِقْدٌ, يُعْلَمُ, بَعُدَ (−0.2 to −0.5). The margins are small. 7003 reads fast
     (17.6 phones/s, its teacher 17.2), which can blur doubling and short vowels.
-  - **Next, cheap (about 0.05 USD):** let the teacher read the H3 sentences in 7003. If the teacher also fails these
-    pairs, they are teacher faults (section 8, F4), and the fix is in the data, not in training.
+  - **Teacher H2 done 2026-12-02** (E24-H2-teacher, 0.03 USD; `modal_corpus_v2.py --stage h2-teacher`, scored with
+    `check_harakat.py --audio`; `work/h2-voxcpm2-<voice>`). The round-3 teacher fails the 98% line in both voices:
+    7001 **90/92** (نَصْرٌ, حَسَنٌ), 7003 **84/92** (شِعْرٌ, عَقْدٌ, بِرٌّ, ذَهَبٌ, حَسَنٌ, حُسْنٌ, بُعْدٌ, ظُهْرٌ). The student
+    reads harakat better than its teacher in 7003 at every checkpoint. Its fails sit in the same word sets as the
+    teacher's (شعر, عقد, بعد), though rarely on the same word. So these are data faults (section 8, F4): the fix is
+    in the data (more and cleaner minimal-pair coverage in the next round), not in training.
 
 **Why 6,000 steps per arm.** The GAN fades in over 3,000 steps (`--gan-ramp 3000`). At 6,000 steps, both arms have
 had 3,000 steps at full strength. A shorter arm would compare critics that have barely started.
